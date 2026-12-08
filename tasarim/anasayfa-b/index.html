@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="tr" data-tema="koyu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BAÜN Oyun Geliştirme Kampı &amp; Game Jam 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="atla-baglantisi" href="#ana-icerik">İçeriğe atla</a>
+
+  <header class="ust-cubuk">
+    <div class="ic-kap ust-cubuk-ic">
+      <a href="#kutu-kapagi" class="marka-rozet">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" class="marka-piyon">
+          <circle cx="12" cy="6" r="3.5" fill="currentColor"/>
+          <path d="M8.5 11.5C8.5 10 10 9 12 9s3.5 1 3.5 2.5c0 1.3-.8 2.2-1.2 3.2L16.5 20h-9l2.2-5.3c-.4-1-1.2-1.9-1.2-3.2Z" fill="currentColor"/>
+        </svg>
+        <span>BAÜN Game Jam</span>
+      </a>
+      <nav aria-label="Bölümler" class="ust-menu">
+        <a href="#oyun-tahtasi">Tahta</a>
+        <a href="#roller">Roller</a>
+        <a href="#egitim-programi">Eğitim</a>
+        <a href="#gecmis-oyunlar">Oyunlar</a>
+        <a href="#sss">Kurallar</a>
+      </nav>
+      <button type="button" id="tema-dugmesi" class="tema-dugmesi" aria-pressed="false" aria-label="Açık ahşap masa temasına geç">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1l2.1-2.1M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span id="tema-etiket">Gündüz Masası</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="ana-icerik" class="oyun-masasi">
+    <section id="kutu-kapagi" class="bolum bolum-hero" aria-labelledby="ana-baslik">
+      <div class="ic-kap">
+        <div class="kutu-kapagi">
+          <div class="kutu-cerceve">
+            <div class="kutu-ust-serit">
+              <span class="kutu-baski">2027 RESMİ KUTU SÜRÜMÜ</span>
+              <span class="kutu-yer">Balıkesir Üniversitesi Çağış Yerleşkesi · Mühendislik Fakültesi</span>
+            </div>
+
+            <div class="kutu-etiketler" aria-label="Etkinlik özellikleri">
+              <span class="kutu-etiket">1-24 oyuncu</span>
+              <span class="kutu-etiket">48 saat jam</span>
+              <span class="kutu-etiket">yaş: üniversite</span>
+              <span class="kutu-etiket">8 takım</span>
+            </div>
+
+            <h1 id="ana-baslik" class="kutu-baslik">BAÜN Oyun Geliştirme Kampı &amp; Game Jam 2027</h1>
+
+            <p class="kutu-alt-yazi">
+              Üç haftalık eğitim kampında mekaniklerini kur, 48 saatlik büyük finalde takımınla sıfırdan oyununu çıkar. Burada seyirci yok; her katılımcı masada hamlesini yapar.
+            </p>
+
+            <div class="kutu-eylemler">
+              <a href="#oyun-tahtasi" class="zar-dugme">
+                <svg class="zar-ikon" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+                  <rect x="3" y="3" width="26" height="26" rx="5" fill="#f5efe2" stroke="#14213d" stroke-width="2.5"/>
+                  <circle cx="10" cy="10" r="2.2" fill="#14213d"/>
+                  <circle cx="22" cy="10" r="2.2" fill="#14213d"/>
+                  <circle cx="16" cy="16" r="2.2" fill="#d46528"/>
+                  <circle cx="10" cy="22" r="2.2" fill="#14213d"/>
+                  <circle cx="22" cy="22" r="2.2" fill="#14213d"/>
+                </svg>
+                <span>Başvur ve Zarı At</span>
+              </a>
+              <a href="#sss" class="ikincil-dugme">Kurallar Kitapçığını Oku</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="geri-sayim" class="bolum bolum-sayac" aria-labelledby="baslik-sayac">
+      <div class="ic-kap">
+        <div class="skor-tabelasi">
+          <div class="skor-baslik-satiri">
+            <svg class="kum-saati" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+              <path d="M9 5h18M9 31h18M11 5c0 7 7 9 7 13s-7 6-7 13M25 5c0 7-7 9-7 13s7 6 7 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M13 28h10l-5-5-5 5Z" fill="currentColor"/>
+            </svg>
+            <div>
+              <h2 id="baslik-sayac" class="skor-baslik">Game Jam Başlangıcına Kalan Süre</h2>
+              <p class="skor-alt">2 Nisan 2027 · 18:00 — 48 Saatlik Maraton</p>
+            </div>
+          </div>
+
+          <div class="sayac-izgara" role="timer" aria-live="polite" aria-atomic="true">
+            <div class="sayac-hucre">
+              <span id="sayac-gun" class="sayac-rakam">000</span>
+              <span class="sayac-birim">Gün</span>
+            </div>
+            <div class="sayac-hucre">
+              <span id="sayac-saat" class="sayac-rakam">00</span>
+              <span class="sayac-birim">Saat</span>
+            </div>
+            <div class="sayac-hucre">
+              <span id="sayac-dakika" class="sayac-rakam">00</span>
+              <span class="sayac-birim">Dakika</span>
+            </div>
+            <div class="sayac-hucre">
+              <span id="sayac-saniye" class="sayac-rakam">00</span>
+              <span class="sayac-birim">Saniye</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="oyun-tahtasi" class="bolum bolum-tahta" aria-labelledby="baslik-tahta">
+      <div class="ic-kap">
+        <div class="bolum-baslik-grubu">
+          <span class="bolum-ust-etiket">AŞAMA YOLU</span>
+          <h2 id="baslik-tahta">Oyun Tahtası: 4 Aşamalı Yolculuk</h2>
+          <p class="bolum-aciklama">Sayfada ilerledikçe piyonun tahta üzerindeki karelere konar. Her kare etkinliğin bir turunu temsil eder.</p>
+        </div>
+
+        <div class="tahta-alani" id="tahta-alani">
+          <div class="tahta-yol-cizgisi" aria-hidden="true"></div>
+          <div class="piyon-isaretci" id="oyun-piyonu" aria-hidden="true">
+            <svg width="42" height="52" viewBox="0 0 42 52">
+              <ellipse cx="21" cy="47" rx="14" ry="4" fill="rgba(0,0,0,0.35)"/>
+              <circle cx="21" cy="12" r="7.5" fill="#d46528" stroke="#f5efe2" stroke-width="2.5"/>
+              <path d="M13.5 22c0-3.2 3.3-5.5 7.5-5.5s7.5 2.3 7.5 5.5c0 2.7-1.6 4.6-2.4 6.6L31 44H11l4.9-15.4c-.8-2-2.4-3.9-2.4-6.6Z" fill="#d46528" stroke="#f5efe2" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <ol class="tahta-kareleri">
+            <li class="tahta-kare aktif-kare" data-asama="0">
+              <span class="kare-no">01 · BAŞLANGIÇ</span>
+              <h3>Başvuru</h3>
+              <p class="kare-tarih">10 – 28 Şubat 2027</p>
+              <p>BAÜN öğrencileri Programcı veya Tasarımcı rolü seçerek başvurur. Kontenjan 24 kişiyle sınırlıdır.</p>
+            </li>
+            <li class="tahta-kare" data-asama="1">
+              <span class="kare-no">02 · HAZIRLIK</span>
+              <h3>Eğitim Kampı</h3>
+              <p class="kare-tarih">8 – 26 Mart 2027</p>
+              <p>Üç hafta boyunca oyun motoru, 2D mekanik, sanat, seviye tasarımı ve ses atölyeleri tamamlanır.</p>
+            </li>
+            <li class="tahta-kare" data-asama="2">
+              <span class="kare-no">03 · FİNAL TURU</span>
+              <h3>Game Jam</h3>
+              <p class="kare-tarih">2 – 4 Nisan 2027 (48 Saat)</p>
+              <p>Dengeli atanan 8 takım (2 programcı + 1 tasarımcı) tema açıklandıktan sonra 48 saatte oyun üretir.</p>
+            </li>
+            <li class="tahta-kare" data-asama="3">
+              <span class="kare-no">04 · BİTİŞ ÇİZGİSİ</span>
+              <h3>Sonuçlar ve Ödül</h3>
+              <p class="kare-tarih">9 Nisan 2027</p>
+              <p>Jüri değerlendirmesi, oyunların oynanması, dereceye giren takımlara ödüller ve katılım belgeleri.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="roller" class="bolum bolum-roller" aria-labelledby="baslik-roller">
+      <div class="ic-kap">
+        <div class="bolum-baslik-grubu">
+          <span class="bolum-ust-etiket">OYUNCU DESTESİ</span>
+          <h2 id="baslik-roller">Oyuncu Kartları ve Kontenjan</h2>
+          <p class="bolum-aciklama">Toplam 24 katılımcı ile 8 dengeli takım kurulur (her takımda 2 programcı + 1 tasarımcı). Kimlerin başvurabileceğini görmek için kartlara tıkla veya Enter’a bas.</p>
+        </div>
+
+        <div class="roller-izgara">
+          <button type="button" class="oyun-karti" aria-pressed="false" data-kart="programci">
+            <span class="kart-yuz kart-on">
+              <span class="kart-ust-satir">
+                <span class="kart-tur">ROL KARTI · KOD</span>
+                <span class="kart-kontenjan">16 Kişi</span>
+              </span>
+              <span class="kart-ikon-cerceve" aria-hidden="true">
+                <svg width="48" height="48" viewBox="0 0 48 48">
+                  <rect x="6" y="10" width="36" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                  <path d="M17 20l-5 4 5 4M31 20l5 4-5 4M26 18l-4 12" fill="none" stroke="#d46528" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="kart-baslik">Programcı</span>
+              <span class="kart-ozet">Oyun döngüsü, fizik, yapay zekâ ve arayüz sistemlerini koda döker.</span>
+              <span class="kart-yetenekler">
+                <span>Yetenek: C# / GDScript / Mantık</span>
+                <span>Takım Payı: Takım başına 2</span>
+              </span>
+              <span class="kart-ipucu">Çevirmek için tıkla / Enter</span>
+            </span>
+            <span class="kart-yuz kart-arka">
+              <span class="kart-ust-satir">
+                <span class="kart-tur">ARKA YÜZ · UYGUNLUK</span>
+                <span class="kart-kontenjan">16/24</span>
+              </span>
+              <span class="kart-baslik">Kimler Başvurabilir?</span>
+              <span class="kart-arka-liste">
+                <span>• Yalnızca Balıkesir Üniversitesi aktif önlisans, lisans veya lisansüstü öğrencileri.</span>
+                <span>• Herhangi bir oyun motoru bilmen şart değil; temel algoritma ve döngü mantığı yeterlidir.</span>
+                <span>• Kamp boyunca kendi dizüstü bilgisayarını getirebilenler.</span>
+              </span>
+              <span class="kart-ipucu">Ön yüze dön</span>
+            </span>
+          </button>
+
+          <button type="button" class="oyun-karti" aria-pressed="false" data-kart="tasarimci">
+            <span class="kart-yuz kart-on">
+              <span class="kart-ust-satir">
+                <span class="kart-tur">ROL KARTI · SANAT &amp; TASARIM</span>
+                <span class="kart-kontenjan">8 Kişi</span>
+              </span>
+              <span class="kart-ikon-cerceve" aria-hidden="true">
+                <svg width="48" height="48" viewBox="0 0 48 48">
+                  <path d="M12 36l4-11L32 9l7 7-16 16-11 4Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+                  <path d="M27 14l7 7" stroke="#d46528" stroke-width="2.5"/>
+                </svg>
+              </span>
+              <span class="kart-baslik">Tasarımcı</span>
+              <span class="kart-ozet">Görsel dil, animasyon, seviye akışı ve ses atmosferini kurar.</span>
+              <span class="kart-yetenekler">
+                <span>Yetenek: 2D Sanat / Seviye / Ses</span>
+                <span>Takım Payı: Takım başına 1</span>
+              </span>
+              <span class="kart-ipucu">Çevirmek için tıkla / Enter</span>
+            </span>
+            <span class="kart-yuz kart-arka">
+              <span class="kart-ust-satir">
+                <span class="kart-tur">ARKA YÜZ · UYGUNLUK</span>
+                <span class="kart-kontenjan">8/24</span>
+              </span>
+              <span class="kart-baslik">Kimler Başvurabilir?</span>
+              <span class="kart-arka-liste">
+                <span>• Yalnızca BAÜN öğrencileri (bölüm kısıtı yoktur; mühendislik, güzel sanatlar, iletişim vb.).</span>
+                <span>• Çizim, animasyon, ses düzenleme veya oyun kuralı/seviye kurgulama ilgisi yeterlidir.</span>
+                <span>• Takımda görsel ve deneyimsel bütünlüğü sahiplenmeye istekli olmak.</span>
+              </span>
+              <span class="kart-ipucu">Ön yüze dön</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="egitim-programi" class="bolum bolum-egitim" aria-labelledby="baslik-egitim">
+      <div class="ic-kap">
+        <div class="bolum-baslik-grubu">
+          <span class="bolum-ust-etiket">OLAY KARTLARI DESTESİ</span>
+          <h2 id="baslik-egitim">Eğitim Programı ve Eğitmenler</h2>
+          <p class="bolum-aciklama">8–26 Mart 2027 arasında tahtanın kenarından çekilen 6 olay kartı: her hafta uygulamalı atölyelerle jam masasına hazırlanırsın.</p>
+        </div>
+
+        <div class="egitim-yerlesimi">
+          <div class="olay-destesi" role="list" aria-label="Eğitim konuları">
+            <article class="olay-karti" role="listitem">
+              <span class="olay-no">OLAY #01</span>
+              <h3>Oyun Motoruna Giriş</h3>
+              <p>Sahne ağacı, düğüm yapısı, girdi yönetimi ve ilk oynanabilir prototipin kurulması.</p>
+            </article>
+            <article class="olay-karti" role="listitem">
+              <span class="olay-no">OLAY #02</span>
+              <h3>2D Oyun Mekanikleri</h3>
+              <p>Çarpışma kutuları, zıplama fiziği, kamera takibi, can/puan döngüleri ve durum makineleri.</p>
+            </article>
+            <article class="olay-karti" role="listitem">
+              <span class="olay-no">OLAY #03</span>
+              <h3>Piksel Sanat ve Animasyon</h3>
+              <p>Renk paleti seçimi, karakter döngüleri (idle, yürüme, zıplama), tilemap ve dışa aktarım.</p>
+            </article>
+            <article class="olay-karti" role="listitem">
+              <span class="olay-no">OLAY #04</span>
+              <h3>Oyun ve Seviye Tasarımı</h3>
+              <p>Oyuncuya kuralı anlatmadan öğretme, zorluk eğrisi ve 48 saatlik kapsam yönetimi.</p>
+            </article>
+            <article class="olay-karti" role="listitem">
+              <span class="olay-no">OLAY #05</span>
+              <h3>Ses ve Müzik</h3>
+              <p>Geri bildirim efektleri, döngüsel arka plan müziği ve ses miksajında temel denge.</p>
+            </article>
+            <article class="olay-karti" role="listitem">
+              <span class="olay-no">OLAY #06</span>
+              <h3>Sürüm ve Yayınlama</h3>
+              <p>Git ile takım çalışması, web/masaüstü derleme alma ve oyunu platforma yükleme.</p>
+            </article>
+          </div>
+
+          <aside class="egitmen-panosu" aria-label="Eğitmen kadrosu">
+            <h3>Masadaki Eğitmenler</h3>
+            <ul class="egitmen-listesi">
+              <li>
+                <strong>Eğitmen: Deniz A.</strong>
+                <span>Oyun Motorları ve 2D Mekanik Mimarisi</span>
+              </li>
+              <li>
+                <strong>Eğitmen: Kerem T.</strong>
+                <span>Oyun Tasarımı ve Seviye Akışı</span>
+              </li>
+              <li>
+                <strong>Yardımcı Eğitmen: Ece K.</strong>
+                <span>2D Sanat, Karakter ve Animasyon</span>
+              </li>
+              <li>
+                <strong>Yardımcı Eğitmen: Bora Y.</strong>
+                <span>Ses Tasarımı, Müzik ve Sürümleme</span>
+              </li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="sponsorlar" class="bolum bolum-sponsorlar" aria-labelledby="baslik-sponsorlar">
+      <div class="ic-kap">
+        <div class="bolum-baslik-grubu">
+          <span class="bolum-ust-etiket">MASA JETONLARI</span>
+          <h2 id="baslik-sponsorlar">Destekçiler</h2>
+          <p class="bolum-aciklama">48 saatlik maraton boyunca masadaki kahve, atıştırmalık ve ödül havuzunu ayakta tutan yerel destekçiler.</p>
+        </div>
+
+        <ul class="jeton-sirasi">
+          <li class="masa-jetonu">
+            <span class="jeton-ic">
+              <span class="jeton-tur">ALTIN JETON</span>
+              <strong>Sponsor Bir</strong>
+            </span>
+          </li>
+          <li class="masa-jetonu">
+            <span class="jeton-ic">
+              <span class="jeton-tur">TEKNİK DESTEK</span>
+              <strong>Yerel Yazılım Şirketi</strong>
+            </span>
+          </li>
+          <li class="masa-jetonu">
+            <span class="jeton-ic">
+              <span class="jeton-tur">MEKÂN &amp; ALTYAPI</span>
+              <strong>Üniversite Teknoparkı</strong>
+            </span>
+          </li>
+          <li class="masa-jetonu">
+            <span class="jeton-ic">
+              <span class="jeton-tur">ÖDÜL DESTEĞİ</span>
+              <strong>Kampüs Kitabevi</strong>
+            </span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="gecmis-oyunlar" class="bolum bolum-raf" aria-labelledby="baslik-gecmis">
+      <div class="ic-kap">
+        <div class="bolum-baslik-grubu">
+          <span class="bolum-ust-etiket">OYUN RAFI</span>
+          <h2 id="baslik-gecmis">2025 ve 2026 Yapımları</h2>
+          <p class="bolum-aciklama">Önceki kamplarda 48 saat içinde sıfırdan üretilip rafa kaldırılan oyun kutularından seçkiler.</p>
+        </div>
+
+        <div class="raf-govdesi">
+          <div class="oyun-kutulari">
+            <article class="oyun-kutusu">
+              <span class="kutu-yil">2026 · KAZANAN</span>
+              <h3>Zaman Kuryesi</h3>
+              <p class="kutu-tur">2D Bulmaca Platform</p>
+              <p class="kutu-takim">Takım: Saatli Çark</p>
+              <a href="#oyun-zaman-kuryesi" class="oyna-baglantisi">Oyna (Tarayıcı)</a>
+            </article>
+            <article class="oyun-kutusu">
+              <span class="kutu-yil">2026 · JÜRİ ÖZEL</span>
+              <h3>Keçe Kalesi</h3>
+              <p class="kutu-tur">Sıra Tabanlı Strateji</p>
+              <p class="kutu-takim">Takım: Üç Piyon</p>
+              <a href="#oyun-kece-kalesi" class="oyna-baglantisi">Oyna (Tarayıcı)</a>
+            </article>
+            <article class="oyun-kutusu">
+              <span class="kutu-yil">2025 · EN İYİ SES</span>
+              <h3>Fener Bekçisi</h3>
+              <p class="kutu-tur">Atmosferik Macera</p>
+              <p class="kutu-takim">Takım: Kuzey Rüzgarı</p>
+              <a href="#oyun-fener-bekcisi" class="oyna-baglantisi">Oyna (Tarayıcı)</a>
+            </article>
+            <article class="oyun-kutusu">
+              <span class="kutu-yil">2025 · EN İYİ MEKANİK</span>
+              <h3>Kargo Rotası</h3>
+              <p class="kutu-tur">Fizik Tabanlı Lojistik</p>
+              <p class="kutu-takim">Takım: Denge Noktası</p>
+              <a href="#oyun-kargo-rotasi" class="oyna-baglantisi">Oyna (Tarayıcı)</a>
+            </article>
+          </div>
+          <div class="raf-tahtasi" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sss" class="bolum bolum-kurallar" aria-labelledby="baslik-sss">
+      <div class="ic-kap">
+        <div class="bolum-baslik-grubu">
+          <span class="bolum-ust-etiket">KURALLAR KİTAPÇIĞI</span>
+          <h2 id="baslik-sss">Sıkça Sorulan Sorular</h2>
+          <p class="bolum-aciklama">Masaya oturmadan önce oyunun resmi kurallarına göz at. Bir kuralı açmak için başlığına tıkla veya Enter’a bas.</p>
+        </div>
+
+        <div class="kural-kitabi">
+          <div class="kural-maddesi">
+            <h3>
+              <button type="button" class="kural-dugme" aria-expanded="true" aria-controls="kural-icerik-1" id="kural-baslik-1">
+                <span class="kural-numara">KURAL 01</span>
+                <span class="kural-soru">Kimler başvurabilir?</span>
+                <span class="kural-isaret" aria-hidden="true">−</span>
+              </button>
+            </h3>
+            <div id="kural-icerik-1" class="kural-icerik" role="region" aria-labelledby="kural-baslik-1">
+              <p>Etkinliğe yalnızca Balıkesir Üniversitesi’nde aktif kaydı bulunan önlisans, lisans ve lisansüstü öğrencileri başvurabilir. Bölüm sınırı yoktur; mühendislik, güzel sanatlar, eğitim veya iletişim fakültelerinden öğrenciler katılabilir.</p>
+            </div>
+          </div>
+
+          <div class="kural-maddesi">
+            <h3>
+              <button type="button" class="kural-dugme" aria-expanded="false" aria-controls="kural-icerik-2" id="kural-baslik-2">
+                <span class="kural-numara">KURAL 02</span>
+                <span class="kural-soru">Daha önce oyun yapmış olmak veya deneyim şart mı?</span>
+                <span class="kural-isaret" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div id="kural-icerik-2" class="kural-icerik" role="region" aria-labelledby="kural-baslik-2" hidden>
+              <p>Hayır, önceden oyun geliştirmiş olmak şart değildir. 8–26 Mart arasındaki eğitim kampı zaten tüm katılımcıları sıfırdan jam seviyesine hazırlamak için tasarlanmıştır. Temel programlama mantığı veya görsel/tasarım ilgisi yeterlidir.</p>
+            </div>
+          </div>
+
+          <div class="kural-maddesi">
+            <h3>
+              <button type="button" class="kural-dugme" aria-expanded="false" aria-controls="kural-icerik-3" id="kural-baslik-3">
+                <span class="kural-numara">KURAL 03</span>
+                <span class="kural-soru">Takımımı kendim seçebilir miyim?</span>
+                <span class="kural-isaret" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div id="kural-icerik-3" class="kural-icerik" role="region" aria-labelledby="kural-baslik-3" hidden>
+              <p>Hayır. Tüm takımların dengeli yarışabilmesi için 8 takım organizasyon ekibi tarafından belirlenir. Her takımda 2 programcı ve 1 tasarımcı yer alır.</p>
+            </div>
+          </div>
+
+          <div class="kural-maddesi">
+            <h3>
+              <button type="button" class="kural-dugme" aria-expanded="false" aria-controls="kural-icerik-4" id="kural-baslik-4">
+                <span class="kural-numara">KURAL 04</span>
+                <span class="kural-soru">Eğitim kampına devam zorunlu mu?</span>
+                <span class="kural-isaret" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div id="kural-icerik-4" class="kural-icerik" role="region" aria-labelledby="kural-baslik-4" hidden>
+              <p>Evet. 48 saatlik Game Jam masasına oturabilmek ve katılım belgesi alabilmek için eğitim kampı oturumlarında belirlenen minimum devam eşiğini sağlaman gerekir.</p>
+            </div>
+          </div>
+
+          <div class="kural-maddesi">
+            <h3>
+              <button type="button" class="kural-dugme" aria-expanded="false" aria-controls="kural-icerik-5" id="kural-baslik-5">
+                <span class="kural-numara">KURAL 05</span>
+                <span class="kural-soru">Üretilen oyunlar nerede yayınlanır?</span>
+                <span class="kural-isaret" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div id="kural-icerik-5" class="kural-icerik" role="region" aria-labelledby="kural-baslik-5" hidden>
+              <p>Jam sonunda teslim edilen tüm oyunlar etkinliğin resmi sayfasındaki oyun rafında ve açık kaynak kodlarıyla birlikte topluluk arşivinde yayınlanır; böylece herkes tarayıcıdan oynayabilir.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="alt-bilgi">
+    <div class="ic-kap alt-bilgi-ic">
+      <div>
+        <strong class="alt-marka">BAÜN Oyun Geliştirme Kampı &amp; Game Jam 2027</strong>
+        <p class="alt-adres">Balıkesir Üniversitesi Çağış Yerleşkesi, Mühendislik Fakültesi</p>
+      </div>
+      <nav aria-label="Alt bilgi bağlantıları" class="alt-baglantilar">
+        <a href="mailto:gamejam@baun-ornek.edu.tr">İletişim</a>
+        <a href="#sss">Kurallar</a>
+        <a href="#belge-dogrula">Belge doğrula</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

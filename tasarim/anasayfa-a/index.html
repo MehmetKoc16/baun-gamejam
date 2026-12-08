@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="tr" data-tema="koyu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BAÜN Oyun Geliştirme Kampı &amp; Game Jam 2027</title>
+  <meta name="description" content="Balıkesir Üniversitesi Oyun Geliştirme Kampı &amp; Game Jam 2027 resmi tanıtım taslağı. Başvuru, dünya haritası, eğitim konuları, eğitmenler ve SSS.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="atla-linki" href="#ana-icerik">İçeriğe geç</a>
+
+  <!-- ÜST HUD GEZİNME -->
+  <header class="ust-hud" id="ust-hud">
+    <div class="kap ust-hud-ic">
+      <a class="marka" href="#baslangic" aria-label="BAÜN Oyun Geliştirme Kampı başa dön">
+        <svg class="marka-ikon" width="28" height="28" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="1" y="4" width="14" height="9" fill="currentColor" opacity="0.2"/>
+          <path d="M2 4h12v1h1v7h-1v1H2v-1H1V5h1V4zm2 2v1H3v2h1v1h2V9h1V7H6V6H4zm6 1v1h1V7h-1zm2 2v1h1V9h-1z" fill="currentColor"/>
+        </svg>
+        <span class="marka-yazi">
+          <span class="marka-ust">1UP · BAÜN</span>
+          <span class="marka-alt">GAME JAM 2027</span>
+        </span>
+      </a>
+
+      <nav class="ust-menu" aria-label="Ana bölümler">
+        <a href="#dunya-haritasi">Harita</a>
+        <a href="#kontenjan-egitim">Kontenjan</a>
+        <a href="#ekip">Ekip</a>
+        <a href="#gecmis-oyunlar">Arşiv</a>
+        <a href="#sss">SSS</a>
+      </nav>
+
+      <button type="button" class="tema-dugmesi" id="tema-dugmesi" aria-pressed="false" aria-label="Açık temaya geç">
+        <svg class="tema-ikon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="6" y="1" width="4" height="2" fill="currentColor"/>
+          <rect x="6" y="13" width="4" height="2" fill="currentColor"/>
+          <rect x="1" y="6" width="2" height="4" fill="currentColor"/>
+          <rect x="13" y="6" width="2" height="4" fill="currentColor"/>
+          <rect x="5" y="5" width="6" height="6" fill="currentColor"/>
+        </svg>
+        <span class="tema-etiket" id="tema-etiket">GÜNDÜZ</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="ana-icerik">
+    <!-- BÖLÜM 1: OYUN BAŞLANGIÇ EKRANI -->
+    <section class="bolum hero-bolumu" id="baslangic" aria-labelledby="ana-baslik">
+      <div class="kap">
+        <div class="arcade-kabin">
+          <div class="hud-serit" aria-label="Etkinlik özet bilgisi">
+            <span class="hud-oge"><strong class="hud-etiket">YER:</strong> BAÜN Çağış · Mühendislik Fak.</span>
+            <span class="hud-oge"><strong class="hud-etiket">TUR:</strong> 48 Saat Game Jam</span>
+            <span class="hud-oge"><strong class="hud-etiket">PARTİ:</strong> 8 Takım · 24 Katılımcı</span>
+          </div>
+
+          <div class="hero-izgara">
+            <div class="hero-metin">
+              <p class="hero-ust-rozet">SEZON 2027 · OYUN BAŞLANGIÇ EKRANI</p>
+              <h1 class="hero-baslik" id="ana-baslik">BAÜN Oyun Geliştirme Kampı &amp; Game Jam 2027</h1>
+              <p class="hero-aciklama">
+                Burada slayt dinlemeye değil, sıfırdan oynanabilir bir oyun yapmaya geliyorsun.
+                Üç haftalık eğitim kampında silahlarını kuşan, ardından 48 saatlik Game Jam'de takımınla sahneye çık.
+              </p>
+
+              <div class="hero-eylemler">
+                <a class="dugme dugme-ana dugme-baslat" href="#dunya-haritasi">
+                  <span class="baslat-nokta" aria-hidden="true"></span>
+                  <span>BAŞVUR / PRESS START</span>
+                </a>
+                <a class="dugme dugme-ikincil" href="#kontenjan-egitim">KONTENJAN VE KONULAR</a>
+              </div>
+
+              <div class="geri-sayim-hud" aria-label="Etkinlik geri sayımı">
+                <div class="geri-sayim-baslik">
+                  <span class="hud-led" aria-hidden="true"></span>
+                  <span id="geri-sayim-etiket">BAŞVURU AÇILIŞINA KALAN SÜRE (10 ŞUBAT 2027)</span>
+                </div>
+                <div class="geri-sayim-sayilar" id="geri-sayim" role="timer" aria-live="off">
+                  <div class="sayac-kutu">
+                    <span class="sayac-deger" id="gs-gun">--</span>
+                    <span class="sayac-birim">GÜN</span>
+                  </div>
+                  <div class="sayac-kutu">
+                    <span class="sayac-deger" id="gs-saat">--</span>
+                    <span class="sayac-birim">SAAT</span>
+                  </div>
+                  <div class="sayac-kutu">
+                    <span class="sayac-deger" id="gs-dakika">--</span>
+                    <span class="sayac-birim">DAK</span>
+                  </div>
+                  <div class="sayac-kutu">
+                    <span class="sayac-deger" id="gs-saniye">--</span>
+                    <span class="sayac-birim">SAN</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-sahne" aria-hidden="true">
+              <div class="crt-cerceve">
+                <div class="crt-ust-bar">
+                  <span>CRT-01</span>
+                  <span>BAUN_JAM_27.ROM</span>
+                </div>
+                <svg class="hero-svg" viewBox="0 0 320 240" role="presentation">
+                  <rect width="320" height="240" fill="var(--renk-zemin)"/>
+                  <!-- Piksel yıldızlar -->
+                  <rect x="28" y="24" width="4" height="4" fill="var(--renk-vurgu-2)"/>
+                  <rect x="76" y="42" width="4" height="4" fill="var(--renk-metin)"/>
+                  <rect x="134" y="18" width="6" height="6" fill="var(--renk-vurgu-3)"/>
+                  <rect x="210" y="34" width="4" height="4" fill="var(--renk-vurgu-2)"/>
+                  <rect x="278" y="22" width="4" height="4" fill="var(--renk-metin)"/>
+                  <rect x="256" y="58" width="4" height="4" fill="var(--renk-vurgu-1)"/>
+                  <!-- Piksel güneş / arcade küre -->
+                  <rect x="132" y="48" width="56" height="56" fill="var(--renk-vurgu-2)"/>
+                  <rect x="124" y="56" width="72" height="40" fill="var(--renk-vurgu-2)"/>
+                  <rect x="124" y="76" width="72" height="6" fill="var(--renk-vurgu-1-dolgu)"/>
+                  <rect x="124" y="88" width="72" height="6" fill="var(--renk-vurgu-1-dolgu)"/>
+                  <!-- Piksel dağlar (Çağış tepeleri) -->
+                  <polygon points="0,176 56,112 112,176" fill="var(--renk-yuzey-2)"/>
+                  <polygon points="84,176 164,96 244,176" fill="var(--renk-yuzey-3)"/>
+                  <polygon points="204,176 268,120 320,176" fill="var(--renk-yuzey-2)"/>
+                  <!-- Zemin blokları -->
+                  <rect x="0" y="176" width="320" height="8" fill="var(--renk-vurgu-3)"/>
+                  <rect x="0" y="184" width="320" height="56" fill="var(--renk-yuzey)"/>
+                  <!-- Piksel kamp çadırı / bayrak -->
+                  <polygon points="62,176 92,140 122,176" fill="var(--renk-vurgu-1-dolgu)"/>
+                  <polygon points="84,176 92,154 100,176" fill="var(--renk-zemin)"/>
+                  <!-- Piksel kule / Mühendislik bayrağı -->
+                  <rect x="216" y="132" width="6" height="44" fill="var(--renk-metin)"/>
+                  <rect x="222" y="132" width="28" height="16" fill="var(--renk-vurgu-2)"/>
+                  <rect x="228" y="136" width="12" height="8" fill="var(--renk-zemin)"/>
+                  <!-- Zemin içi piksel ızgara -->
+                  <rect x="20" y="198" width="24" height="6" fill="var(--renk-kenar)"/>
+                  <rect x="70" y="210" width="32" height="6" fill="var(--renk-kenar)"/>
+                  <rect x="140" y="198" width="40" height="6" fill="var(--renk-kenar)"/>
+                  <rect x="220" y="212" width="36" height="6" fill="var(--renk-kenar)"/>
+                  <rect x="276" y="196" width="24" height="6" fill="var(--renk-kenar)"/>
+                </svg>
+                <div class="crt-alt-bar">
+                  <span>BALIKESİR ÜNİVERSİTESİ</span>
+                  <span class="crt-kredi">KREDİ 08/08</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 2: DÜNYA HARİTASI (ETKİNLİK AŞAMALARI) -->
+    <section class="bolum harita-bolumu" id="dunya-haritasi" aria-labelledby="harita-baslik">
+      <div class="kap">
+        <div class="bolum-ust harita-ust">
+          <div>
+            <span class="bolum-etiket">DÜNYA HARİTASI · 4 BÖLÜM</span>
+            <h2 class="bolum-baslik" id="harita-baslik">Etkinlik Yolculuğu</h2>
+            <p class="bolum-aciklama">
+              Her aşama haritada bir bölüm düğümüdür. Tarihleri ve görev detaylarını açmak için bir bölüme tıkla ya da klavyeyle seç.
+            </p>
+          </div>
+
+          <ul class="harita-lejant" aria-label="Bölüm durum göstergeleri">
+            <li><span class="lejant-nokta lejant-tamam" aria-hidden="true"></span>Tamamlandı</li>
+            <li><span class="lejant-nokta lejant-aktif" aria-hidden="true"></span>Aktif Bölüm</li>
+            <li><span class="lejant-nokta lejant-kilitli" aria-hidden="true"></span>Kilitli</li>
+          </ul>
+        </div>
+
+        <div class="harita-tuval">
+          <ol class="harita-yol" aria-label="Etkinlik aşamaları haritası">
+            <li class="harita-adim harita-adim-1">
+              <button type="button" class="harita-dugum durum-tamamlandi" data-asama="basvuru" aria-pressed="false" aria-controls="harita-panel">
+                <span class="dugum-rozet">BÖLÜM 1</span>
+                <span class="dugum-ikon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 16 16">
+                    <path d="M8 1l2 4.5 5 .5-3.8 3.2 1.2 4.8L8 11.4 3.6 14l1.2-4.8L1 6l5-.5L8 1z" fill="currentColor"/>
+                  </svg>
+                </span>
+                <span class="dugum-ad">Başvuru</span>
+                <span class="dugum-tarih">10–28 Şubat 2027</span>
+                <span class="dugum-durum">TAMAMLANDI</span>
+              </button>
+            </li>
+
+            <li class="harita-adim harita-adim-2">
+              <button type="button" class="harita-dugum durum-aktif secili" data-asama="egitim" aria-pressed="true" aria-controls="harita-panel">
+                <span class="dugum-rozet">BÖLÜM 2</span>
+                <span class="dugum-ikon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 16 16">
+                    <path d="M8 1l6 4v6l-6 4-6-4V5l6-4zm0 3L5 6v4l3 2 3-2V6L8 4z" fill="currentColor"/>
+                  </svg>
+                </span>
+                <span class="dugum-ad">Eğitim Kampı</span>
+                <span class="dugum-tarih">8–26 Mart 2027</span>
+                <span class="dugum-durum">AKTİF BÖLÜM</span>
+              </button>
+            </li>
+
+            <li class="harita-adim harita-adim-3">
+              <button type="button" class="harita-dugum durum-kilitli" data-asama="gamejam" aria-pressed="false" aria-controls="harita-panel">
+                <span class="dugum-rozet">BÖLÜM 3</span>
+                <span class="dugum-ikon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 16 16">
+                    <path d="M5 7V5a3 3 0 0 1 6 0v2h2v7H3V7h2zm2 0h2V5a1 1 0 0 0-2 0v2zm0 3v2h2v-2H7z" fill="currentColor"/>
+                  </svg>
+                </span>
+                <span class="dugum-ad">Game Jam</span>
+                <span class="dugum-tarih">2–4 Nisan 2027</span>
+                <span class="dugum-durum">KİLİTLİ</span>
+              </button>
+            </li>
+
+            <li class="harita-adim harita-adim-4">
+              <button type="button" class="harita-dugum durum-kilitli" data-asama="odul" aria-pressed="false" aria-controls="harita-panel">
+                <span class="dugum-rozet">BÖLÜM 4</span>
+                <span class="dugum-ikon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 16 16">
+                    <path d="M5 7V5a3 3 0 0 1 6 0v2h2v7H3V7h2zm2 0h2V5a1 1 0 0 0-2 0v2zm0 3v2h2v-2H7z" fill="currentColor"/>
+                  </svg>
+                </span>
+                <span class="dugum-ad">Sonuçlar ve Ödül</span>
+                <span class="dugum-tarih">9 Nisan 2027</span>
+                <span class="dugum-durum">KİLİTLİ</span>
+              </button>
+            </li>
+          </ol>
+
+          <div class="harita-panel" id="harita-panel" aria-live="polite">
+            <div class="harita-panel-ust">
+              <div>
+                <span class="panel-etiket" id="panel-bolum-no">BÖLÜM 2 · AKTİF BÖLÜM</span>
+                <h3 class="panel-baslik" id="panel-baslik">Eğitim Kampı</h3>
+              </div>
+              <span class="panel-tarih" id="panel-tarih">8–26 Mart 2027</span>
+            </div>
+            <p class="panel-aciklama" id="panel-aciklama">
+              Üç hafta boyunca Mühendislik Fakültesi laboratuvarlarında ve atölyelerde sıfırdan 2D oyun geliştirme becerileri kazanılır.
+              Programcılar ve tasarımcılar ortak üretim pratiği yapar.
+            </p>
+            <ul class="panel-gorevler" id="panel-gorevler">
+              <li>Konum: BAÜN Çağış Yerleşkesi, Mühendislik Fakültesi</li>
+              <li>Format: Uygulamalı 6 ana modül ve mini prototip teslimleri</li>
+              <li>Koşul: Game Jam biletini açmak için devam eşiği aranır</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 3: KONTENJAN HUD VE EĞİTİM MÜFREDATI -->
+    <section class="bolum kontenjan-bolumu" id="kontenjan-egitim" aria-labelledby="kontenjan-baslik">
+      <div class="kap">
+        <div class="bolum-ust">
+          <span class="bolum-etiket">PARTİ DİZİLİMİ VE BECERİ AĞACI</span>
+          <h2 class="bolum-baslik" id="kontenjan-baslik">Kontenjan HUD &amp; Eğitim Kampı Konuları</h2>
+          <p class="bolum-aciklama">
+            Toplam 24 katılımcı, 8 dengeli takıma ayrılır. Kamp boyunca her takımın ihtiyaç duyacağı temel oyun geliştirme başlıkları uygulamalı işlenir.
+          </p>
+        </div>
+
+        <div class="kontenjan-izgara">
+          <div class="hud-panel">
+            <h3 class="hud-panel-baslik">KONTENJAN ENERJİ ÇUBUKLARI</h3>
+
+            <div class="enerji-satir">
+              <div class="enerji-ust">
+                <span class="enerji-rol">HP · PROGRAMCI</span>
+                <span class="enerji-sayi">16 / 16 KİŞİ</span>
+              </div>
+              <div class="enerji-bar bar-programci" role="img" aria-label="Programcı kontenjanı: 16 kişi, 8 takıma 2'şer kişi">
+                <span class="bar-dolgu" style="width: 100%;"></span>
+              </div>
+              <p class="enerji-not">Her takımda 2 programcı — mekanik, fizik, UI ve derleme.</p>
+            </div>
+
+            <div class="enerji-satir">
+              <div class="enerji-ust">
+                <span class="enerji-rol">MP · TASARIMCI</span>
+                <span class="enerji-sayi">8 / 8 KİŞİ</span>
+              </div>
+              <div class="enerji-bar bar-tasarimci" role="img" aria-label="Tasarımcı kontenjanı: 8 kişi, 8 takıma 1'er kişi">
+                <span class="bar-dolgu" style="width: 100%;"></span>
+              </div>
+              <p class="enerji-not">Her takımda 1 tasarımcı — piksel sanat, animasyon ve seviye kurgusu.</p>
+            </div>
+
+            <div class="parti-kutu">
+              <div class="parti-baslik">TAKIM FORMÜLÜ: 8 TAKIM</div>
+              <div class="parti-sema">
+                <span class="parti-birim birim-kod">2 PROGRAMCI</span>
+                <span class="parti-arti" aria-hidden="true">+</span>
+                <span class="parti-birim birim-sanat">1 TASARIMCI</span>
+                <span class="parti-arti" aria-hidden="true">=</span>
+                <span class="parti-birim birim-takim">1 TAKIM (×8)</span>
+              </div>
+              <p class="parti-aciklama">
+                Takımlar başvuruda belirtilen deneyim ve ilgi alanlarına göre dengeli biçimde organizasyon tarafından atanır.
+              </p>
+            </div>
+          </div>
+
+          <div class="mufredat-panel">
+            <h3 class="hud-panel-baslik">EĞİTİM KAMPI MODÜLLERİ (6 GÖREV)</h3>
+            <ol class="mufredat-liste">
+              <li class="mufredat-oge">
+                <span class="mod-no">M01</span>
+                <div>
+                  <h4 class="mod-ad">Oyun motoruna giriş</h4>
+                  <p class="mod-ozet">Sahne yapısı, düğüm/bileşen mantığı, proje düzeni ve ilk çalıştırılabilir prototip.</p>
+                </div>
+              </li>
+              <li class="mufredat-oge">
+                <span class="mod-no">M02</span>
+                <div>
+                  <h4 class="mod-ad">2D oyun mekanikleri</h4>
+                  <p class="mod-ozet">Karakter hareketi, çarpışma algılama, kamera takibi, can/skor ve oyun döngüsü.</p>
+                </div>
+              </li>
+              <li class="mufredat-oge">
+                <span class="mod-no">M03</span>
+                <div>
+                  <h4 class="mod-ad">Piksel sanat ve animasyon</h4>
+                  <p class="mod-ozet">Renk paleti kurma, karakter sprite çizimi, yürüme/zıplama kareleri ve karo setleri.</p>
+                </div>
+              </li>
+              <li class="mufredat-oge">
+                <span class="mod-no">M04</span>
+                <div>
+                  <h4 class="mod-ad">Oyun tasarımı ve seviye tasarımı</h4>
+                  <p class="mod-ozet">Temel oyun hissi, zorluk eğrisi, oyuncu yönlendirmesi ve 48 saate sığan kapsam yönetimi.</p>
+                </div>
+              </li>
+              <li class="mufredat-oge">
+                <span class="mod-no">M05</span>
+                <div>
+                  <h4 class="mod-ad">Ses ve müzik</h4>
+                  <p class="mod-ozet">Chiptune/retro efekt üretimi, geri bildirim sesleri ve döngüsel arka plan müziği entegrasyonu.</p>
+                </div>
+              </li>
+              <li class="mufredat-oge">
+                <span class="mod-no">M06</span>
+                <div>
+                  <h4 class="mod-ad">Sürüm ve yayınlama</h4>
+                  <p class="mod-ozet">Takım içi sürüm kontrolü, web/masaüstü derleme alma ve vitrin sayfasına paket yükleme.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 4: KARAKTER SEÇİM EKRANI (EĞİTMENLER, JÜRİ, ORGANİZATÖRLER) -->
+    <section class="bolum ekip-bolumu" id="ekip" aria-labelledby="ekip-baslik">
+      <div class="kap">
+        <div class="bolum-ust">
+          <span class="bolum-etiket">KARAKTER SEÇİM EKRANI</span>
+          <h2 class="bolum-baslik" id="ekip-baslik">Eğitmenler, Jüri &amp; Organizatörler</h2>
+          <p class="bolum-aciklama">
+            Üç haftalık eğitimde ve 48 saatlik Game Jam boyunca takımlara rehberlik edecek eğitmen kadrosu ile değerlendirme ekibi.
+          </p>
+        </div>
+
+        <div class="karakter-ekrani">
+          <article class="karakter-kart">
+            <div class="karakter-ust">
+              <span class="karakter-slot">P1 · EĞİTMEN</span>
+              <span class="karakter-sinif">MOTOR MİMARI</span>
+            </div>
+            <div class="karakter-portre" aria-hidden="true">
+              <svg width="64" height="64" viewBox="0 0 16 16">
+                <rect width="16" height="16" fill="var(--renk-zemin)"/>
+                <rect x="4" y="2" width="8" height="3" fill="var(--renk-vurgu-1-dolgu)"/>
+                <rect x="5" y="5" width="6" height="5" fill="var(--renk-metin)"/>
+                <rect x="6" y="6" width="1" height="2" fill="var(--renk-zemin)"/>
+                <rect x="9" y="6" width="1" height="2" fill="var(--renk-zemin)"/>
+                <rect x="3" y="10" width="10" height="5" fill="var(--renk-vurgu-2)"/>
+              </svg>
+            </div>
+            <h3 class="karakter-ad">Eğitmen: Deniz A.</h3>
+            <p class="karakter-uzmanlik">Oyun motoru mimarisi, sahne yönetimi ve performans iyileştirme.</p>
+            <dl class="karakter-stat">
+              <div><dt>KOD</dt><dd>★★★★★</dd></div>
+              <div><dt>DESTEK</dt><dd>★★★★☆</dd></div>
+            </dl>
+          </article>
+
+          <article class="karakter-kart">
+            <div class="karakter-ust">
+              <span class="karakter-slot">P2 · EĞİTMEN</span>
+              <span class="karakter-sinif">MEKANİK USTASI</span>
+            </div>
+            <div class="karakter-portre" aria-hidden="true">
+              <svg width="64" height="64" viewBox="0 0 16 16">
+                <rect width="16" height="16" fill="var(--renk-zemin)"/>
+                <rect x="3" y="3" width="10" height="2" fill="var(--renk-vurgu-2)"/>
+                <rect x="5" y="5" width="6" height="5" fill="var(--renk-metin)"/>
+                <rect x="5" y="6" width="6" height="1" fill="var(--renk-vurgu-1-dolgu)"/>
+                <rect x="3" y="10" width="10" height="5" fill="var(--renk-vurgu-1-dolgu)"/>
+              </svg>
+            </div>
+            <h3 class="karakter-ad">Eğitmen: Mert Y.</h3>
+            <p class="karakter-uzmanlik">2D oyun mekanikleri, çarpışma fiziği ve sürüm/yayınlama akışı.</p>
+            <dl class="karakter-stat">
+              <div><dt>FİZİK</dt><dd>★★★★★</dd></div>
+              <div><dt>YAYIN</dt><dd>★★★★☆</dd></div>
+            </dl>
+          </article>
+
+          <article class="karakter-kart">
+            <div class="karakter-ust">
+              <span class="karakter-slot">P3 · YRD. EĞİTMEN</span>
+              <span class="karakter-sinif">PİKSEL SANATÇI</span>
+            </div>
+            <div class="karakter-portre" aria-hidden="true">
+              <svg width="64" height="64" viewBox="0 0 16 16">
+                <rect width="16" height="16" fill="var(--renk-zemin)"/>
+                <rect x="4" y="2" width="8" height="4" fill="var(--renk-vurgu-3)"/>
+                <rect x="5" y="5" width="6" height="5" fill="var(--renk-metin)"/>
+                <rect x="6" y="7" width="1" height="1" fill="var(--renk-zemin)"/>
+                <rect x="9" y="7" width="1" height="1" fill="var(--renk-zemin)"/>
+                <rect x="3" y="10" width="10" height="5" fill="var(--renk-vurgu-3-dolgu)"/>
+              </svg>
+            </div>
+            <h3 class="karakter-ad">Yardımcı Eğitmen: Ece K.</h3>
+            <p class="karakter-uzmanlik">Piksel sanat, karakter animasyonu, renk paleti ve arayüz karoları.</p>
+            <dl class="karakter-stat">
+              <div><dt>SANAT</dt><dd>★★★★★</dd></div>
+              <div><dt>ANİM</dt><dd>★★★★★</dd></div>
+            </dl>
+          </article>
+
+          <article class="karakter-kart">
+            <div class="karakter-ust">
+              <span class="karakter-slot">P4 · YRD. EĞİTMEN</span>
+              <span class="karakter-sinif">SEVİYE &amp; SES</span>
+            </div>
+            <div class="karakter-portre" aria-hidden="true">
+              <svg width="64" height="64" viewBox="0 0 16 16">
+                <rect width="16" height="16" fill="var(--renk-zemin)"/>
+                <rect x="3" y="3" width="10" height="3" fill="var(--renk-kenar-parlak)"/>
+                <rect x="5" y="5" width="6" height="5" fill="var(--renk-metin)"/>
+                <rect x="6" y="6" width="1" height="2" fill="var(--renk-zemin)"/>
+                <rect x="9" y="6" width="1" height="2" fill="var(--renk-zemin)"/>
+                <rect x="2" y="6" width="2" height="3" fill="var(--renk-vurgu-2)"/>
+                <rect x="12" y="6" width="2" height="3" fill="var(--renk-vurgu-2)"/>
+                <rect x="4" y="10" width="8" height="5" fill="var(--renk-vurgu-2)"/>
+              </svg>
+            </div>
+            <h3 class="karakter-ad">Yardımcı Eğitmen: Selin T.</h3>
+            <p class="karakter-uzmanlik">Seviye tasarımı, oynanış dengesi, retro ses efektleri ve müzik.</p>
+            <dl class="karakter-stat">
+              <div><dt>TASARIM</dt><dd>★★★★★</dd></div>
+              <div><dt>SES</dt><dd>★★★★☆</dd></div>
+            </dl>
+          </article>
+        </div>
+
+        <div class="juri-serit">
+          <div class="juri-grup">
+            <h3 class="juri-baslik">JÜRİ KADROSU (BOSS KURULU)</h3>
+            <ul class="juri-liste">
+              <li><strong>Dr. Kaan B.</strong> — Akademik Jüri · Bilgisayar Mühendisliği</li>
+              <li><strong>Arda D.</strong> — Konuk Jüri · Bağımsız Oyun Tasarımcısı</li>
+              <li><strong>Nilüfer S.</strong> — Konuk Jüri · Görsel Tasarım &amp; Sanat Yönetimi</li>
+            </ul>
+          </div>
+          <div class="juri-grup">
+            <h3 class="juri-baslik">ORGANİZATÖRLER (LONCA)</h3>
+            <ul class="juri-liste">
+              <li><strong>BAÜN Oyun Geliştirme Topluluğu</strong> — Kamp ve Jam Koordinasyonu</li>
+              <li><strong>Mühendislik Fakültesi</strong> — Mekan, Laboratuvar ve Akademik Destek</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 5: KAYITLI OYUNLAR (GEÇMİŞ YILLAR) -->
+    <section class="bolum kayitlar-bolumu" id="gecmis-oyunlar" aria-labelledby="kayitlar-baslik">
+      <div class="kap">
+        <div class="bolum-ust">
+          <span class="bolum-etiket">KAYITLI OYUNLAR · SAVE SLOTS</span>
+          <h2 class="bolum-baslik" id="kayitlar-baslik">Geçmiş Yılların Oyunları (2025–2026)</h2>
+          <p class="bolum-aciklama">
+            Önceki sezonlarda 48 saatte üretilen oyunlardan seçkiler. Bir kayıt yuvası seçip tarayıcı vitrininde göz atabilirsin.
+          </p>
+        </div>
+
+        <div class="save-listesi">
+          <article class="save-slot">
+            <div class="save-onizleme" aria-hidden="true">
+              <svg width="88" height="60" viewBox="0 0 88 60">
+                <rect width="88" height="60" fill="var(--renk-zemin)"/>
+                <rect x="8" y="42" width="72" height="8" fill="var(--renk-vurgu-3)"/>
+                <rect x="18" y="30" width="12" height="12" fill="var(--renk-vurgu-2)"/>
+                <rect x="52" y="14" width="8" height="8" fill="var(--renk-vurgu-1-dolgu)"/>
+                <rect x="64" y="24" width="6" height="6" fill="var(--renk-metin)"/>
+              </svg>
+            </div>
+            <div class="save-bilgi">
+              <div class="save-meta">
+                <span class="save-no">SLOT 01</span>
+                <span class="save-yil">2026</span>
+                <span class="save-tur">Platform / Bulmaca</span>
+              </div>
+              <h3 class="save-ad">Kömür ve Yıldız</h3>
+              <p class="save-takim">Takım: Gece Vardiyası · 48 saatte tamamlandı</p>
+            </div>
+            <a class="dugme dugme-ikincil save-link" href="#gecmis-oyunlar" aria-label="Kömür ve Yıldız oyununu oyna (örnek bağlantı)">OYNA</a>
+          </article>
+
+          <article class="save-slot">
+            <div class="save-onizleme" aria-hidden="true">
+              <svg width="88" height="60" viewBox="0 0 88 60">
+                <rect width="88" height="60" fill="var(--renk-zemin)"/>
+                <rect x="6" y="38" width="76" height="4" fill="var(--renk-kenar-parlak)"/>
+                <rect x="14" y="22" width="24" height="16" fill="var(--renk-vurgu-1-dolgu)"/>
+                <rect x="42" y="26" width="20" height="12" fill="var(--renk-vurgu-2)"/>
+                <rect x="20" y="14" width="6" height="6" fill="var(--renk-metin)"/>
+              </svg>
+            </div>
+            <div class="save-bilgi">
+              <div class="save-meta">
+                <span class="save-no">SLOT 02</span>
+                <span class="save-yil">2026</span>
+                <span class="save-tur">Ritim / Aksiyon</span>
+              </div>
+              <h3 class="save-ad">Çağış Ekspresi</h3>
+              <p class="save-takim">Takım: Raydan Çıkanlar · 48 saatte tamamlandı</p>
+            </div>
+            <a class="dugme dugme-ikincil save-link" href="#gecmis-oyunlar" aria-label="Çağış Ekspresi oyununu oyna (örnek bağlantı)">OYNA</a>
+          </article>
+
+          <article class="save-slot">
+            <div class="save-onizleme" aria-hidden="true">
+              <svg width="88" height="60" viewBox="0 0 88 60">
+                <rect width="88" height="60" fill="var(--renk-zemin)"/>
+                <rect x="0" y="44" width="88" height="16" fill="var(--renk-yuzey-2)"/>
+                <rect x="38" y="18" width="12" height="26" fill="var(--renk-vurgu-3)"/>
+                <rect x="32" y="12" width="24" height="8" fill="var(--renk-vurgu-2)"/>
+                <rect x="14" y="34" width="8" height="10" fill="var(--renk-vurgu-1-dolgu)"/>
+              </svg>
+            </div>
+            <div class="save-bilgi">
+              <div class="save-meta">
+                <span class="save-no">SLOT 03</span>
+                <span class="save-yil">2025</span>
+                <span class="save-tur">Kule Savunma</span>
+              </div>
+              <h3 class="save-ad">Zeytinlik Muhafızı</h3>
+              <p class="save-takim">Takım: Piksel Zeytin · 48 saatte tamamlandı</p>
+            </div>
+            <a class="dugme dugme-ikincil save-link" href="#gecmis-oyunlar" aria-label="Zeytinlik Muhafızı oyununu oyna (örnek bağlantı)">OYNA</a>
+          </article>
+
+          <article class="save-slot">
+            <div class="save-onizleme" aria-hidden="true">
+              <svg width="88" height="60" viewBox="0 0 88 60">
+                <rect width="88" height="60" fill="var(--renk-zemin)"/>
+                <rect x="16" y="12" width="56" height="36" fill="none" stroke="var(--renk-vurgu-2)" stroke-width="3"/>
+                <rect x="28" y="24" width="10" height="10" fill="var(--renk-vurgu-1-dolgu)"/>
+                <rect x="50" y="28" width="10" height="10" fill="var(--renk-vurgu-3)"/>
+              </svg>
+            </div>
+            <div class="save-bilgi">
+              <div class="save-meta">
+                <span class="save-no">SLOT 04</span>
+                <span class="save-yil">2025</span>
+                <span class="save-tur">Keşif / Roguelite</span>
+              </div>
+              <h3 class="save-ad">Yankı Kulesi</h3>
+              <p class="save-takim">Takım: 8-Bit Kumpanya · 48 saatte tamamlandı</p>
+            </div>
+            <a class="dugme dugme-ikincil save-link" href="#gecmis-oyunlar" aria-label="Yankı Kulesi oyununu oyna (örnek bağlantı)">OYNA</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 6: DESTEKÇİLER (SPONSORLAR) -->
+    <section class="bolum sponsor-bolumu" id="sponsorlar" aria-labelledby="sponsor-baslik">
+      <div class="kap">
+        <div class="bolum-ust">
+          <span class="bolum-etiket">LONCA DESTEKÇİLERİ</span>
+          <h2 class="bolum-baslik" id="sponsor-baslik">Sponsorlar ve İş Ortakları</h2>
+          <p class="bolum-aciklama">
+            Etkinliğin atölye, ödül ve ikram desteğini sağlayan kurgusal yer tutucu sponsor alanı.
+          </p>
+        </div>
+
+        <ul class="sponsor-serit">
+          <li class="sponsor-rozet">
+            <svg class="sponsor-logo" width="36" height="36" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="2" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="5" y="5" width="6" height="6" fill="var(--renk-vurgu-2)"/>
+            </svg>
+            <div>
+              <span class="sponsor-ad">Sponsor Bir</span>
+              <span class="sponsor-rol">Ana Destekçi</span>
+            </div>
+          </li>
+
+          <li class="sponsor-rozet">
+            <svg class="sponsor-logo" width="36" height="36" viewBox="0 0 16 16" aria-hidden="true">
+              <polygon points="8,1 15,8 8,15 1,8" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="6" y="6" width="4" height="4" fill="var(--renk-vurgu-1-dolgu)"/>
+            </svg>
+            <div>
+              <span class="sponsor-ad">Yerel Yazılım Şirketi</span>
+              <span class="sponsor-rol">Teknoloji Destekçisi</span>
+            </div>
+          </li>
+
+          <li class="sponsor-rozet">
+            <svg class="sponsor-logo" width="36" height="36" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="4" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="4" y="6" width="3" height="4" fill="var(--renk-vurgu-3)"/>
+              <rect x="9" y="6" width="3" height="4" fill="var(--renk-vurgu-2)"/>
+            </svg>
+            <div>
+              <span class="sponsor-ad">Kampüs Tasarım Atölyesi</span>
+              <span class="sponsor-rol">Sanat &amp; Baskı Destekçisi</span>
+            </div>
+          </li>
+
+          <li class="sponsor-rozet">
+            <svg class="sponsor-logo" width="36" height="36" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 12V4h4v2h4V4h4v8h-4v-2H6v2H2z" fill="currentColor"/>
+            </svg>
+            <div>
+              <span class="sponsor-ad">Bağımsız Oyun Kolektifi</span>
+              <span class="sponsor-rol">Topluluk Destekçisi</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 7: RPG DİYALOG KUTUSU (SSS) -->
+    <section class="bolum sss-bolumu" id="sss" aria-labelledby="sss-baslik">
+      <div class="kap">
+        <div class="bolum-ust">
+          <span class="bolum-etiket">RPG DİYALOG KUTUSU · SSS</span>
+          <h2 class="bolum-baslik" id="sss-baslik">Kamp Rehberi ile Konuş</h2>
+          <p class="bolum-aciklama">
+            Merak ettiğin soruyu seç; kamp rehberi NPC sana kuralları ve işleyişi anlatsın.
+          </p>
+        </div>
+
+        <div class="diyalog-listesi">
+          <div class="diyalog-oge">
+            <h3 class="diyalog-baslik-sar">
+              <button type="button" class="diyalog-soru" aria-expanded="true" aria-controls="sss-cevap-1" id="sss-soru-1">
+                <span class="diyalog-etiket etiket-oyuncu">OYUNCU</span>
+                <span class="diyalog-metin">Kimler başvurabilir?</span>
+                <span class="diyalog-ok" aria-hidden="true">−</span>
+              </button>
+            </h3>
+            <div class="diyalog-cevap" id="sss-cevap-1" role="region" aria-labelledby="sss-soru-1">
+              <span class="diyalog-etiket etiket-npc">NPC · REHBER</span>
+              <p>Yalnız Balıkesir Üniversitesi (BAÜN) ön lisans, lisans ve lisansüstü öğrencileri başvurabilir. Farklı fakültelerden tüm öğrenciler programa açıktır.</p>
+            </div>
+          </div>
+
+          <div class="diyalog-oge">
+            <h3 class="diyalog-baslik-sar">
+              <button type="button" class="diyalog-soru" aria-expanded="false" aria-controls="sss-cevap-2" id="sss-soru-2">
+                <span class="diyalog-etiket etiket-oyuncu">OYUNCU</span>
+                <span class="diyalog-metin">Daha önce oyun geliştirme deneyimim olması şart mı?</span>
+                <span class="diyalog-ok" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="diyalog-cevap" id="sss-cevap-2" role="region" aria-labelledby="sss-soru-2" hidden>
+              <span class="diyalog-etiket etiket-npc">NPC · REHBER</span>
+              <p>Hayır, önceden oyun yapmış olman şart değil. Üç haftalık eğitim kampı sıfırdan temel oluşturur; programlama ya da görsel/ses tasarımı alanında temel ilgi ve öğrenme isteği yeterlidir.</p>
+            </div>
+          </div>
+
+          <div class="diyalog-oge">
+            <h3 class="diyalog-baslik-sar">
+              <button type="button" class="diyalog-soru" aria-expanded="false" aria-controls="sss-cevap-3" id="sss-soru-3">
+                <span class="diyalog-etiket etiket-oyuncu">OYUNCU</span>
+                <span class="diyalog-metin">Takımımı kendim mi seçeceğim?</span>
+                <span class="diyalog-ok" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="diyalog-cevap" id="sss-cevap-3" role="region" aria-labelledby="sss-soru-3" hidden>
+              <span class="diyalog-etiket etiket-npc">NPC · REHBER</span>
+              <p>Hayır. Takımlar başvurular ve ilk atölye gözlemleri dikkate alınarak her takımda 2 programcı ve 1 tasarımcı olacak şekilde dengeli biçimde atanır.</p>
+            </div>
+          </div>
+
+          <div class="diyalog-oge">
+            <h3 class="diyalog-baslik-sar">
+              <button type="button" class="diyalog-soru" aria-expanded="false" aria-controls="sss-cevap-4" id="sss-soru-4">
+                <span class="diyalog-etiket etiket-oyuncu">OYUNCU</span>
+                <span class="diyalog-metin">Eğitim kampına devam zorunlu mu?</span>
+                <span class="diyalog-ok" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="diyalog-cevap" id="sss-cevap-4" role="region" aria-labelledby="sss-soru-4" hidden>
+              <span class="diyalog-etiket etiket-npc">NPC · REHBER</span>
+              <p>Evet. 48 saatlik Game Jam'e katılabilmek ve etkinlik sonunda doğrulanabilir katılım belgesi alabilmek için eğitim oturumlarında belirlenen devam eşiğini sağlamak zorunludur.</p>
+            </div>
+          </div>
+
+          <div class="diyalog-oge">
+            <h3 class="diyalog-baslik-sar">
+              <button type="button" class="diyalog-soru" aria-expanded="false" aria-controls="sss-cevap-5" id="sss-soru-5">
+                <span class="diyalog-etiket etiket-oyuncu">OYUNCU</span>
+                <span class="diyalog-metin">Game Jam'de yapılan oyunlar nerede yayınlanır?</span>
+                <span class="diyalog-ok" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="diyalog-cevap" id="sss-cevap-5" role="region" aria-labelledby="sss-soru-5" hidden>
+              <span class="diyalog-etiket etiket-npc">NPC · REHBER</span>
+              <p>Tüm oyunlar etkinlik sonunda kamuya açık sezon arşiv sayfasında ve topluluk oyun vitrininde tarayıcıdan veya indirilebilir paket olarak yayınlanır; hakları geliştirici takımda kalır.</p>
+            </div>
+          </div>
+
+          <div class="diyalog-oge">
+            <h3 class="diyalog-baslik-sar">
+              <button type="button" class="diyalog-soru" aria-expanded="false" aria-controls="sss-cevap-6" id="sss-soru-6">
+                <span class="diyalog-etiket etiket-oyuncu">OYUNCU</span>
+                <span class="diyalog-metin">Game Jam için kendi bilgisayarımı getirmem gerekir mi?</span>
+                <span class="diyalog-ok" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="diyalog-cevap" id="sss-cevap-6" role="region" aria-labelledby="sss-soru-6" hidden>
+              <span class="diyalog-etiket etiket-npc">NPC · REHBER</span>
+              <p>Kişisel dizüstü bilgisayarını getirmen önerilir; güç, ağ bağlantısı ve çalışma masaları Çağış Yerleşkesi Mühendislik Fakültesi'nde sağlanır.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ALTBİLGİ -->
+  <footer class="altbilgi" id="altbilgi">
+    <div class="kap altbilgi-ic">
+      <div class="altbilgi-marka">
+        <p class="altbilgi-baslik">BAÜN Oyun Geliştirme Kampı &amp; Game Jam 2027</p>
+        <p class="altbilgi-yer">Balıkesir Üniversitesi Çağış Yerleşkesi, Mühendislik Fakültesi</p>
+        <p class="altbilgi-iletisim">İletişim: <a href="mailto:oyunkampi@ornek-baun.edu.tr">oyunkampi@ornek-baun.edu.tr</a></p>
+      </div>
+
+      <nav class="altbilgi-linkler" aria-label="Altbilgi bağlantıları">
+        <a href="#sss">Kurallar ve Sık Sorulanlar</a>
+        <a href="#altbilgi" aria-label="Katılım belgesi doğrulama sayfası (yer tutucu)">Belge doğrula</a>
+        <a href="#baslangic">Başa dön</a>
+      </nav>
+    </div>
+    <div class="kap altbilgi-alt">
+      <span>DEVAM ETMEK İÇİN BAŞVUR · 2027 SEZONU STATİK TASARIM TASLAĞI</span>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
