@@ -1,0 +1,31 @@
+# Ders şartnamesi (ders materyali; depoya girmez)
+*.pdf
+
+# Ortam değişkenleri ve sırlar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+vendor/
+dist/
+build/
+bin/
+*.exe
+
+# Yerel veritabanı ve geçici dosyalar
+pgdata/
+*.sqlite
+*.db
+*.log
+tmp/
+.cache/
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
