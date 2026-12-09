@@ -96,7 +96,66 @@ Kamera bakış hedefleri adanın hafif üstünde tutularak adanın ekranın alt-
 
 ---
 
+## Görsel tur 2
+
+### 1. Işık, renk uzayı, gökyüzü ve sis
+- `renderer.outputColorSpace = THREE.SRGBColorSpace`, `renderer.toneMapping = THREE.AgXToneMapping`, `renderer.toneMappingExposure = 1.18`.
+- **Gradyan gökyüzü kubbesi**: `SphereGeometry(320, 24, 16)`, `BackSide`, `depthWrite: false`, `fog: false`. Açılış öncesinde (`durum === 'bekliyor'`) gizli tutulur (`tema.zemin` tek renk kuralı korunur); `derle()` sırasında `0.75–1.95 s` arasında `uAcilis: 0 → 1` ile yumuşak açılır. Ay doğrultusu `AY_YON = normalize(-24, 22, -32)` ile ay halesi çizilir.
+- **Ufukla eşleşen sis**: `FogExp2` rengi gökyüzünün ufuk rengi (`palet.ufuk`) ile birebir aynıdır; `temaUygula()` çağrıldığında gökyüzü, sis, su ve ortam ışığı renkleri tema renklerinden yeniden türetilir.
+- **Işık kurgusu**:
+  - `HemisphereLight`: üst `#6088c4` (tema mürekkebiyle harmanlı), alt `#1f2b42` (tema zeminiyle harmanlı), şiddet `1.08`.
+  - Ay `DirectionalLight`: `#c6deff`, şiddet `1.85`, konum `AY_YON * 44` (yan-arkadan rim/key). Gölge yalnızca `kalite === 'yuksek'` iken açık (`PCFShadowMap`, `1024×1024`, `radius: 3`, `bias: -0.0006`, `normalBias: 0.03`); `dusuk` kalitede kapalı.
+  - 3 adet dar menzilli sıcak `PointLight` (`decay: 2`): kamp ateşi (`vurgu1`, şiddet `14`, mesafe `14`), volkan krateri (`vurgu1`, şiddet `10.5`, mesafe `11`), fener (`vurgu2`, şiddet `11.5`, mesafe `15`).
+- **Renk paleti (varsayılan tema türetimleri)**:
+  - Gökyüzü tepe: `lerp(zemin, #060c1c, 0.40)` (~`#090d17`), ufuk/sis: `lerp(su, #1d3457, 0.50)` (~`#182d49`), ay parıltısı: `#7eaee8`.
+  - Su derin: `lerp(su, #0a1c34, 0.42)` (~`#0f2237`), sığ: `lerp(su, #1e5874, 0.58)` (~`#19435b`), köpük: `#cce2f5`.
+  - Arazi vertex color: kum `#8b7a62`, gece yeşili `#2e5c4c`, dik kayalık `#46526a`, volkan bazalt `#2c2836`, krater koru `#8f2c1e` (tümü tema renkleriyle harmanlı ve `±0.03` HSL varyasyonlu).
+
+### 2. Organik arazi, yapılar ve ağaçlar
+- Eski koni/radyal ızgara kaldırıldı; `PlaneGeometry(34, 34, seg, seg)` (`yuksek: 68×68`, `dusuk: 44×44`) üzerinde 4 oktavlı fBM gürültülü `heightAt(x, z)` ile şekillendirildi: açıyla bozulmuş organik kıyı, limanda su altı koy oyuğu (`(-4.3, 7.3)`), fener burnu (`(-6.2, 3.9)`), kamp düzlüğü (`(4.6, 3.5)`), konik volkan + ~1.1 birim derinliğinde krater çukuru (`(3.6, -4.3)`), kale platosu (`(-3.4, -3.4)`) ve `-2.5`'e kadar eğimli su altı eteği.
+- `MeshStandardMaterial({ vertexColors: true, flatShading: true })` ile yükseklik + eğim tabanlı renkler uygulandı; `temaUygula()` vertex color buffer'ını da günceller.
+- Tüm bölge yapıları (fener, iskele, çadırlar, kamp ateşi, lav diski, kale) `heightAt()` yüksekliğine oturtuldu.
+- **3 katmanlı çam ağaçları (`InstancedMesh`)**: 3 üst üste koni tek geometride birleştirildi (`yuksek: 28`, `dusuk: 14` ağaç), gövde + yaprak = 2 draw call; rastgele Y dönüşü, hafif X/Z eğimi, `0.74–1.28` ölçek ve `setColorAt` ton varyasyonu eklendi. Kayalar, kazıklar, çadırlar, odunlar, kale kule/çatıları ve volkan dumanları da `InstancedMesh` ile çiziliyor.
+
+### 3. Stilize gece suyu shader'ı
+- Tek `ShaderMaterial` + 128×128 `DataTexture` (`yukseklikDokusu`, depth pass yok). Su geometrisi merkezde sıkıştırılmış non-linear ızgara (`yuksek: 64×64`, `dusuk: 32×32`) ile ada çevresinde yüksek çözünürlük, ufukta `400×400` kaplama sağlar.
+- Derinliğe göre sığ/derin renk geçişi, `dFdx/dFdy` dalga normali, Fresnel yansıması, animasyonlu kıyı köpüğü, `AY_YON` ile senkronize ay yansıması şeridi ve `FogExp2` ile birebir aynı ufuk sisi shader içinde uygulanır (`fog: false`).
+- Fare dalgaları (`uHalkalar[8]`) bu shader'a taşındı (yalnız `kalite === 'yuksek'` ve `pointerType === 'mouse'`).
+
+### 4. Atmosfer ve kamera hareketi
+- Tek `THREE.Points` GPU shader'ı ile ateş böcekleri + kamp kıvılcımları + volkan kıvılcımları (`AdditiveBlending`, yumuşak daire; `yuksek: 160`, `dusuk: 64` nokta).
+- Gökyüzünde hafif titreşen yıldızlar (`THREE.Points`, `fog: false`; `yuksek: 320`, `dusuk: 140`).
+- Fener hüzmesi tek birleştirilmiş çift koni + Fresnel kenar erimesi (`DoubleSide`, `AdditiveBlending`) ile güncellendi.
+- `durum === 'hazir'` iken kameraya çok hafif dikey nefes (`sin(t * 0.75) * 0.10`) ve yumuşatılmış fare paralaksı (`±0.30` yatay, `±0.16` dikey) eklendi; scroll kamera yolunu ve `derle()` parçacık hizasını bozmaz.
+
+### 5. Bloom (yalnız `kalite === 'yuksek'`)
+- `EffectComposer` + `RenderPass` + `UnrealBloomPass(strength: 0.50, radius: 0.45, threshold: 1.02)` + `OutputPass`.
+- Yalnız yüksek `emissiveIntensity` verilen odaklar (kamp ateşi `2.8`, fener lambası ve kupa `2.5`, krater lavı `2.3`) parlar; geri kalan sahne eşik altında temiz kalır.
+- `kalite === 'dusuk'` iken composer oluşturulmaz (`renderer.render` doğrudan çalışır); fener, kamp ateşi ve kupa üstüne kodla üretilmiş radyal `CanvasTexture` ile 3 hafif `Sprite` hale eklenir. `dusuk` kalitede özel `ShaderMaterial`'lar `#include <tonemapping_fragment>` ve `#include <colorspace_fragment>` içerir; böylece iki kalitede renk uzayı tutarlıdır.
+
+### 6. Telefon kadrajı (`aspect < 1`)
+- Masaüstü (`aspect >= 1`) kamera eğrileri ve kadrajı Tur 1 ile birebir korundu.
+- Dikey ekranda (`aspect < 1`, ör. `375×812`, `aspect ≈ 0.462`):
+  - Mesafe çarpanı hero'da `Math.max(1.15, 0.76 / aspect)` (~`1.64` → kamera uzaklığı ~`64` birim, ada ekran genişliğinin ~%85'ini kaplar), bölgelerde `Math.max(1.2, 0.86 / aspect)`.
+  - Hero'da (`oran: 0`) bakış hedefi dikeyde `+9.8` birim yukarı alınır; böylece ada ekranın alt yarısında (`y ≈ %58–%86`) ortalı oturur, üst yarı başlık ve düğmelere açık kalır. Bölgelerde (`0.33–1.00`) hedef `+1.6` birim yukarı dengelenir.
+
+### 7. Performans ve boyut özeti
+
+| Metrik | `kalite: 'yuksek'` | `kalite: 'dusuk'` |
+|---|---|---|
+| Draw call tahmini (hazır durum) | **25** (hedef ≤ 45) | **28** (3 hale sprite dâhil, hedef ≤ 30) |
+| Ada arazisi üçgen sayısı | 9.248 (`68×68`) | 3.872 (`44×44`) |
+| Su düzlemi üçgen sayısı | 8.192 (`64×64`) | 2.048 (`32×32`) |
+| Ağaç + kaya + kubbe + yapılar | ~3.650 | ~2.550 |
+| **Toplam üçgen tahmini** | **~21.100** | **~8.470** |
+| Gölge haritası | `PCFShadowMap` `1024×1024` (yalnız ay) | Kapalı |
+| Bloom (`EffectComposer`) | Açık (`threshold: 1.02`, DPR ≤ 1.5) | Kapalı (`Sprite` hale, DPR ≤ 1.0) |
+| `sahne.js` son boyutu | ~27,5 KB (üst sınır 62 KB) | — |
+
+---
+
 ## ÖNERİLEN DERS
 
-- Kamerayı uzaklaştırırken (`mesafeCarpan` ile mobil uzaklaşma dâhil) `FogExp2` yoğunluğunu mesafe çarpanına ters orantılı ölçeklemek şarttır; sabit sis yoğunluğu dikey ekranda sahneyi sisle siler.
-- Ekran koordinatından 3D parçacık doğururken `Raycaster` yerine kameranın `d` birim önündeki frustum düzlemine doğrudan kamera baz vektörleriyle izdüşüm almak, `kutu` hizasını her en-boy oranında kaymasız korur.
+- `EffectComposer` + `OutputPass` kullanan yüksek kalite yolu ile doğrudan `renderer.render()` kullanan düşük kalite yolu aynı `ShaderMaterial`'ları paylaşıyorsa, yalnızca düşük kalitede fragment shader sonuna `#include <tonemapping_fragment>` ve `#include <colorspace_fragment>` eklemek iki modda ufuk sisi/su/gökyüzü renk uyumsuzluğunu tamamen önler.
+- Tekrarlayan sahne detaylarını (ağaçlar, kayalar, kazıklar, çadırlar, kuleler, dumanlar) `InstancedMesh` ve küçük bir geometri birleştiriciyle toplamak, gölge ve bloom açıkken bile draw call sayısını 25 civarında tutar.
+- Dikey telefon kadrajında (`375×812`) `mesafeCarpan`'ı `1.25 / aspect` yerine `0.76 / aspect` civarında tutup bakış hedefini yukarı kaydırmak, adayı küçültmeden ekranın alt yarısına ~%85 genişlikle yerleştirir.
