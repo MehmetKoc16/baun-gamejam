@@ -157,7 +157,7 @@
         </div>
 
         <div class="hero-eylemler">
-          <a href="#kapanis" class="dugme dugme-birincil">Başvur</a>
+          <a href="#kapanis" class="dugme dugme-birincil basvur-tetik">Başvur</a>
           <a href="#yolculuk" class="dugme dugme-ikincil">Programı gör</a>
         </div>
 
@@ -167,6 +167,8 @@
           <li>8 takım</li>
           <li>48 saat</li>
         </ul>
+
+        <!-- Görev Günlüğü -->
       </div>
 
       <p class="kaydir-ipucu" aria-hidden="true">
@@ -248,9 +250,63 @@
           16 programcı ve 8 tasarımcı kontenjanı için başvuru formu açıldığında bildirim almak veya ön kaydını bırakmak için hazır ol.
         </p>
         <div class="kapanis-eylem">
-          <button id="basvur-btn" class="dugme dugme-birincil" type="button">Başvur</button>
+          <button id="basvur-btn" class="dugme dugme-birincil basvur-tetik" type="button">Başvur</button>
           <span id="basvur-durum" class="basvur-durum" role="status" aria-live="polite"></span>
         </div>
+        <section class="gorev-gunlugu" aria-labelledby="gorevler-baslik">
+          <div class="gorev-ust">
+            <h2 id="gorevler-baslik" class="gorev-baslik">Görevler</h2>
+            <div class="gorev-ilerleme-sarici">
+              <span id="gorev-ilerleme-metin" class="gorev-ilerleme-metin">Başvuru süreci</span>
+              <div
+                id="gorev-ilerleme-cubuk"
+                class="gorev-ilerleme-cubuk"
+                role="progressbar"
+                aria-label="Başvuru kapanışına kadar geçen süre"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <span id="gorev-ilerleme-dolgu" class="gorev-ilerleme-dolgu"></span>
+              </div>
+            </div>
+          </div>
+
+          <ol class="gorev-liste" id="gorev-liste">
+            <li class="gorev-oge" data-gorev="1" data-durum="yakinda">
+              <span class="gorev-no">01</span>
+              <span class="gorev-icerik">
+                <span class="gorev-ad">Başvur</span>
+                <span class="gorev-tarih">10–28 Şubat</span>
+              </span>
+              <span class="gorev-durum">Yakında</span>
+            </li>
+            <li class="gorev-oge" data-gorev="2" data-durum="yakinda">
+              <span class="gorev-no">02</span>
+              <span class="gorev-icerik">
+                <span class="gorev-ad">Kampa katıl</span>
+                <span class="gorev-tarih">8–26 Mart</span>
+              </span>
+              <span class="gorev-durum">Yakında</span>
+            </li>
+            <li class="gorev-oge" data-gorev="3" data-durum="yakinda">
+              <span class="gorev-no">03</span>
+              <span class="gorev-icerik">
+                <span class="gorev-ad">48 saat hayatta kal</span>
+                <span class="gorev-tarih">2–4 Nisan</span>
+              </span>
+              <span class="gorev-durum">Yakında</span>
+            </li>
+            <li class="gorev-oge" data-gorev="4" data-durum="yakinda">
+              <span class="gorev-no">04</span>
+              <span class="gorev-icerik">
+                <span class="gorev-ad">Ödül töreni</span>
+                <span class="gorev-tarih">9 Nisan</span>
+              </span>
+              <span class="gorev-durum">Yakında</span>
+            </li>
+          </ol>
+        </section>
       </div>
 
       <footer class="altbilgi">
@@ -263,6 +319,117 @@
       </footer>
     </section>
   </main>
+
+  <!-- Tıklanabilir Ada Bölge Etiketi (fare imleci yanında) -->
+  <div id="bolge-etiket" class="bolge-etiket" aria-hidden="true" hidden></div>
+
+  <!-- Başarım Bildirimi (sağ üst) -->
+  <div id="basarim-bildirim" class="basarim-bildirim" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <span class="basarim-ikon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9 13.8 7.5 21l4.5-2.4L16.5 21 15 13.8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <span class="basarim-metin">
+      <span class="basarim-ust">Rozet kazanıldı</span>
+      <strong id="basarim-ad" class="basarim-ad"></strong>
+      <span id="basarim-aciklama" class="basarim-aciklama"></span>
+    </span>
+  </div>
+
+  <!-- Oyun HUD (sağ alt; telefonda alt kenar) -->
+  <aside id="oyun-hud" class="oyun-hud" aria-label="Etkileşim araçları">
+    <span id="hud-bug" class="hud-sayac" data-sahne-gerekli aria-live="polite" title="Adada gizli bug'ları bul">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="8" y="8" width="8" height="10" rx="4" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9.5 8V6.5a2.5 2.5 0 0 1 5 0V8M4 11h4M16 11h4M4.5 15.5l3.5-1M19.5 15.5l-3.5-1M5.5 7l2.8 1.8M18.5 7l-2.8 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span id="hud-bug-metin">Bug 0/7</span>
+    </span>
+
+    <button id="hud-rozet-btn" class="hud-dugme" type="button" aria-label="Rozetler panelini aç, 0 / 6 rozet kazanıldı">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="9" r="5" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9.2 13.5 8 20.5l4-2.1 4 2.1-1.2-7" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+      <span id="hud-rozet-metin">0/6</span>
+    </button>
+
+    <button id="hud-ses-btn" class="hud-dugme hud-ikon-dugme" type="button" aria-pressed="false" aria-label="Sesi aç" title="Ses" hidden>
+      <svg class="ikon-ses-kapali" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="m16 9 5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <svg class="ikon-ses-acik" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <button id="hud-dumen-btn" class="hud-dugme hud-dugme-vurgu" type="button" data-sahne-gerekli aria-label="Dümen moduna geç">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="12" cy="12" r="2" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span class="hud-dumen-etiket">Dümene geç</span>
+    </button>
+  </aside>
+
+  <!-- Dümen Modu Katmanı -->
+  <div id="dumen-katmani" class="dumen-katmani" aria-label="Dümen modu kontrolleri" hidden>
+    <div id="yaris-hud" class="yaris-hud" role="status" aria-live="polite">
+      <span id="yaris-sure" class="yaris-sure">00:00.00</span>
+      <span class="yaris-ayirici" aria-hidden="true">·</span>
+      <span id="yaris-kapi" class="yaris-kapi">Kapı 0/6</span>
+      <span id="yaris-sonuc" class="yaris-sonuc" hidden></span>
+    </div>
+
+    <button id="dumen-cik-btn" class="dumen-cik-btn" type="button" aria-label="Dümen modundan çık">
+      Çık <span aria-hidden="true">Esc</span>
+    </button>
+
+    <div id="sanal-joystick" class="sanal-joystick" role="application" aria-label="Gemi yönlendirme kolu" hidden>
+      <div class="joystick-taban">
+        <div id="joystick-topuz" class="joystick-topuz"></div>
+      </div>
+    </div>
+
+    <div class="dumen-serit" aria-hidden="true">
+      W/S hız · A/D dümen · Esc çık
+    </div>
+  </div>
+
+  <!-- Rozetler Dialog Paneli -->
+  <dialog id="rozet-dialog" class="rozet-dialog" aria-labelledby="rozet-dialog-baslik">
+    <div class="rozet-dialog-ic">
+      <header class="rozet-dialog-ust">
+        <div>
+          <h2 id="rozet-dialog-baslik" class="rozet-dialog-baslik">Rozetler</h2>
+          <p id="rozet-dialog-ozet" class="rozet-dialog-ozet">0 / 6 kazanıldı</p>
+        </div>
+        <button id="rozet-kapat-btn" class="rozet-kapat-btn" type="button" aria-label="Rozet panelini kapat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <ul id="rozet-izgara" class="rozet-izgara"></ul>
+
+      <footer class="rozet-dialog-alt">
+        <div class="rozet-istatistik">
+          <span id="rozet-bug-ozet">Bug: 0/7</span>
+          <span id="rozet-rekor-ozet">Rekor: —</span>
+        </div>
+        <div class="rozet-sifirla-sarici">
+          <span id="sifirla-durum" class="sifirla-durum" role="status" aria-live="polite"></span>
+          <button id="ilerleme-sifirla-btn" class="sifirla-bag" type="button">İlerlemeyi sıfırla</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>

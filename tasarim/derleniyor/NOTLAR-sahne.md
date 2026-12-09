@@ -361,3 +361,54 @@ Kamera bakış hedefleri adanın hafif üstünde tutularak adanın ekranın alt-
 ### ÖNERİLEN DERS (Tur 7)
 - Harici prosedürel doğa modüllerinde (`doga.js`) ham geometri birimi (ör. 7 m çam) ile yapı modüllerinin (`kale.js`, donjon ~2.7 m) ölçeği farklı olabilir; yerleşim ölçeği her zaman ana kahraman yapının gerçek yüksekliğine göre kalibre edilmelidir.
 - Bölge kamera pozisyonlarını (`KAMERA_POZ`) hem kamera eğrisi hem de ağaç yerleştirme görüş koridoru filtresi için tek sabitten beslemek, kamera değiştiğinde görüş koridorunun kendiliğinden güncel kalmasını sağlar.
+
+---
+
+## Tur 8
+
+### 1. v2 API ve Olay Akışı
+- `sahneyiKur(canvas, ayarlar)` artık `ayarlar.bulunanBuglar` dizisini okur ve dönen nesneye `olayDinle(ad, fn)` (abonelik kaldıran fonksiyon döner), `dumenAc()`, `dumenKapat()`, `dumenGirdisi({ ileri, donus })` ve `havaiFisek()` yöntemlerini ekler.
+- **Raycast ve arayüz koruması**:
+  - `arayuzUstundeMi(e)`: açık `dialog[open]` varken veya `e.target` `canvas`/`body`/`html` dışındaki herhangi bir arayüz/metin/panel öğesiyse (`a, button, input, select, textarea, label, dialog, [role="dialog"], nav, header, aside, footer, .ust-cubuk, .menu-sarici, .ana-menu, .gorev-gunlugu, .bolge-panel, .duraklar, .oyun-hud, .dumen-katmani, .rozet-dialog, .basarim-bildirim, .panel, [data-arayuz]`) olay yok sayılır.
+  - `pointermove` (yalnız `pointerType === 'mouse'`, dümen kapalıyken, ~15 Hz / `66 ms` sınırı): bölge yapı mesh'leri (`basvuru`: fener+liman, `kamp`: kamp, `jam`: volkan, `odul`: kale; additive/saydam huzme hariç) raycast edilir; değişimde `'bolge-ustunde'` `{ id | null }` yayılır ve ilgili bölge ışığı (ve düşük kalitede hale sprite'ı) yumuşak geçişle `%35` artırılır.
+  - `click` (dokunmatik dahil, dümen kapalıyken, yalnız boş sahne alanında): önce bug raycast'i (`buglar.tiklanabilirler` `InstancedMesh` + `instanceId` ve ardından `r = 0.85` görünmez çarpışma küresi) denenir; yakalamada `'bug-yakalandi'` `{ id, kalan, toplam }`, son bug'da `havaiFisek()` + `'tum-buglar'` `{}` yayılır. Bug yoksa bölge raycast'i `'bolge-tikla'` `{ id }` yayar.
+
+### 2. Bug Konumları (7 adet, `buglar.js`)
+`buglar.js` içinde yalnız renk, emissive (`color: '#46f0bc'`, `emissive: '#58ffca'`, `emissiveIntensity: 3.4`) ve ölçek (`BUG_OLCEK = 3.0`) sabitleri gece sahnesinde hem bloom'lu (`yuksek`) hem bloom'suz (`dusuk`) modda seçilebilir olacak şekilde ayarlandı; grup katmanlı sise (`sisUniformBagla`) bağlandı.
+
+| ID | Yer | Dünya Konumu `(x, y, z)` | Göründüğü Kamera |
+|---|---|---|---|
+| `fener` | Fener dibi | `(-10.5, heightAt, 6.8)` | Hero (`basvuru`) |
+| `iskele` | İskele ucu | `liman.grup` yerel `(-0.2, 0.35, 1.85)` dünya dönüşümü | Hero (`basvuru`) |
+| `kamp` | Kamp çadırı yanı | `(8.9, heightAt, 6.4)` | Kamp (`kamp`) |
+| `krater` | Volkan krater kenarı | `(7.2, heightAt, -7.55)` | Volkan (`jam`) |
+| `kale` | Kale surları yanı | `(-7.4, heightAt, -6.8)` | Kale (`odul`) |
+| `sahil` | Güney sahili kaya dibi | `(1.8, max(0.22, heightAt), 12.2)` | Hero / Kamp geçişi |
+| `orman` | Doğu orman kümesi kenarı | `(9.8, heightAt, 0.8)` | Kamp / Volkan geçişi |
+
+### 3. Dümen Modu ve Şamandıra Yarışı (`yaris.js` + `gemi.js`)
+- `gemiOlustur`: `karaMi: (x, z) => heightAt(x, z) > -0.15` (sığ su dahil) ve `sinirYaricap: 30` (~ada yarıçapı + 14) eklendi. Gemi izi (`su.gemiIziGuncelle(ada.gemi.iz)`) elle modda da kesintisiz çalışır.
+- **6 yarış kapısı** (`YARIS_KAPI_R = 21.5`, kıyıdan ~5.5–7.3 birim açıkta, saat yönünde, geçiş yönü `yon = -aci` rotaya teğet):
+  1. `aci = 2.05 rad` → `(-9.9, 0, 19.1)` (liman açıkları)
+  2. `aci = 3.10 rad` → `(-21.5, 0, 0.9)` (batı)
+  3. `aci = 4.15 rad` → `(-11.5, 0, -18.2)` (kale açıkları)
+  4. `aci = 5.20 rad` → `(10.1, 0, -19.0)` (volkan açıkları)
+  5. `aci = 0.00 rad` → `(21.5, 0, 0.0)` (doğu)
+  6. `aci = 1.02 rad` → `(11.2, 0, 18.3)` (kamp açıkları)
+- `dumenAc()`: kaydırma kamerasını askıya alır, `gemi.elleKontrol(true)`, `yaris.sifirla()` + `yaris.goster(true)`, fare su dalgaları ve bölge vurgusunu kapatır, `'dumen'` `{ acik: true }` yayar. Masaüstünde `gemi.takipKamerasi(kamera, dt)`, telefonda (`aspect < 1`) daha geri ve yüksek (`geri: 9..14`, `yukari: 4.5..6.9`) takip kamerası kullanılır. Yarış bitişinde `havaiFisek()` tetiklenir.
+- `dumenKapat()`: `gemi.elleKontrol(false)`, `yaris.goster(false)`, yarım kalan yarışta `'yaris'` `{ durum: 'iptal', ... }`, kamera `1.2 sn` smoothstep ile kaydırma kamerasına döner, `'dumen'` `{ acik: false }`.
+
+### 4. Havai Fişek ve Işık Bütçesi
+- `havaiFisek()`: `fisek.patlat(kupaDunya + (0, 3, 0), 6)`.
+- **Işık bütçesi**:
+  - `yuksek` (üst sınır `6` `PointLight`): `5` sabit ışık (`kamp`, `volkan`, `fener`, `kupa`, `gemi`) + `1` `fisekIsik` = **6** (fişek yokken `intensity = 0`, shader yeniden derlemesi yok; en zayıf dekoratif `liman` ışığı fişek bütçesi için çıkarıldı).
+  - `dusuk` (üst sınır `3` `PointLight`): `3` sabit ışık (`kamp`, `volkan`, `fener`); `fisekIsik` varsayılan `visible = false`, yalnız fişek parlaması aktifken (`guc > 0.01`) açılır ve aynı anda `fener` ışığı gizlenerek eşzamanlı aktif sayı `≤ 3` tutulur.
+
+### 5. Boyut ve Bilinen Sınırlar
+- **`sahne.js` boyutu**: ~**74 KB** (`2.037` satır; `80 KB` üst sınırının altında).
+- **Bilinen sınırlar**: Kabuk aracı kısıtı nedeniyle canlı tarayıcı/WebGL testi yapılmadı; tüm sözleşme v2 akışları, shader uyumu, raycast filtreleri ve `yokEt()` temizliği statik inceleme ile doğrulandı.
+
+### ÖNERİLEN DERS (Tur 8)
+- `MeshBasicMaterial({ visible: false })` kullanılan görünmez çarpışma küreleri draw call eklemeden `Raycaster` ile isabet verir; uzak kameralardaki küçük `InstancedMesh` hedeflerinin tıklanabilirliğini geometriyi bozmadan güvenli biçimde artırır.
+- Dinamik efekt ışığı (`PointLight`) eklerken `yuksek` kalitede en zayıf dekoratif ışığı bütçeden düşüp efekt ışığını `intensity: 0` ile sabit tutmak, `visible` değişiminden kaynaklanan olası shader yeniden derleme takılmalarını önler.
+- Üst katmanın `#ana-icerik` kapsayıcısı `pointer-events: none` olsa bile içindeki aktif kartlar/düğmeler ve açık `dialog[open]` üstünden gelen tıklamalar `window` dinleyicisinde açıkça elenmelidir.

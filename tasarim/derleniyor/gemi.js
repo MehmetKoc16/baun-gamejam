@@ -1,5 +1,8 @@
 const TAU = Math.PI * 2;
 const FENER = '#ffd166';
+const ILERI_HIZ = 6, GERI_HIZ = 1.5, DONUS_SURESI = 2.5;
+const adimSuresi = (dt) => dt > 0 ? Math.min(dt, 0.05) : 0;
+const aciFarki = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 function dokular(THREE, boyut, kumas, normal) {
   const tuval = () => {
@@ -125,7 +128,8 @@ export function gemiOlustur(THREE, secenekler = {}) {
   const {
     kalite = 'yuksek', golge = false, tema,
     rota = Array.from({ length: 6 }, (_, i) => [16 * Math.cos(i * TAU / 6), 16 * Math.sin(i * TAU / 6)]),
-    hiz = 0.9, olcek = 1, suYuksekligi = () => 0
+    hiz = 0.9, olcek = 1, suYuksekligi = () => 0,
+    karaMi = () => false, sinirYaricap = 34
   } = secenekler;
   const yuksek = kalite === 'yuksek';
   const grup = new THREE.Group();
@@ -386,14 +390,16 @@ export function gemiOlustur(THREE, secenekler = {}) {
   yg.computeBoundingSphere();
   yg.boundingSphere.radius += 0.16;
   const uZaman = { value: 0 };
+  const uSisme = { value: 0 };
   const ruzgar = (shader) => {
     shader.uniforms.uZaman = uZaman;
+    shader.uniforms.uSisme = uSisme;
     shader.vertexShader = shader.vertexShader.replace('#include <common>',
-      '#include <common>\nuniform float uZaman;\nattribute float yelkenAgirlik;')
+      '#include <common>\nuniform float uZaman, uSisme;\nattribute float yelkenAgirlik;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float soluk = sin(uZaman * 1.45 + position.y * 2.4);
         float dalga = sin(uZaman * 4.3 + position.z * 8.0 + position.y * 5.5);
-        transformed.x += yelkenAgirlik * (0.053 * soluk + 0.022 * dalga);`);
+        transformed.x += yelkenAgirlik * (0.083 * uSisme + 0.053 * soluk + 0.022 * dalga);`);
   };
   const yelkenMalzeme = sahip(new THREE.MeshStandardMaterial({
     ...bez, side: THREE.DoubleSide, roughness: 0.95
@@ -420,18 +426,132 @@ export function gemiOlustur(THREE, secenekler = {}) {
   const iz = { konum: V(0, 0, 0), yon: new THREE.Vector2(0, 1), hiz: Math.abs(hiz) };
   const odakKonumu = V(0, 0, 0);
   const isiklar = [{ konum: V(0, 0, 0), renk: tema?.vurgu2 ?? FENER, guc: 4, menzil: 5 }];
+  const { clamp, lerp } = THREE.MathUtils;
+  const aday = V(0, 0, 0), rotaHedefi = V(0, 0, 0), donusBasi = V(0, 0, 0);
+  const kameraHedefi = V(0, 0, 0), bakis = V(0, 0, 0);
+  const otomatikHiz = Math.abs(hiz), rotaIsareti = Math.sign(hiz) || 1;
   let oncekiZaman;
+  let elle = false, donusSuresi = DONUS_SURESI, rotaOfseti = 0, hedefU = 0;
+  let yon = 0, seyirHizi = otomatikHiz, ilkYon = 0, hedefYon = 0, ilkHiz = 0;
+  let ileri = 0, donus = 0, dumenYalpasi = 0;
+  const rotaTuru = (zaman) => uzunluk ? zaman * hiz / uzunluk : 0;
+  const sar = (u) => u - Math.floor(u);
+
+  function enYakinNokta() {
+    const adet = egri.arcLengthDivisions;
+    const uzaklik = (u) => egri.getPointAt(sar(u), aday).distanceToSquared(konum);
+    let enYakin = 0, enKisa = Infinity;
+    for (let i = 0; i < adet; i++) {
+      const u = i / adet, d = uzaklik(u);
+      if (d < enKisa) { enYakin = u; enKisa = d; }
+    }
+    let sol = enYakin - 1 / adet, sag = enYakin + 1 / adet;
+    for (let i = 0; i < 20; i++) {
+      const a = lerp(sol, sag, 1 / 3), b = lerp(sol, sag, 2 / 3);
+      if (uzaklik(a) < uzaklik(b)) sag = b;
+      else sol = a;
+    }
+    return sar((sol + sag) / 2);
+  }
+
+  function girdi({ ileri: gaz = 0, donus: dumen = 0 }) {
+    ileri = clamp(gaz, -1, 1);
+    donus = clamp(dumen, -1, 1);
+  }
+
+  function elleKontrol(acik) {
+    if (acik === elle) return;
+    elle = acik;
+    girdi({});
+    if (elle) {
+      seyirHizi = clamp(seyirHizi, -GERI_HIZ, ILERI_HIZ);
+      return;
+    }
+    hedefU = enYakinNokta();
+    egri.getPointAt(hedefU, rotaHedefi);
+    egri.getTangentAt(hedefU, teget);
+    donusBasi.copy(konum);
+    ilkYon = yon;
+    hedefYon = Math.atan2(teget.x * rotaIsareti, teget.z * rotaIsareti);
+    ilkHiz = seyirHizi;
+    donusSuresi = 0;
+  }
+
+  function sinirla(nokta, dt) {
+    const r = Math.hypot(nokta.x, nokta.z);
+    const yakinlik = clamp((r - sinirYaricap + 2) / 2, 0, 1);
+    if (r > 0 && yakinlik > 0) {
+      nokta.multiplyScalar(clamp(r - 3 * dt * yakinlik ** 2, 0, sinirYaricap) / r);
+    }
+  }
+
+  function elleIlerle(dt) {
+    const ivme = ileri > 0 ? 7 : 3.4;
+    seyirHizi = clamp((seyirHizi + ileri * ivme * dt) * Math.exp(-1.1 * dt), -GERI_HIZ, ILERI_HIZ);
+    if (ileri === 0 && Math.abs(seyirHizi) < 0.015) seyirHizi = 0;
+    const oran = Math.abs(seyirHizi) / ILERI_HIZ;
+    const acisalHiz = -donus * (0.08 + 1.42 * oran) * (seyirHizi < 0 ? -1 : 1);
+    yon += acisalHiz * dt;
+    const dx = Math.sin(yon), dz = Math.cos(yon);
+    const hareket = seyirHizi * dt;
+    aday.set(konum.x + dx * hareket, 0, konum.z + dz * hareket);
+    sinirla(aday, dt);
+    const temas = hareket >= 0 ? 1.6 * olcek : -1.6 * olcek;
+    if (hareket && karaMi(aday.x + dx * temas, aday.z + dz * temas)) {
+      seyirHizi = 0;
+      const geri = -0.3 * Math.sign(hareket);
+      aday.set(konum.x + dx * geri, 0, konum.z + dz * geri);
+      sinirla(aday, 0);
+    }
+    konum.copy(aday);
+    return acisalHiz * 0.16 * oran;
+  }
+
+  function takipKamerasi(kamera, dt) {
+    const dx = Math.sin(yon), dz = Math.cos(yon);
+    grup.getWorldPosition(bakis);
+    kameraHedefi.copy(bakis);
+    kameraHedefi.x -= dx * 9;
+    kameraHedefi.y += 4.5;
+    kameraHedefi.z -= dz * 9;
+    kamera.position.lerp(kameraHedefi, 1 - Math.exp(-5 * adimSuresi(dt)));
+    bakis.x += dx * 2;
+    bakis.y += 0.9;
+    bakis.z += dz * 2;
+    kamera.lookAt(bakis);
+  }
 
   function guncelle(zamanSn) {
-    const dt = zamanSn - oncekiZaman;
-    const alfa = dt >= 0 ? 1 - Math.exp(-dt * 6) : 1;
+    const gecen = zamanSn - oncekiZaman;
+    const dt = adimSuresi(gecen);
+    const denetimli = elle || donusSuresi < DONUS_SURESI;
+    const alfa = denetimli ? 1 - Math.exp(-dt * 6) : gecen >= 0 ? 1 - Math.exp(-gecen * 6) : 1;
     oncekiZaman = zamanSn;
     uZaman.value = zamanSn;
-    const tur = uzunluk ? zamanSn * hiz / uzunluk : 0;
-    const u = tur - Math.floor(tur);
-    egri.getPointAt(u, konum);
-    egri.getTangentAt(u, teget);
-    if (teget.lengthSq() > 0) iz.yon.set(teget.x, teget.z).normalize().multiplyScalar(Math.sign(hiz) || 1);
+    const tur = rotaTuru(zamanSn);
+    let yalpa = 0;
+    if (elle) {
+      yalpa = elleIlerle(dt);
+    } else if (denetimli) {
+      donusSuresi = Math.min(DONUS_SURESI, donusSuresi + dt);
+      const t = donusSuresi / DONUS_SURESI;
+      const s = t * t * (3 - 2 * t);
+      konum.copy(donusBasi).lerp(rotaHedefi, s);
+      yon = ilkYon + aciFarki(ilkYon, hedefYon) * s;
+      seyirHizi = lerp(ilkHiz, otomatikHiz, s);
+      if (t === 1) rotaOfseti = hedefU - tur;
+    } else {
+      const u = sar(tur + rotaOfseti);
+      egri.getPointAt(u, konum);
+      egri.getTangentAt(u, teget);
+      if (teget.lengthSq() > 0) iz.yon.set(teget.x, teget.z).normalize().multiplyScalar(rotaIsareti);
+      yon = Math.atan2(iz.yon.x, iz.yon.y);
+      seyirHizi = otomatikHiz;
+    }
+    if (denetimli) iz.yon.set(Math.sin(yon), Math.cos(yon));
+    iz.hiz = Math.abs(seyirHizi);
+    dumenYalpasi = lerp(dumenYalpasi, yalpa, alfa);
+    uSisme.value = lerp(uSisme.value, denetimli ? Math.max(0, seyirHizi) / ILERI_HIZ : 0, alfa);
     const { x: dx, y: dz } = iz.yon;
     const ornek = (x, z) => suYuksekligi(konum.x + x, konum.z + z, zamanSn);
     const boy = 3.2 * olcek, en = olcek;
@@ -444,7 +564,7 @@ export function gemiOlustur(THREE, secenekler = {}) {
     grup.rotation.y = Math.atan2(dx, dz);
     grup.rotation.x = THREE.MathUtils.lerp(grup.rotation.x, -Math.atan2(pruva - kic, boy), alfa);
     grup.rotation.z = THREE.MathUtils.lerp(grup.rotation.z,
-      -Math.atan2(sancak - iskele, en) - 0.07, alfa);
+      -Math.atan2(sancak - iskele, en) - 0.07 + dumenYalpasi, alfa);
     iz.konum.set(konum.x - dx * boy / 2, kic, konum.z - dz * boy / 2);
     odakKonumu.copy(grup.position);
     odakKonumu.y += 1.13 * olcek;
@@ -466,5 +586,10 @@ export function gemiOlustur(THREE, secenekler = {}) {
   }
 
   guncelle(0);
-  return { grup, isiklar, odakKonumu, guncelle, temaUygula, yokEt, iz };
+  return {
+    grup, isiklar, odakKonumu, guncelle, temaUygula, yokEt, iz, elleKontrol, girdi, takipKamerasi,
+    get konum() { return grup.getWorldPosition(V(0, 0, 0)); },
+    get yon() { return grup.rotation.y; },
+    get hiz() { return seyirHizi; }
+  };
 }
