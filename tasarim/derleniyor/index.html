@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BAÜN Oyun Geliştirme Kampı &amp; Game Jam 2027</title>
+  <meta name="description" content="16 programcı, 8 tasarımcı, 8 takım. 8-26 Mart eğitim kampı ve 2-4 Nisan 48 saatlik Game Jam.">
+
+  <script>
+    document.documentElement.classList.add('js');
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('hareket-azalt');
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="atla-icerik" href="#hero">İçeriğe geç</a>
+
+  <!-- 3D Sahne Tuvali -->
+  <canvas id="sahne-tuval" aria-hidden="true"></canvas>
+
+  <!-- Statik Sürüm Arka Plan Ada Silüeti (WebGL yok / hareket azaltma / no-JS) -->
+  <div class="statik-ada" aria-hidden="true">
+    <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="volkan-isik" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="var(--renk-vurgu-1)" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="var(--renk-vurgu-1)" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="fener-isik" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="var(--renk-vurgu-2)" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="var(--renk-vurgu-2)" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <!-- Su yüzeyi -->
+      <path d="M0 430 Q300 418 600 430 T1200 430 L1200 600 L0 600 Z" fill="var(--renk-su)" opacity="0.72"/>
+      <path d="M0 465 Q350 455 700 468 T1200 460 L1200 600 L0 600 Z" fill="var(--renk-su)" opacity="0.45"/>
+      <!-- Ada ana kütlesi (low-poly kırık hatlar) -->
+      <polygon points="150,435 270,380 410,360 540,260 640,210 740,255 860,330 980,395 1060,435" fill="var(--renk-kara)"/>
+      <polygon points="410,360 540,260 640,210 610,365" fill="var(--renk-kara)" opacity="0.85"/>
+      <!-- Volkan ağzı ve kızıl ışık -->
+      <circle cx="640" cy="210" r="95" fill="url(#volkan-isik)"/>
+      <polygon points="612,224 640,206 668,224" fill="var(--renk-vurgu-1)" opacity="0.85"/>
+      <!-- Sol liman ve fener -->
+      <rect x="218" y="346" width="14" height="46" fill="var(--renk-murekkep)" opacity="0.35"/>
+      <circle cx="225" cy="342" r="46" fill="url(#fener-isik)"/>
+      <circle cx="225" cy="342" r="5" fill="var(--renk-vurgu-2)"/>
+      <line x1="175" y1="418" x2="235" y2="418" stroke="var(--renk-murekkep)" stroke-width="3" stroke-opacity="0.3"/>
+      <!-- Kamp çadırları ve ateş -->
+      <polygon points="410,360 426,336 442,360" fill="var(--renk-murekkep)" opacity="0.28"/>
+      <polygon points="448,360 462,340 476,360" fill="var(--renk-murekkep)" opacity="0.22"/>
+      <circle cx="436" cy="364" r="4" fill="var(--renk-vurgu-1)"/>
+      <!-- Sağ tepe kale silüeti -->
+      <polygon points="845,332 845,296 857,296 857,306 869,306 869,296 881,296 881,332" fill="var(--renk-murekkep)" opacity="0.3"/>
+      <circle cx="863" cy="288" r="3" fill="var(--renk-vurgu-2)"/>
+    </svg>
+  </div>
+
+  <!-- Üst Çubuk -->
+  <header class="ust-cubuk" id="ust-cubuk">
+    <a class="marka" href="#hero" aria-label="BAÜN Game Jam 2027 ana sayfa">
+      <svg class="marka-ikon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <polygon points="12,3 21,19 3,19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="12" cy="14" r="2.2" fill="var(--renk-vurgu-1)"/>
+      </svg>
+      <span class="marka-ad">BAÜN Game Jam ’27</span>
+    </a>
+
+    <div class="ust-sag">
+      <button id="atla-btn" class="dugme-atla" type="button" hidden>
+        Atla <span aria-hidden="true">↵</span>
+      </button>
+
+      <div class="menu-sarici" id="menu-sarici">
+        <button
+          id="menu-ac-btn"
+          class="menu-tetik"
+          type="button"
+          aria-expanded="false"
+          aria-controls="ana-menu"
+          aria-label="Menüyü aç veya kapat"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="4" y1="17" x2="20" y2="17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>Menü</span>
+        </button>
+
+        <nav id="ana-menu" class="ana-menu" aria-label="Ana gezinme">
+          <a href="#yolculuk">Ada</a>
+          <a href="#bolge-kamp">Program</a>
+          <a href="#bolge-jam">Kurallar</a>
+          <a href="#kapanis" class="menu-vurgu">Başvur</a>
+        </nav>
+
+        <button
+          id="tema-btn"
+          class="tema-dugme"
+          type="button"
+          aria-pressed="false"
+          aria-label="Gündüz temasına geç"
+          title="Gece / Gündüz teması"
+        >
+          <svg class="ikon-ay" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <svg class="ikon-gunes" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 2.5v2.2M12 19.3v2.2M4.7 4.7l1.6 1.6M17.7 17.7l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.7 19.3l1.6-1.6M17.7 6.3l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. AÇILIŞ KATMANI -->
+  <section id="acilis-katmani" class="acilis-katmani" aria-hidden="true" hidden>
+    <div class="kod-sahnesi">
+      <pre id="kod-blogu" class="kod-blogu"><code id="kod-metni"></code><span id="kod-imlec" class="kod-imlec"></span></pre>
+      <div id="derleme-durumu" class="derleme-durumu" hidden>
+        <span class="derleme-etiket">▸ derleniyor…</span>
+        <span class="derleme-cubuk" aria-hidden="true"><span id="derleme-dolgu" class="derleme-dolgu"></span></span>
+      </div>
+    </div>
+  </section>
+
+  <main id="ana-icerik">
+    <!-- 2. HERO -->
+    <section id="hero" class="hero">
+      <div class="hero-ic">
+        <h1 class="hero-baslik">BAÜN Oyun Geliştirme Kampı &amp; Game Jam 2027</h1>
+
+        <div class="hero-destek">
+          <p class="hero-aciklama">
+            Üç haftalık kamp boyunca oyununu tasarla, 48 saatlik büyük jam’de ekibinle sıfırdan dünyanı derle.
+          </p>
+          <p class="hero-sayac" aria-live="polite">
+            Başvuru kapanışına <strong id="geri-sayim">28 Şubat 2027 23:59</strong>
+          </p>
+        </div>
+
+        <div class="hero-eylemler">
+          <a href="#kapanis" class="dugme dugme-birincil">Başvur</a>
+          <a href="#yolculuk" class="dugme dugme-ikincil">Programı gör</a>
+        </div>
+
+        <ul class="hero-etiketler" aria-label="Etkinlik özeti">
+          <li>16 programcı</li>
+          <li>8 tasarımcı</li>
+          <li>8 takım</li>
+          <li>48 saat</li>
+        </ul>
+      </div>
+
+      <p class="kaydir-ipucu" aria-hidden="true">
+        <span>Kaydır: adayı gez</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </p>
+    </section>
+
+    <!-- 3. YOLCULUK (4 Bölge) -->
+    <section id="yolculuk" class="yolculuk" aria-label="Etkinlik yolculuğu">
+      <div class="yolculuk-sahne">
+        <div class="bolge-paneller">
+          <article id="bolge-basvuru" class="bolge-panel aktif" data-bolge="basvuru" data-oran="0">
+            <p class="bolge-tarih">10 – 28 Şubat 2027</p>
+            <h2 class="bolge-baslik">01 · Liman: Başvuru</h2>
+            <p class="bolge-metin">
+              Adaya ilk adım limanda atılır. Programcı ve tasarımcı kontenjanları ayrı değerlendirilir; bireysel başvurular kamp öncesinde dengeli takımlara dönüştürülür.
+            </p>
+            <a class="bolge-bag" href="#kapanis">Başvuru koşullarına git →</a>
+          </article>
+
+          <article id="bolge-kamp" class="bolge-panel" data-bolge="kamp" data-oran="0.33">
+            <p class="bolge-tarih">8 – 26 Mart 2027</p>
+            <h2 class="bolge-baslik">02 · Kamp Ateşi: Eğitim Kampı</h2>
+            <p class="bolge-metin">
+              Üç hafta boyunca altı uygulamalı atölyede oyun döngüsü, shader temelleri, ses tasarımı ve takım içi üretim pratikleri işlenir. Her akşam kamp ateşinde prototipler paylaşılır.
+            </p>
+            <a class="bolge-bag" href="#kapanis">Kamp takvimini incele →</a>
+          </article>
+
+          <article id="bolge-jam" class="bolge-panel" data-bolge="jam" data-oran="0.66">
+            <p class="bolge-tarih">2 – 4 Nisan 2027 · 48 Saat</p>
+            <h2 class="bolge-baslik">03 · Volkan: Game Jam</h2>
+            <p class="bolge-metin">
+              Gizli tema 2 Nisan 18:00’de açıklanır ve 8 takım için 48 saatlik maraton başlar. Sönmüş volkanın kızıl ışığı altında fikirden oynanabilir sürüme kesintisiz üretim yapılır.
+            </p>
+            <a class="bolge-bag" href="#kapanis">Jam kurallarını oku →</a>
+          </article>
+
+          <article id="bolge-odul" class="bolge-panel" data-bolge="odul" data-oran="1">
+            <p class="bolge-tarih">9 Nisan 2027</p>
+            <h2 class="bolge-baslik">04 · Kale: Sonuçlar &amp; Ödül</h2>
+            <p class="bolge-metin">
+              Jüri ve katılımcı oylamalarının ardından tüm oyunlar sahnede oynanır. Tepedeki kalede ödüller sahiplerini bulur ve dönem katılım belgeleri düzenlenir.
+            </p>
+            <a class="bolge-bag" href="#kapanis">Değerlendirme ve belgeler →</a>
+          </article>
+        </div>
+
+        <nav class="duraklar" aria-label="Ada bölgeleri">
+          <button type="button" class="durak aktif" data-hedef="0" aria-label="1. Bölge: Liman Başvuru" aria-current="step">
+            <span class="durak-nokta"></span>
+            <span class="durak-ad">Liman</span>
+          </button>
+          <button type="button" class="durak" data-hedef="0.33" aria-label="2. Bölge: Kamp Ateşi Eğitim Kampı">
+            <span class="durak-nokta"></span>
+            <span class="durak-ad">Kamp</span>
+          </button>
+          <button type="button" class="durak" data-hedef="0.66" aria-label="3. Bölge: Volkan Game Jam">
+            <span class="durak-nokta"></span>
+            <span class="durak-ad">Volkan</span>
+          </button>
+          <button type="button" class="durak" data-hedef="1" aria-label="4. Bölge: Kale Sonuçlar ve Ödül">
+            <span class="durak-nokta"></span>
+            <span class="durak-ad">Kale</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- 4. KAPANIŞ -->
+    <section id="kapanis" class="kapanis">
+      <div class="kapanis-ic">
+        <p class="kapanis-ust">2027 Dönemi</p>
+        <h2 class="kapanis-baslik">Başvurular 10 Şubat’ta açılıyor</h2>
+        <p class="kapanis-metin">
+          16 programcı ve 8 tasarımcı kontenjanı için başvuru formu açıldığında bildirim almak veya ön kaydını bırakmak için hazır ol.
+        </p>
+        <div class="kapanis-eylem">
+          <button id="basvur-btn" class="dugme dugme-birincil" type="button">Başvur</button>
+          <span id="basvur-durum" class="basvur-durum" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <footer class="altbilgi">
+        <p class="altbilgi-telif">Balıkesir Üniversitesi Oyun Geliştirme Topluluğu · 2027</p>
+        <nav class="altbilgi-baglar" aria-label="Altbilgi bağlantıları">
+          <a href="mailto:gamejam@balikesir.edu.tr">İletişim</a>
+          <a href="#bolge-jam">Kurallar</a>
+          <a href="#bolge-odul">Belge doğrula</a>
+        </nav>
+      </footer>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+  <script type="module" src="./arayuz.js"></script>
+</body>
+</html>
