@@ -198,8 +198,166 @@ Kamera bakış hedefleri adanın hafif üstünde tutularak adanın ekranın alt-
 
 ---
 
+## Tur 4
+
+### 1. Katmanlı sis sistemi (`THREE.ShaderChunk`)
+- `sisChunklariniOzellestir()` bir bayrakla (`sisChunkYamalandi`) yalnızca ilk `sahneyiKur()` çağrısında `THREE.ShaderChunk.fog_pars_vertex`, `fog_vertex`, `fog_pars_fragment` ve `fog_fragment` parçalarını özelleştirir; orijinal `vFogDepth`, `fogColor`, `fogDensity`, `fogNear`, `fogFar` değişken adları ve hem `FOG_EXP2` hem doğrusal dallar korunur.
+- `fog_vertex` içinde dünya konumu (`vSisDunyaPos`) `USE_INSTANCING` altında `instanceMatrix` ile çarpılarak (`worldpos_vertex` ile aynı mantık) hesaplanır; böylece instancing'li ağaçlar, kayalar ve çadırlar doğru yükseklik sisi alır.
+- `fog_fragment` içinde yoğunluk = mesafe sisi × yükseklik çarpanı (`y = 0` su seviyesinde en yüksek, `y > ~3.2–5.5` üstünde hızla azalır) + su yüzeyi katman sisi + yalnızca `kalite === 'yuksek'` iken (`uSisGurultu > 0.5`) yavaş sürüklenen 2 oktavlı düşük frekanslı gürültü. `dusuk` kalitede gürültü kapalıdır.
+- İleri saçılma: `sisRenk = mix(fogColor, uSisParilti, pow(max(dot(sisBakis, uSisAyYon), 0.0), 6.0) * 0.68)` ile aya bakan yönde parlar, ters yönde koyu ufuk renginde kalır.
+- Tüm sis uniform'ları (`uSisAyYon`, `uSisParilti`, `uSisZaman`, `uSisGurultu`) tek `sisUniformlari` nesnesinde tutulur; `sisUniformBagla()` ada ve `kale.grup` malzemelerine `onBeforeCompile` ile bağlar, su `ShaderMaterial`'ı `fog: true` + `UniformsLib.fog` ile aynı sisi kullanır. Gökyüzü kubbesi, yıldızlar, parçacıklar, fener huzmesi, atmosfer noktaları ve düşük kalite hale sprite'ları `fog: false` ile sisten muaftır. `temaUygula()` `fog.color` ve `uSisParilti` değerlerini günceller.
+
+### 2. Ters ışık (ay konumu ve rim kontrastı)
+- **Yeni ay yönü**:
+  - Görsel ay diski / gökyüzü saçılımı / sis ileri saçılımı / su parıltı yolu: `AY_YON = normalize(21.5, 3.6, -29.5)` (`(0.586, 0.098, -0.804)`, yükseklik `~5.6°`). Masaüstü hero (`1440×900`, `fov = 45°`) ekranında yaklaşık **`x ≈ %74,3`, `y ≈ %10,5`** (sağ üst gökyüzü, ufkun üstünde, sol üstteki başlık alanından tamamen uzak).
+  - Ay `DirectionalLight` yönü: `AY_ISIK_YON = normalize(21.5, 13.5, -29.5)` (aynı yatay azimut, adanın sağ-arkasından `~20,3°` yükseklikle temiz gölge ve güçlü ters ışık).
+- `ayIsigi` şiddeti `2.2`'ye yükseltildi, `ortamIsigi` şiddeti `0.88`'e çekilip alt tonu koyulaştırıldı (`#141d2e`); ada silüeti, kale ve fener kenarları ay ışığıyla parlar, sıcak bölge ışıkları öne çıkar.
+
+### 3. Gerçekçi su shader'ı
+- Tek `ShaderMaterial` (`fog: true`, ikinci render yok).
+- Analitik gradyanlı (`suG`) çok oktavlı kayan gürültü normali: `yuksek`'te 4 oktav (büyük soluk + orta dalga + küçük dalgacık + ince kırışık; uzak mesafede yüksek frekans sönümlenir), `dusuk`'te 2 oktav.
+- Gökyüzü kubbesi ile paylaşılan `GOK_GRADYAN_GLSL` (`gokRengi()`) fonksiyonundan `reflect(-V, N)` yansıması ve Schlick Fresnel (`F0 = 0.02`, yakın mesafe `yakin` sönümlemesi korunur).
+- Beer-Lambert derinlik soğurması (`1 - exp(-der * 0.85)`): sığda yeşil-mavi (`#1e647a` harmanlı), derinde koyu lacivert (`#071428` harmanlı).
+- İki terimli ay parıltı yolu: keskin kıvılcım (`pow(ndh, 320.0) * 1.35`, yalnız en parlak tepe kıvılcımları `1.02` bloom eşiğini geçer) + geniş yol (`pow(ndh, 28.0) * 0.22`), yakın mesafede beyazlamayı önlemek için `yakin` çarpanıyla kısıtlı.
+- Tur 3 ince kıyı köpüğü ve fare dalga halkaları (`uHalkalar[8]`, yalnız `yuksek` + `mouse`) birebir korundu.
+
+### 4. Kale modülü entegrasyonu (`./kale.js`)
+- Eski dahili kutu kale kaldırıldı; `import { kaleOlustur } from './kale.js'` ile `kaleOlustur(THREE, { kalite, golge, tema })` çağrılır.
+- `heightAt()` içindeki kale platosu 4.4×4.4 ayak izine uygun olarak genişletilip düzleştirildi (düz yarıçap ~2.2–2.4, dış etek 5.4); `kale.grup` `(-3.4, heightAt(-3.4, -3.4) - 0.08, -3.4)` konumuna oturtuldu.
+- `kupaKonumu` ve `odakKonumu` `kale.grup.matrixWorld` ile dünya koordinatına dönüştürülerek `kupaIsik` (`PointLight`, şiddet `9.0`), düşük kalite hale sprite'ı, parçacık hedefleri (`hedefEkle`) ve 4. kamera odak noktası (`odakEgrisi`) türetildi.
+- Her karede `kale.guncelle(zaman)`, tema değişiminde `kale.temaUygula(t)`, temizlikte `kale.yokEt()` çağrılır; `kale.grup` içindeki tüm malzemeler sis uniform'larına otomatik bağlanır.
+
+### 5. Küçük düzeltmeler ve yeni kamera değerleri
+- **Parçacık metni**: `metindenPikselOrnekle()` satırları `ctx.measureText()` ile kutu genişliğine göre (`white-space: pre-wrap` davranışıyla uyumlu) sarar, `satirYuk` değerini sarılmış satır sayısından hesaplar, üst diacritic kırpılmasını (`Ü`, `Ö`, `İ`) önlemek için dikey üst tampon (`padY`) ve `olcek >= 2` (2048 px sınırında 3'e kadar) kullanır, eşik üstü piksellerden deterministik Fisher-Yates ile rastgele ve eşit dağılımlı seçim yapar.
+- **Telefon bölge kadrajı (`aspect < 1`)**: `kameraKonumla()` içinde bölge hedef Y ofseti `+3.2`'den **`-5.0`** değerine çekildi (hero `+9.5` korundu); böylece `0.33`, `0.66`, `1.00` bölgelerinde ilgili yapı alt ~%45 metin panelinin üstünde, ekranın üst-orta bandında (`y ≈ %26–%44`) konumlanır.
+- **Hero ay parlaması**: `AY_YON` sağ üste (`x ≈ %74,3, y ≈ %10,5`) taşındığı için sol üstteki başlık arkası temiz ve yüksek kontrastlıdır.
+- **Kamera değerleri (`fov = 45°`, `CatmullRomCurve3`)**:
+  - Masaüstü baz kamera ve yatay hedefleri Tur 3 ile aynı; `odakEgrisi[3]` dinamik olarak `kale.odakKonumu` dünya konumundan (`~(-3.4, 5.9, -3.4)`) türetilir.
+  - Telefon (`aspect < 1`): Hero hedef Y ofseti `+9.5`, bölge hedef Y ofseti `-5.0` (`yumusakAdim(0, 0.3, t)` geçişi).
+- **`sahne.js` son boyutu**: **~60 KB** (1.610 satır; üst sınır 66 KB'ın altında).
+
+---
+
+## Tur 5
+
+### 1. Kalite `'dusuk'` soluk/beyazlamış görüntü ve `#include` kalıbı
+- **Bulunan nedenler**:
+  1. **`#include` satırı arkasında aynı satırda `}`**: `gokyuzuKur` (eski satır 336), `suKur` (eski satır 1005) ve `parcacikSistemiKur` (eski satır 1160) fragment shader'larının `kalite === 'dusuk'` dalında `${dusukCikis}}` / `#include <colorspace_fragment>}` biçiminde satır sonu olmadan kapatma ayracı geliyordu.
+  2. **`composer`/`OutputPass` yokluğu ve renk/sis sırası ayrışması**: `kalite === 'yuksek'` iken `EffectComposer` (`RenderPass` → `UnrealBloomPass` → `OutputPass`) tüm sahneyi linear `HalfFloatType` hedefe çizip `fog_fragment`'ı tüm malzemelerde linear uzayda uygular, ardından `OutputPass` tek seferde `AgXToneMapping` (`exposure: 1.18`) + `sRGBTransferOETF` uygular. `kalite === 'dusuk'` iken `composer` kapatılıp doğrudan `renderer.render()` ile `SRGBColorSpace` tuvale çiziliyor, `ShaderMaterial`'lara (`kubbeMat`, `su.mat`, `parcaciklar`) elle `#include <tonemapping_fragment>` + `#include <colorspace_fragment>` ekleniyordu; bu yol hem standart malzemelerin (`tonemapping` → `colorspace` → `fog`) hem su shader'ının (`fog` → `tonemapping` → `colorspace`) renk uzayı / sis sırasını ve `OutputPass` çıktısını bozarak su, gökyüzü ve ufukta soluk açık gri-mavi görüntüye yol açıyordu.
+- **Yapılan değişiklikler**:
+  - `gokyuzuKur`, `suKur` ve `parcacikSistemiKur` içindeki `dusukCikis` (`#include <tonemapping_fragment>` / `#include <colorspace_fragment>`) dalları tamamen kaldırıldı; kalan tüm `#include <fog_*>` satırlarının ardından satır sonu olduğu doğrulandı.
+  - `EffectComposer` her iki kalitede de `RenderPass` + `OutputPass` ile kurulur; `UnrealBloomPass` yalnızca `kalite === 'yuksek'` iken oluşturulup eklenir (`boyutGuncelle()` ve `yokEt()` içinde `bloomPass` null kontrollü). `dusuk`'te bloom, gölge, sis gürültüsü, su 3.–4. oktav detayı, fare dalgaları ve antialias kapalı, DPR ≤ 1 kalır; renk/tonlama/sis boru hattı `yuksek` ile birebir özdeştir. `yuksek` moda dokunulmadı.
+
+### 2. Telefon (`aspect < 1`) ay konumu
+- **Bulunan neden**: Telefonda (`375×812`, `aspect ≈ 0.462`, yatay FOV `~21.7°`) masaüstü `AY_YON` (`normalize(21.5, 3.6, -29.5)`) ekranın `x ≈ %83.6, y ≈ %17.6` noktasına düşüyordu; geniş ay halesi (`pow(ay, 7.0)`) ve sis ileri saçılımı üst `%15–%40` başlık bandının arkasını parlatıyordu.
+- **Yeni telefon ay konumu**: `TELEFON_AY_YON = normalize(33.0, 2.2, -16.5)` (`(0.893, 0.060, -0.446)`, yükseklik `~+3.4°`). `boyutGuncelle()` içinde `dikeyKarisim = 1 - aralik(aspect, 0.72, 1.0)` ile `aktifAyYon = normalize(lerp(AY_YON, TELEFON_AY_YON, dikeyKarisim))` hesaplanıp `gokyuzu.ayYonAyarla()`, `su.ayYonAyarla()` ve `sisUniformlari.uSisAyYon`'a aktarılır.
+  - Telefonda (`375×812`) ay diski kadrajın sağ dışında (`ndcX ≈ +3.68`) ve ufkun hemen üstünde kalır; başlık bandı arkasında ay diski/hale parlaması oluşmaz, sağ kenardan yalnızca hafif ortam ışıması gelir.
+  - Masaüstünde (`aspect >= 1`, `dikeyKarisim = 0`) `AY_YON` (`x ≈ %74.3, y ≈ %10.5`) ve `AY_ISIK_YON` birebir korunur.
+
+### 3. Boyut
+- **`sahne.js` son boyutu**: **~60,2 KB** (1.615 satır; önceki 1.611 satır, +4 satır; üst sınır 66 KB'ın altında).
+
+---
+
 ## ÖNERİLEN DERS
 
-- İlk `composer.render()` çağrısı GPU'da shader derlediği için animasyon başlangıç zaman damgasını (`derleBaslangic`) ilk çizimden önce değil, ilk `requestAnimationFrame` karesinde yakalamak açılış tutunma fazının atlanmasını önler.
-- Parçacık dağılma animasyonunda `ease-out` yerine `ease-in-out` (`t=0` türevi sıfır) kullanmak, harf biçiminden buluta geçişte ilk karelerdeki ani sıçramayı ve şekil bozulmasını ortadan kaldırır.
-- Su shader'ında `UnrealBloomPass` eşiğine yakın specular terimleri yakın mesafede (`smoothstep`) kısılmazsa ön planda istenmeyen beyaz bloom lekeleri üretir.
+- İki kalite modu arasında renk/sis/tonlama tutarlılığı için `dusuk` modda `ShaderMaterial`'lara elle `tonemapping_fragment`/`colorspace_fragment` yamamak yerine, `UnrealBloomPass` olmadan hafif `RenderPass` + `OutputPass` kullanmak tüm malzemeleri aynı linear→tone-map→sRGB hattında tutar.
+- GLSL şablon dizgilerinde `#include <...>` satırından sonra asla aynı satırda `}` veya başka kod bırakılmamalıdır; chunk `#endif` ile bittiğinde GLSL derleme hatası verir.
+- Dar dikey FOV'lu telefon kadrajında (`aspect < 1`) gökyüzü ay yönü ve hale/sis ileri saçılımı yatay ekrandaki açıyla aynı bırakılırsa başlık arkasında parlama yapar; `aspect` tabanlı ayrı ay yönü ile gökyüzü, su ve sis senkronize kaydırılmalıdır.
+
+---
+
+## Tur 6
+
+### 1. Yeni ada ölçeği, bölge merkezleri ve kamera yolları
+- **Arazi ölçeği**: `HARITA_BOYUT = 52.0` (`~1.53×`), taban kıyı yarıçapı `14.2` (`~1.5×`), su altı etek genişliği `6.2` (`-3.2` derinliğe), yükseklikler `~1.25×` (`yukseklikDokusu` aralığı `[-3.5, +8.5]`, `80×80` / `48×48` arazi ızgarası).
+- **Bölge merkezleri ve ayak izleri**:
+  - **Kale (`odul`)**: `(-5.4, -5.2)`, düz plato yarıçapı `2.8` (dış etek `7.6`), yükseklik `5.25`.
+  - **Volkan (`jam`)**: `(5.6, -6.2)`, koni yarıçapı `7.2`, krater yarıçapı `1.65`; `volkanDudakY` ve gerçek yamaç eğimi (`volkanEgim`) `heightAt` üzerinden 12 noktadan ölçülüp `volkanOlustur`'a aktarılır (lav kanalları yamaca oturur).
+  - **Kamp (`kamp`)**: `(7.0, 5.2)`, düz alan yarıçapı `2.8` (dış geçiş `5.0`), yükseklik `1.75`.
+  - **Fener (`basvuru`)**: `(-9.6, 5.8)`, denize çıkıntılı kayalık burun (`kiyiR + 1.7`), üst plato `~2.15`.
+  - **Liman (`basvuru`)**: Koy merkezi `(-6.4, 10.6)`, kıyı çizgisi `heightAt <= 0.05` ile radyal taranır; `liman.grup` `y = 0` su seviyesinde, `-z` karaya / `+z` denize bakacak şekilde `rotation.y = atan2(koyDx, koyDz)` ile yerleştirilir.
+- **Kamera yolları (`fov = 45°`, `CatmullRomCurve3`)**:
+  - Hero (`0.00`): poz `(-26.5, 18.2, 48.0)` → hedef `(-8.4, 6.5, -4.7)`, odak `(0, 2.0, 0)`.
+  - Kamp (`0.33`): poz `(27.5, 10.2, 23.0)` → hedef `(2.8, 3.8, 10.2)`, odak `kampOdakDunya`.
+  - Volkan (`0.66`): poz `(28.5, 12.6, -25.5)` → hedef `(9.8, 5.8, -1.5)`, odak `volkanOdakDunya`.
+  - Kale (`1.00`): poz `(-26.5, 13.8, -24.0)` → hedef `(-0.8, 7.6, -9.8)`, odak `kaleOdakDunya`.
+  - Telefon (`aspect < 1`): hedef Y ofseti hero `+13.5`, bölge `-6.5`; `TELEFON_AY_YON` ve `AY_YON` geçişi korundu. Sis taban yoğunluğu yeni kamera mesafesine göre `0.0085` olarak dengelendi.
+
+### 2. Modül yerleşimleri ve doğa dağılımı
+- Eski primitif fener, iskele, çadırlar, kamp ateşi, ağaçlar, kayalar, krater lavı ve duman kodu silindi; `kale.js`, `fener.js`, `liman.js`, `kamp.js`, `volkan.js`, `doga.js`, `gemi.js` ve `kuslar.js` bağlandı.
+- **`dogaOlustur` (`dogaNoktalariUret`)**: Tohumlu LCG ile `yuksek`'te `105` ağaç (`%48 cam`, `%40 koknar`, `%12 yaprakli`), `50 cali`, `36 kaya`, `24 cakil` (`dusuk`'te yarısı: `52` ağaç, `25 cali`, `18 kaya`, `12 cakil`). Kumsalda (`y < 0.72`) ağaç yok (yalnız `cakil`/`kaya`), dik yamaçta `kaya`, yapı ayak izleri ve bölge kamera ön planları boş bırakıldı.
+- **`gemiOlustur`**: 8 noktalı kapalı spline rota (`r ≈ 24–26`, ada kıyısından `≥ 8` birim açıkta, ~`1.7×` ada yarıçapı) ve `suYuksekligi(x, z, t)` fonksiyonu verildi.
+- **`kuslarOlustur`**: Merkez `(12.0, 10.5, -9.0)` (adanın arka-sağ üstü, hero'da ayın önünden geçebilir), `yaricap: 14`, `y: 6–14`. `kuslar.js`'te yalnız kuş vertex renk sabiti koyu gece mavi-grisine (`[.022,.032,.052]` gövde, `[.032,.046,.072]` iç kanat, `[.045,.062,.092]` kanat ucu) çekildi.
+- **Gölge**: Yalnız `ayIsigi` (`1024×1024`, `left/right/top/bottom: ±24`, `far: 120`, yalnız `yuksek`). `castShadow` yalnızca büyük yapılarda (arazi, `kale`, `fener`, `kamp`, `doga` ağaçları) açık; `liman`, `volkan`, `cali`/`kaya`/`cakil`, `gemi` ve `kuslar` için kapalı.
+- **Sis uyumluluğu**: `THREE.ShaderChunk.fog_vertex` içinde `vSisDunyaPos`, `transformed` gerektirmeden doğrudan `mvPosition` ve `viewMatrix` ile hesaplanır; böylece `volkan.js` (`lav`, `duman`) ve `fener.js` (`huzme`) `ShaderMaterial`'ları ile tüm `InstancedMesh` modülleri hatasız derlenir.
+
+### 3. Işık seçimi ve sınırı
+- Öncelik sırasıyla en fazla **`yuksek: 6`**, **`dusuk: 3`** `PointLight` kurulur (tümünde `castShadow = false`, `decay: 2`):
+  1. Kamp ateşi (`kamp.isiklar[0]`, her karede `isiklar[0].guc` okunur)
+  2. Volkan lavı (`volkan.isiklar[0]`, her karede `isiklar[0].guc` okunur)
+  3. Fener lambası (`fener.isiklar[0]`)
+  4. Kale kupası (`kale.kupaKonumu`, yalnız `yuksek`; `dusuk`'te emissive + hale sprite)
+  5. Gemi feneri (`gemi.isiklar[0]`, her karede dünya konumu takip edilir, yalnız `yuksek`)
+  6. İskele feneri (`liman.isiklar[0]`, yalnız `yuksek`)
+
+### 4. Su: Gerstner, tepe köpüğü, anizotropik ay parıltı yolu, gemi izi
+- **Tek kaynak `GERSTNER_DALGALAR`** (`yuksek`: 6 dalga, `dusuk`: ilk 3 dalga; normalize yön, `k = 2π/λ`, `c = sqrt(9.8/k) * hiz`, kıyı sönümü `smoothstep(0, 2.2, der)`):
+  - `(0.82, 0.57)`, `λ = 15.0`, `Q = 0.075`, `hiz = 0.85`
+  - `(-0.45, 0.89)`, `λ = 10.2`, `Q = 0.068`, `hiz = 0.92`
+  - `(0.34, -0.94)`, `λ = 6.8`, `Q = 0.058`, `hiz = 0.98`
+  - `(-0.88, -0.47)`, `λ = 4.6`, `Q = 0.048`, `hiz = 1.05`
+  - `(0.95, -0.31)`, `λ = 3.2`, `Q = 0.038`, `hiz = 1.10`
+  - `(-0.22, 0.97)`, `λ = 2.3`, `Q = 0.030`, `hiz = 1.15`
+- Aynı diziden hem `uDalgalar`/`uDalgaHiz` uniform'ları hem geminin kullandığı JS `suYuksekligi(x, z, t)` üretilir.
+- **Radyal su geometrisi**: `r = 280 * (0.12*t + 0.88*t^3.2)`, `yuksek: 96×76` (~14.6k üçgen), `dusuk: 56×40` (~4.5k üçgen); kıyıda ~0.9 birim vertex aralığı, ufukta `280` yarıçap.
+- **Analitik normal + mikro detay**: Gerstner `cross(binV, tanV)` üzerine çok oktavlı `suG` gradyanı eklenir; uzaklıkta `uzakSonum` (`70..220`) ve `detay` (`34..145`) ile ufuk pırıltısı sönümlenir.
+- **Tepe köpüğü + anizotropik ay yolu + gemi izi**: `vTepeKopuk` + eğim gürültüyle kırılarak ince tepe köpüğü oluşturur; `ax = 0.045, ay = 0.24` anizotropik speküler (`≤ 1.85`, en parlak kıvılcımlar `1.02` bloom eşiğini geçer) + geniş yol; `uGemiKonum`/`uGemiYon` ile geminin arkasında `tan(19°) ≈ 0.344` açılı V biçimli Kelvin izi (`~6.8` birim boyunca sönerek).
+
+### 5. Draw call tahmini ve boyut
+- **Draw call tahmini (hazır sahne)**:
+  - `yuksek`: ~`45` ana geçiş (`2` gökyüzü + `1` arazi + `1` su + `1` atmosfer + `7` kale + `6` fener + `5` liman + `7` kamp + `4` volkan + `9` doğa + `1` gemi + `1` kuşlar; gerçek gemiyle ~`52`) + ~`20` gölge geçişi ≈ **`~65–72`** (bütçe `≤ 110`).
+  - `dusuk`: ~`48` (`3` hale sprite dâhil, gölge ve bloom kapalı; bütçe `≤ 70`).
+- **`sahne.js` boyutu**: ~**61 KB** (~1.660 satır; üst sınır `66 KB` altında).
+
+### ÖNERİLEN DERS (Tur 6)
+- Özelleştirilmiş `THREE.ShaderChunk.fog_vertex` içinde `transformed` yerine `mvPosition` ve `viewMatrix` kullanmak, `transformed` tanımlamayan özel `ShaderMaterial`'larda (`volkan.js`, `fener.js`) GLSL derleme hatasını önler.
+- Özel prosedürel radyal yüzey geometrisi yazarken üçgen sarım yönü (`(b-a)×(c-a) = +Y`) mutlaka kontrol edilmelidir; ters sarım su düzlemini backface culling ile tamamen görünmez yapar.
+- `volkanOlustur` gibi araziye oturan modüller için krater dudağı yüksekliği ve yamaç eğimini sabit sayı yerine `heightAt`'ten örnekleme yaparak hesaplamak, arazi ölçeği değiştiğinde de lav kanallarının yamaca tam oturmasını sağlar.
+
+---
+
+## Tur 7
+
+### 1. Yeni doğa sayıları ve ölçek aralığı
+- `doga.js` geometrilerinin ham yüksekliği `cam ≈ 6.85`, `koknar ≈ 7.02`, `yaprakli ≈ 5.72` birim olduğundan Tur 6'daki `0.76–1.24` ölçeği ağaçları kale ana kulesinden (`2.70` donjon / `3.22` kupa) 2× uzun yapıyordu.
+- **Sayılar** (tohumlu LCG `918273` korundu):
+  - Ağaç: `yuksek: 60`, `dusuk: 30` (~%43 azaltma; `%48 cam`, `%40 koknar`, `%12 yaprakli`).
+  - Çalı: `yuksek: 62`, `dusuk: 31` (zemini doldurmak için hafif artırıldı).
+  - Kaya: `yuksek: 44`, `dusuk: 22` (hafif artırıldı).
+  - Çakıl: `yuksek: 26`, `dusuk: 13`.
+- **Ölçek aralığı** (ağaç yüksekliği kale ana kulesinin ~%42–55'i):
+  - `cam`: `0.17–0.24` (gerçek boy ~`1.16–1.64` birim)
+  - `koknar`: `0.165–0.235` (gerçek boy ~`1.16–1.65` birim)
+  - `yaprakli`: `0.20–0.27` (gerçek boy ~`1.14–1.54` birim)
+  - `cali`: `0.44–0.72` · `kaya`: `0.45–0.85` · `cakil`: `0.65–1.15`
+
+### 2. Boşluk kuralları ve küme yerleşimi
+- **Yapı ayak izi + 1.8 birim ağaçsız kuşak**: Kale `2.8 + 1.8 = 4.6`, Volkan `3.2 + 1.8 = 5.0`, Kamp `2.6 + 1.8 = 4.4`, Fener `1.8 + 1.8 = 3.6`, Liman `2.2 + 1.8 = 4.0`. Ayrıca `y > 4.15` sınırı kale platosunda (`y ≈ 5.25`) ağaç oluşmasını tamamen engeller.
+- **Görüş koridorları (`koridorAcik`)**: Kamera pozisyonları `KAMERA_POZ` tek kaynağından alınır. Hero→Kale (`yarı genişlik 2.5`, uzunluk `11.0` — kalenin önündeki 8+ birimlik şerit), Hero→Fener (`2.5`), Hero→Liman (`2.5`), Kamp kamerası→Kamp (`2.5`), Volkan kamerası→Volkan (`2.5`) ve Kale kamerası→Kale (`2.6`) doğrularında odağın önünde kalan hiçbir noktaya ağaç yerleştirilmez.
+- **Çalı/kaya ön cephe kuralı (`onCepheAcik`)**: Çalı ve kayalar yapı ayak izi dışında serbesttir, ancak her yapının kamera bakışındaki ön cephe şeridinde (`yarı genişlik 1.6–2.0`, uzunluk `4.2–5.5`) yer almaz.
+- **Kümeleme**: Ağaçların `%78`'i iç ada ve bölgeler arası kuşaklardaki 5 doğal kümede (`(1.2, 0.8)`, `(0.2, -9.2)`, `(10.6, -0.8)`, `(1.4, 8.6)`, `(-10.4, 0.4)`, `minD = 0.75`), kalan `%22`'si seyrek tekil ağaç (`minD = 1.45`) olarak dağıtılır.
+
+### 3. Yeni kamera değerleri (`KAMERA_POZ` / `KAMERA_HEDEF`, `fov = 45°`)
+- **Hero / Liman (`0.00`, `basvuru`)**: poz `(-26.0, 21.2, 46.5)` → hedef `(-8.2, 8.6, -4.5)` (hafif yükseltildi; kale, fener ve iskele ilk bakışta net seçilir, ufuk üstten `~%22`, ay sağ üstte).
+- **Kamp (`0.33`, `kamp`)**: poz `(27.5, 10.2, 23.0)` → hedef `(2.8, 3.8, 10.2)` (korundu).
+- **Volkan (`0.66`, `jam`)**: poz `(28.5, 12.6, -25.5)` → hedef `(9.8, 5.8, -1.5)` (korundu).
+- **Kale (`1.00`, `odul`)**: poz `(-31.5, 16.5, -28.5)` → hedef `(-0.2, 8.2, -10.8)` (3/4 açıdan geri çekildi; kale ekranın sağ yarısında `x ≈ %60–71, y ≈ %50–61`, kupa ve bayrak net görünür).
+- **Telefon (`aspect < 1`)**: Kamera `poz - odak` doğrusu boyunca ölçeklendiği için aynı görüş koridorları telefonda da tam geçerlidir; hero ve kale kadrajlarında yapılar kesilmeden ve alt metin panelinin üstünde net görünür.
+
+### 4. Boyut
+- **`sahne.js` boyutu**: ~**63 KB** (`1.711` satır; `66 KB` üst sınırının altında).
+
+### ÖNERİLEN DERS (Tur 7)
+- Harici prosedürel doğa modüllerinde (`doga.js`) ham geometri birimi (ör. 7 m çam) ile yapı modüllerinin (`kale.js`, donjon ~2.7 m) ölçeği farklı olabilir; yerleşim ölçeği her zaman ana kahraman yapının gerçek yüksekliğine göre kalibre edilmelidir.
+- Bölge kamera pozisyonlarını (`KAMERA_POZ`) hem kamera eğrisi hem de ağaç yerleştirme görüş koridoru filtresi için tek sabitten beslemek, kamera değiştiğinde görüş koridorunun kendiliğinden güncel kalmasını sağlar.
