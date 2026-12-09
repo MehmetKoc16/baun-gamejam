@@ -154,8 +154,52 @@ Kamera bakış hedefleri adanın hafif üstünde tutularak adanın ekranın alt-
 
 ---
 
+## Tur 3
+
+### 1. Parçacık doğuşu (bulunan nedenler ve çözüm)
+- **Bulunan nedenler**:
+  1. **İlk karede shader derleme gecikmesi (`derleBaslangic` zamanlaması)**: `derle()` içinde `derleBaslangic = performance.now()` ilk `sahneyiCiz()` çağrısından *önce* alınıyordu. `durum` ilk kez `'derleniyor'` olduğunda `EffectComposer` (`UnrealBloomPass` + `OutputPass`) ve parçacık `ShaderMaterial`'ı GPU'da ilk kez derlendiği için 100–250 ms blokaj oluşuyor, bir sonraki rAF karesinde `uGecen` daha ilk görünür karede `0.15–0.30 s` değerine sıçrıyordu.
+  2. **Başlangıçta patlayan hız eğrisi (`1 - (1 - t)^4`)**: Eski parçacık vertex shader'ı dağılma için `ease-out` (`t=0` eğimi `4.0`) ve `zarf = sin(e * pi)` (`t=0` eğimi `12.6`) kullanıyordu. `uGecen` eşiği (`0.15 s`) birkaç milisaniye geçildiği anda parçacıklar adaya doğru (kod bloğunun sağına ve altına) %15–20 fırlıyor ve 45–65° dönerek harf biçimini anında kaybedip dağınık bir buluta dönüşüyordu.
+  3. **Dünya uzayında sabit başlangıç**: Başlangıç konumları dünya koordinatlarına yazılıyordu; açılış anındaki olası kamera/yeniden boyutlandırma güncellemesi parçacıkları ekranda kaydırabiliyordu.
+- **Yapılan değişiklikler**:
+  - Parçacık başlangıç konumları kamera-yerel düzlem koordinatlarında `(ox, oy, -5.0)` tutulur ve vertex shader'da `uBaslangicMat` uniform'u ile dünya uzayına çevrilir. İlk `220 ms` (`TUTUNMA_SURESI = 0.22`) boyunca `uBaslangicMat` her karede `kamera.matrixWorld` ile senkronize tutulur; dağılma başladığında o anki `kamera.matrixWorld` dondurularak zıplama olmadan dünyaya bırakılır.
+  - `derleBaslangic` ilk `sahneyiCiz()` sonrasında, ilk rAF karesinde (`derleBaslangic < 0`) başlatılır; böylece shader derleme süresi tutunma süresini yemez.
+  - Dağılma eğrisi `easeInOutCubic` (`4t³` / `1 - (-2t+2)³/2`) yapıldı; `t=0` türevi sıfır olduğundan harfler önce yerinde çözülüp sonra adaya akar.
+  - İlk aşamada nokta boyutu `1.9 * uDpr` (düşük kalitede `2.2 * uDpr`) CSS pikseline çekildi.
+  - Hata ayıklama bayrağı eklendi: URL'de `?derle-dondur` varsa `uGecen = 0` sabit kalır, ada/su/gökyüzü açılmaz ve parçacıklar sonsuza dek `t = 0` harf konumunda durur.
+
+### 2. Gökyüzü, ufuk ve ay görünürlüğü
+- **Bulunan nedenler**: `fov = 42°` ile bölge kameralarının (`kamp`, `jam`, `odul`) pitch açısı `-19°` ile `-21.2°` arasında olduğu için ekranın üst kenarı ufkun altına/tam üstüne düşüyordu (0–3% gökyüzü). Hero'da ise `AY_YON` (`+28.8°` yükseklik) ekranın üst kenarının (`+9.9°`) çok üstünde kalıyor, yıldızlar da `7°` üstünden başladığı için görünmüyordu.
+- **Yapılan değişiklikler**:
+  - `kamera.fov = 45°` yapıldı; tüm kamera noktaları hafif alçaltılıp bakış hedefleri dengelenerek masaüstünde hero'da ufuk üstten `~%23.8` hizasına, bölgelerde `~%23–%24` hizasına alındı (ada sağ-alt kadrajı korundu). Telefonda (`375×812`) hero'da ufuk üstten `~%30`, bölgelerde `~%18` bandında görünür.
+  - Işıklandırmayı ve gölgeleri bozmamak için `DirectionalLight` yönü `AY_ISIK_YON = normalize(-24, 22, -32)` aynen korundu; gökyüzü kubbesindeki görsel ay diski/halesi ve su yansıması için ufuk üstünde (`+7.5°` yükseklik) görünür `GOK_AY_YON = normalize(1.5, 4.2, -32)` eklendi.
+  - Gökyüzü gradyanı (`clamp(d.y * 2.6, 0, 1)`) dar bantta okunacak biçimde hızlandırıldı; yıldız dağılımı `cosPhi = 0.035..0.815` aralığına çekildi ve ufuk sisi (`0.0095`) ile suyun gökyüzüne pürüzsüz erimesi sağlandı.
+
+  **Yeni Kamera Değerleri (`fov = 45°`, `CatmullRomCurve3`)**:
+
+  | Sıra | ID | Oran | Baz Kamera `(x, y, z)` | Yatay Hedef `(x, y, z)` | Odak `(x, y, z)` | Masaüstü Ufuk (üstten) |
+  |---|---|---|---|---|---|---|
+  | 1 | `basvuru` | `0.00` | `(-18.0, 13.4, 32.5)` | `(-5.7, 5.2, -3.2)` | `(0.0, 1.5, 0.0)` | ~%23.8 |
+  | 2 | `kamp` | `0.33` | `(21.0, 7.8, 17.5)` | `(1.5, 3.0, 7.2)` | `(4.6, 1.8, 3.5)` | ~%23.7 |
+  | 3 | `jam` | `0.66` | `(20.5, 9.2, -18.5)` | `(6.8, 4.2, -0.8)` | `(3.6, 3.0, -4.3)` | ~%23.0 |
+  | 4 | `odul` | `1.00` | `(-19.5, 10.6, -17.8)` | `(-0.2, 5.8, -6.9)` | `(-3.4, 5.1, -3.4)` | ~%23.8 |
+
+  Telefon (`aspect < 1`): Hero hedef Y ofseti `+9.5` (ufuk ~%30), bölge hedef Y ofseti `+3.2`.
+
+### 3. Kıyı köpüğü ve yakın sudaki beyaz lekeler
+- **Bulunan nedenler**: (a) Kıyı köpüğü `derinlik = 0.75` (~1.5–2 birim genişlik) ve `0.88` opaklıkla çok geniş/parlaktı; (b) su shader'ındaki ay yansıması (`specKeskin * 0.92 + specYumusak * 0.16`) kamera yakınında kısılmadığı için `1.02` bloom eşiğini aşıp ön planda ve bölge karelerinin alt-sol köşesinde beyaz bulut/lekelere dönüşüyordu.
+- **Yapılan değişiklikler**:
+  - Köpük yalnızca gerçek kıyı çizgisinde ince bir banda (`kiyi: 0.14..0.01`, `bant: 0.28..0.04` derinlik, ~0.3–0.5 birim genişlik) daraltıldı; en yüksek opaklık `0.52`, renk soluk ay mavisi (`lerp('#6d93b8', murekkep, 0.18)`) yapıldı.
+  - Kamera yakın mesafesi (`vSisMesafe: 9..28`) için `yakin` sönümleme çarpanı eklendi; yakın suda Fresnel ve ay yansıması kısıldı (`spec` tavanı `0.44 + 0.08`, bloom eşiğinin altında).
+
+### 4. Boyut
+- Ölü kod (`renkTon`), tekrarlayan `InstancedMesh` matris blokları (`instKoy` yardımcısı), geçici geometri `dispose` tekrarları (`geometriBirlestir` içinde temizlik) ve uzun yorumlar/shader boşlukları sadeleştirildi.
+- `sahne.js` son boyutu: **~54 KB** (1.454 satır; önceki 67,8 KB / 2.077 satır, üst sınır 62 KB'ın altında).
+
+---
+
 ## ÖNERİLEN DERS
 
-- `EffectComposer` + `OutputPass` kullanan yüksek kalite yolu ile doğrudan `renderer.render()` kullanan düşük kalite yolu aynı `ShaderMaterial`'ları paylaşıyorsa, yalnızca düşük kalitede fragment shader sonuna `#include <tonemapping_fragment>` ve `#include <colorspace_fragment>` eklemek iki modda ufuk sisi/su/gökyüzü renk uyumsuzluğunu tamamen önler.
-- Tekrarlayan sahne detaylarını (ağaçlar, kayalar, kazıklar, çadırlar, kuleler, dumanlar) `InstancedMesh` ve küçük bir geometri birleştiriciyle toplamak, gölge ve bloom açıkken bile draw call sayısını 25 civarında tutar.
-- Dikey telefon kadrajında (`375×812`) `mesafeCarpan`'ı `1.25 / aspect` yerine `0.76 / aspect` civarında tutup bakış hedefini yukarı kaydırmak, adayı küçültmeden ekranın alt yarısına ~%85 genişlikle yerleştirir.
+- İlk `composer.render()` çağrısı GPU'da shader derlediği için animasyon başlangıç zaman damgasını (`derleBaslangic`) ilk çizimden önce değil, ilk `requestAnimationFrame` karesinde yakalamak açılış tutunma fazının atlanmasını önler.
+- Parçacık dağılma animasyonunda `ease-out` yerine `ease-in-out` (`t=0` türevi sıfır) kullanmak, harf biçiminden buluta geçişte ilk karelerdeki ani sıçramayı ve şekil bozulmasını ortadan kaldırır.
+- Su shader'ında `UnrealBloomPass` eşiğine yakın specular terimleri yakın mesafede (`smoothstep`) kısılmazsa ön planda istenmeyen beyaz bloom lekeleri üretir.
