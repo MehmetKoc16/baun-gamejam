@@ -1,5 +1,6 @@
-// Üst katman orkestrasyonu: açılış, hero, ScrollTrigger yolculuk, tema, sahne köprüsü
-// ve v2 oyunsallaştırma katmanı (tıklanabilir ada, bug avı, görev günlüğü, rozetler, dümen, ses, Konami).
+// Üst katman orkestrasyonu: açılış, hero, ScrollTrigger yolculuk, tema, sahne köprüsü,
+// v2 oyunsallaştırma (tıklanabilir ada, bug avı, görev günlüğü, rozetler, dümen, ses, Konami)
+// ve v3 iki modlu giriş + gemiyle keşif arayüzü.
 
 const KOD_SATIRLARI = [
   'jam := oyun.YeniEtkinlik("BAÜN Game Jam 2027")',
@@ -20,12 +21,22 @@ const BOLGE_ADLARI = {
   odul: '04 · Kale: Ödül',
 };
 
+const BOLGE_KISA_ADLARI = {
+  basvuru: 'Liman',
+  kamp: 'Kamp',
+  jam: 'Volkan',
+  odul: 'Kale',
+};
+
 const OTURUM_ANAHTAR = 'derleniyor_acilis_goruldu';
 const LS_ROZETLER = 'derleniyor_rozetler';
 const LS_BUGLAR = 'derleniyor_buglar';
 const LS_REKOR = 'derleniyor_yaris_rekor';
 const LS_BOLGELER = 'derleniyor_bolgeler';
 const LS_SES = 'derleniyor_ses';
+const LS_MOD = 'derleniyor_mod';
+const LS_DERLENEN = 'derleniyor_derlenen';
+const LS_SISELER = 'derleniyor_siseler';
 
 const DONEM_BASLANGIC = new Date('2026-12-01T00:00:00+03:00').getTime();
 const KAPANIS_TARIHI = new Date('2027-02-28T23:59:00+03:00').getTime();
@@ -156,6 +167,70 @@ const rozetRekorOzet = document.getElementById('rozet-rekor-ozet');
 const ilerlemeSifirlaBtn = document.getElementById('ilerleme-sifirla-btn');
 const sifirlaDurum = document.getElementById('sifirla-durum');
 
+// v3 DOM referansları
+const modGecisBtn = document.getElementById('mod-gecis-btn');
+const ustBasvurBag = document.getElementById('ust-basvur-bag');
+const modSecimKatmani = document.getElementById('mod-secim-katmani');
+const modOynaBtn = document.getElementById('mod-oyna-btn');
+const modSadeBtn = document.getElementById('mod-sade-btn');
+const modOynaUyari = document.getElementById('mod-oyna-uyari');
+
+const oyunKatmani = document.getElementById('oyun-katmani');
+const pusulaHedefEl = document.getElementById('pusula-hedef');
+const pusulaMesafeEl = document.getElementById('pusula-mesafe');
+const pusulaIsaretEl = document.getElementById('pusula-isaret');
+const pusulaSolOk = document.getElementById('pusula-sol-ok');
+const pusulaSagOk = document.getElementById('pusula-sag-ok');
+
+const oyunYarisHud = document.getElementById('oyun-yaris-hud');
+const oyunYarisSureEl = document.getElementById('oyun-yaris-sure');
+const oyunYarisKapiEl = document.getElementById('oyun-yaris-kapi');
+const oyunYarisSonucEl = document.getElementById('oyun-yaris-sonuc');
+const oyunHareketUyari = document.getElementById('oyun-hareket-uyari');
+
+const oyunGorev = document.getElementById('oyun-gorev');
+const oyunGorevAcBtn = document.getElementById('oyun-gorev-ac-btn');
+const oyunGorevGovde = document.getElementById('oyun-gorev-govde');
+const oyunGorevOzet = document.getElementById('oyun-gorev-ozet');
+const oyunBolgeDugmeleri = Array.from(document.querySelectorAll('.oyun-bolge-btn'));
+const oyunSiseSayac = document.getElementById('oyun-sise-sayac');
+const oyunBugSayac = document.getElementById('oyun-bug-sayac');
+
+const telsizKutu = document.getElementById('telsiz-kutu');
+const telsizMetin = document.getElementById('telsiz-metin');
+const telsizEylem = document.getElementById('telsiz-eylem');
+const telsizDevamBtn = document.getElementById('telsiz-devam-btn');
+const telsizKapatBtn = document.getElementById('telsiz-kapat-btn');
+
+const karayaCikBtn = document.getElementById('karaya-cik-btn');
+const karayaCikBolge = document.getElementById('karaya-cik-bolge');
+
+const diyalogKutu = document.getElementById('diyalog-kutu');
+const diyalogKarakter = document.getElementById('diyalog-karakter');
+const diyalogBolge = document.getElementById('diyalog-bolge');
+const diyalogSayac = document.getElementById('diyalog-sayac');
+const diyalogMetin = document.getElementById('diyalog-metin');
+const diyalogDevamBtn = document.getElementById('diyalog-devam-btn');
+const diyalogBilgiBtn = document.getElementById('diyalog-bilgi-btn');
+const diyalogDonBtn = document.getElementById('diyalog-don-btn');
+
+const bilgiPanel = document.getElementById('bilgi-panel');
+const bilgiPanelBaslik = document.getElementById('bilgi-panel-baslik');
+const bilgiPanelIcerik = document.getElementById('bilgi-panel-icerik');
+const bilgiPanelKapatBtn = document.getElementById('bilgi-panel-kapat-btn');
+const bilgiPanelEylemBtn = document.getElementById('bilgi-panel-eylem-btn');
+const bilgiPanelDonBtn = document.getElementById('bilgi-panel-don-btn');
+
+const siseKart = document.getElementById('sise-kart');
+const siseEtiket = document.getElementById('sise-etiket');
+const siseSoru = document.getElementById('sise-soru');
+const siseCevap = document.getElementById('sise-cevap');
+const siseKapatBtn = document.getElementById('sise-kapat-btn');
+
+const finalKart = document.getElementById('final-kart');
+const finalBasvurBtn = document.getElementById('final-basvur-btn');
+const finalKalBtn = document.getElementById('final-kal-btn');
+
 // Uygulama durumu
 let aktifSahne = null;
 let yolculukTetik = null;
@@ -164,10 +239,35 @@ let sonOran = 0;
 
 let ses = null;
 let toplamBug = 7;
+let toplamSise = 6;
 let kazanilanRozetler = new Set(lsDiziOku(LS_ROZETLER));
 let bulunanBuglar = new Set(lsDiziOku(LS_BUGLAR));
 let gorulenBolgeler = new Set(lsDiziOku(LS_BOLGELER));
 let yarisRekorMs = lsSayiOku(LS_REKOR);
+
+// v3 durumu
+let icerik = null;
+let aktifMod = 'sade'; // 'sade' | 'oyun'
+let oyunDestekli = false;
+let hareketAzaltAcik = false;
+let taklitIstendi = false;
+let derlenenBolgeler = new Set(lsDiziOku(LS_DERLENEN).filter((id) => BOLGE_IDLERI.includes(id)));
+let toplananSiseler = new Set(lsDiziOku(LS_SISELER));
+let seciliHedefId = BOLGE_IDLERI.find((id) => !derlenenBolgeler.has(id)) || 'basvuru';
+let yakinIskeleId = null;
+let karaDurum = 'denizde'; // 'denizde' | 'iniyor' | 'indi' | 'donuyor'
+let aktifKaraBolgeId = null;
+let aktifDiyalogIndeks = 0;
+let telsizKuyruk = [];
+let telsizBaslangicGosterildi = false;
+let ipucuIndeks = 0;
+let ipucuZamanlayici = 0;
+let sonHedefMesafe = null;
+let siseKapatZamanlayici = 0;
+let finalKartBekliyor = false;
+let finalKartGosterildi = derlenenBolgeler.size >= BOLGE_IDLERI.length;
+let yarisSonucZamanlayici = 0;
+let gorevKullaniciTercihi = null;
 
 const bildirimKuyrugu = [];
 let bildirimAktif = false;
@@ -220,6 +320,22 @@ function lsSayiOku(anahtar) {
 function lsSayiYaz(anahtar, deger) {
   try {
     localStorage.setItem(anahtar, String(deger));
+  } catch {
+    // Depolama kapalı olabilir.
+  }
+}
+
+function lsMetinOku(anahtar) {
+  try {
+    return localStorage.getItem(anahtar);
+  } catch {
+    return null;
+  }
+}
+
+function lsMetinYaz(anahtar, deger) {
+  try {
+    localStorage.setItem(anahtar, deger);
   } catch {
     // Depolama kapalı olabilir.
   }
@@ -303,7 +419,10 @@ function sesEfekt(ad) {
 function sesOrtamGuncelle() {
   if (!ses || !ses.acikMi()) return;
   try {
-    ses.ortamAyarla({ oran: sonOran, dumen: dumenAcik });
+    ses.ortamAyarla({
+      oran: sonOran,
+      dumen: dumenAcik || (aktifMod === 'oyun' && karaDurum === 'denizde'),
+    });
   } catch {
     // Ses ortamı hatası yoksayılır.
   }
@@ -413,9 +532,12 @@ function geriSayimiVeGorevleriGuncelle() {
 // --- HUD & Rozetler ---
 
 function hudGuncelle() {
+  const bulunan = Math.min(toplamBug, bulunanBuglar.size);
   if (hudBugMetin) {
-    const bulunan = Math.min(toplamBug, bulunanBuglar.size);
     hudBugMetin.textContent = `Bug ${bulunan}/${toplamBug}`;
+  }
+  if (oyunBugSayac) {
+    oyunBugSayac.textContent = `Bug ${bulunan}/${toplamBug}`;
   }
   const kazanilanSayisi = kazanilanRozetler.size;
   const toplamRozet = ROZET_TANIMLARI.length;
@@ -584,12 +706,18 @@ function rozetDialogunuKur() {
     kazanilanRozetler = new Set();
     bulunanBuglar = new Set();
     gorulenBolgeler = new Set();
+    derlenenBolgeler = new Set();
+    toplananSiseler = new Set();
     yarisRekorMs = null;
+    finalKartGosterildi = false;
     lsSil(LS_ROZETLER);
     lsSil(LS_BUGLAR);
     lsSil(LS_REKOR);
     lsSil(LS_BOLGELER);
+    lsSil(LS_DERLENEN);
+    lsSil(LS_SISELER);
     hudGuncelle();
+    oyunGorevGuncelle();
     rozetPaneliniCiz();
     if (sifirlaDurum) {
       sifirlaDurum.textContent = 'İlerleme sıfırlandı.';
@@ -697,22 +825,33 @@ function yarisOlayiniIsle(veri) {
   const { durum, kapi = 0, toplam = yarisToplamKapi, sureMs = 0 } = veri;
   if (toplam > 0) yarisToplamKapi = toplam;
 
+  const oyunModunda = aktifMod === 'oyun';
+  const sureEl = oyunModunda ? oyunYarisSureEl : yarisSureEl;
+  const kapiEl = oyunModunda ? oyunYarisKapiEl : yarisKapiEl;
+  const sonucEl = oyunModunda ? oyunYarisSonucEl : yarisSonucEl;
+
+  if (yarisSonucZamanlayici) {
+    clearTimeout(yarisSonucZamanlayici);
+    yarisSonucZamanlayici = 0;
+  }
+
   if (durum === 'basladi') {
     yarisAktif = true;
     yarisBaslangic = performance.now() - sureMs;
-    if (yarisSureEl) yarisSureEl.textContent = sureBicimle(sureMs);
-    if (yarisKapiEl) yarisKapiEl.textContent = `Kapı ${kapi}/${yarisToplamKapi}`;
-    if (yarisSonucEl) yarisSonucEl.hidden = true;
+    if (oyunModunda && oyunYarisHud) oyunYarisHud.hidden = false;
+    if (sureEl) sureEl.textContent = sureBicimle(sureMs);
+    if (kapiEl) kapiEl.textContent = `Kapı ${kapi}/${yarisToplamKapi}`;
+    if (sonucEl) sonucEl.hidden = true;
     sesEfekt('tik');
   } else if (durum === 'kapi') {
-    if (yarisSureEl) yarisSureEl.textContent = sureBicimle(sureMs);
-    if (yarisKapiEl) yarisKapiEl.textContent = `Kapı ${kapi}/${yarisToplamKapi}`;
+    if (sureEl) sureEl.textContent = sureBicimle(sureMs);
+    if (kapiEl) kapiEl.textContent = `Kapı ${kapi}/${yarisToplamKapi}`;
     sesEfekt('kapi');
   } else if (durum === 'bitti') {
     yarisAktif = false;
     const bitisMs = sureMs || performance.now() - yarisBaslangic;
-    if (yarisSureEl) yarisSureEl.textContent = sureBicimle(bitisMs);
-    if (yarisKapiEl) yarisKapiEl.textContent = `Kapı ${yarisToplamKapi}/${yarisToplamKapi}`;
+    if (sureEl) sureEl.textContent = sureBicimle(bitisMs);
+    if (kapiEl) kapiEl.textContent = `Kapı ${yarisToplamKapi}/${yarisToplamKapi}`;
 
     const yeniRekor = yarisRekorMs === null || bitisMs < yarisRekorMs;
     if (yeniRekor) {
@@ -720,46 +859,99 @@ function yarisOlayiniIsle(veri) {
       lsSayiYaz(LS_REKOR, yarisRekorMs);
     }
 
-    if (yarisSonucEl) {
+    if (sonucEl) {
       const rekorMetni = sureBicimle(yarisRekorMs);
-      yarisSonucEl.textContent = yeniRekor ? `Yeni rekor: ${rekorMetni}` : `Rekor: ${rekorMetni}`;
-      yarisSonucEl.hidden = false;
+      sonucEl.textContent = yeniRekor ? `Yeni rekor: ${rekorMetni}` : `Rekor: ${rekorMetni}`;
+      sonucEl.hidden = false;
+    }
+
+    if (oyunModunda && oyunYarisHud) {
+      yarisSonucZamanlayici = setTimeout(() => {
+        yarisSonucZamanlayici = 0;
+        if (!yarisAktif && oyunYarisHud) oyunYarisHud.hidden = true;
+      }, 5000);
     }
 
     sesEfekt('bitis');
     rozetKazan('rekor');
   } else if (durum === 'iptal') {
     yarisHudSifirla();
+    if (oyunYarisHud) oyunYarisHud.hidden = true;
   }
 }
 
+function modalAcikMi() {
+  return Boolean(
+    (modSecimKatmani && !modSecimKatmani.hidden) ||
+      (diyalogKutu && !diyalogKutu.hidden) ||
+      (bilgiPanel && !bilgiPanel.hidden) ||
+      (finalKart && !finalKart.hidden) ||
+      (rozetDialog && rozetDialog.open)
+  );
+}
+
+function gemiKontrolAktifMi() {
+  if (!aktifSahne) return false;
+  if (aktifMod === 'oyun') {
+    return karaDurum === 'denizde' && !modalAcikMi();
+  }
+  return dumenAcik;
+}
+
 function dumenKareDongusu() {
-  if (!dumenAcik || !aktifSahne) return;
-
-  let klavyeIleri = 0;
-  let klavyeDonus = 0;
-
-  if (basiliTuslar.has('KeyW') || basiliTuslar.has('ArrowUp')) klavyeIleri += 1;
-  if (basiliTuslar.has('KeyS') || basiliTuslar.has('ArrowDown')) klavyeIleri -= 1;
-  if (basiliTuslar.has('KeyD') || basiliTuslar.has('ArrowRight')) klavyeDonus += 1;
-  if (basiliTuslar.has('KeyA') || basiliTuslar.has('ArrowLeft')) klavyeDonus -= 1;
-
-  const ileri = Math.max(-1, Math.min(1, klavyeIleri + joystickGirdi.ileri));
-  const donus = Math.max(-1, Math.min(1, klavyeDonus + joystickGirdi.donus));
-
-  if (typeof aktifSahne.dumenGirdisi === 'function') {
-    aktifSahne.dumenGirdisi({ ileri, donus });
+  const donguGerekli = aktifSahne && (dumenAcik || aktifMod === 'oyun');
+  if (!donguGerekli) {
+    dumenRafId = 0;
+    return;
   }
 
-  if (yarisAktif && yarisSureEl) {
-    yarisSureEl.textContent = sureBicimle(performance.now() - yarisBaslangic);
+  if (gemiKontrolAktifMi()) {
+    let klavyeIleri = 0;
+    let klavyeDonus = 0;
+
+    if (basiliTuslar.has('KeyW') || basiliTuslar.has('ArrowUp')) klavyeIleri += 1;
+    if (basiliTuslar.has('KeyS') || basiliTuslar.has('ArrowDown')) klavyeIleri -= 1;
+    if (basiliTuslar.has('KeyD') || basiliTuslar.has('ArrowRight')) klavyeDonus += 1;
+    if (basiliTuslar.has('KeyA') || basiliTuslar.has('ArrowLeft')) klavyeDonus -= 1;
+
+    const ileri = Math.max(-1, Math.min(1, klavyeIleri + joystickGirdi.ileri));
+    const donus = Math.max(-1, Math.min(1, klavyeDonus + joystickGirdi.donus));
+
+    if (typeof aktifSahne.dumenGirdisi === 'function') {
+      aktifSahne.dumenGirdisi({ ileri, donus });
+    }
+  }
+
+  if (yarisAktif) {
+    const sureMetni = sureBicimle(performance.now() - yarisBaslangic);
+    if (aktifMod === 'oyun' && oyunYarisSureEl) {
+      oyunYarisSureEl.textContent = sureMetni;
+    } else if (yarisSureEl) {
+      yarisSureEl.textContent = sureMetni;
+    }
   }
 
   dumenRafId = requestAnimationFrame(dumenKareDongusu);
 }
 
+function gemiDongusunuBaslat() {
+  if (!dumenRafId) {
+    dumenRafId = requestAnimationFrame(dumenKareDongusu);
+  }
+}
+
+function gemiGirdisiniSifirla() {
+  basiliTuslar.clear();
+  joystickGirdi.ileri = 0;
+  joystickGirdi.donus = 0;
+  if (joystickTopuz) joystickTopuz.style.transform = 'translate3d(0, 0, 0)';
+  if (aktifSahne && typeof aktifSahne.dumenGirdisi === 'function') {
+    aktifSahne.dumenGirdisi({ ileri: 0, donus: 0 });
+  }
+}
+
 function dumenAc() {
-  if (dumenAcik || !aktifSahne || typeof aktifSahne.dumenAc !== 'function') return;
+  if (aktifMod === 'oyun' || dumenAcik || !aktifSahne || typeof aktifSahne.dumenAc !== 'function') return;
   dumenAcik = true;
   kayitliScrollY = window.scrollY;
   bolgeEtiketiniGuncelle(null);
@@ -775,7 +967,7 @@ function dumenAc() {
   rozetKazan('kaptan');
 
   dumenCikBtn?.focus();
-  dumenRafId = requestAnimationFrame(dumenKareDongusu);
+  gemiDongusunuBaslat();
 }
 
 function dumenKapat(sahneyiCagir = true) {
@@ -783,30 +975,25 @@ function dumenKapat(sahneyiCagir = true) {
   dumenAcik = false;
   yarisAktif = false;
 
-  if (dumenRafId) {
+  if (dumenRafId && aktifMod !== 'oyun') {
     cancelAnimationFrame(dumenRafId);
     dumenRafId = 0;
   }
 
-  basiliTuslar.clear();
-  joystickGirdi.ileri = 0;
-  joystickGirdi.donus = 0;
-  if (joystickTopuz) joystickTopuz.style.transform = 'translate3d(0, 0, 0)';
+  gemiGirdisiniSifirla();
 
-  if (aktifSahne) {
-    if (typeof aktifSahne.dumenGirdisi === 'function') {
-      aktifSahne.dumenGirdisi({ ileri: 0, donus: 0 });
-    }
-    if (sahneyiCagir && typeof aktifSahne.dumenKapat === 'function') {
-      aktifSahne.dumenKapat();
-    }
+  if (aktifSahne && sahneyiCagir && typeof aktifSahne.dumenKapat === 'function') {
+    aktifSahne.dumenKapat();
   }
 
   kok.classList.remove('dumen-aktif');
   if (dumenKatmani) dumenKatmani.hidden = true;
-  window.scrollTo(0, kayitliScrollY);
+  if (sanalJoystick && aktifMod !== 'oyun') sanalJoystick.hidden = true;
+  if (aktifMod === 'sade') {
+    window.scrollTo(0, kayitliScrollY);
+    hudDumenBtn?.focus();
+  }
   sesOrtamGuncelle();
-  hudDumenBtn?.focus();
 }
 
 function dumeniVeJoystickiKur() {
@@ -814,12 +1001,40 @@ function dumeniVeJoystickiKur() {
   dumenCikBtn?.addEventListener('click', () => dumenKapat(true));
 
   window.addEventListener('keydown', (e) => {
-    if (!dumenAcik) return;
+    const hedefTag = e.target && e.target.tagName;
+    if (hedefTag === 'INPUT' || hedefTag === 'TEXTAREA') return;
+
     if (e.key === 'Escape') {
+      if (aktifMod === 'oyun' && ((bilgiPanel && !bilgiPanel.hidden) || (diyalogKutu && !diyalogKutu.hidden))) {
+        e.preventDefault();
+        denizeDonIstek();
+        return;
+      }
+      if (finalKart && !finalKart.hidden) {
+        e.preventDefault();
+        finalKartKapat();
+        return;
+      }
+      if (dumenAcik) {
+        e.preventDefault();
+        dumenKapat(true);
+        return;
+      }
+    }
+
+    if (
+      aktifMod === 'oyun' &&
+      karaDurum === 'denizde' &&
+      !modalAcikMi() &&
+      e.code === 'KeyE' &&
+      yakinIskeleId
+    ) {
       e.preventDefault();
-      dumenKapat(true);
+      karayaCikIstek(yakinIskeleId);
       return;
     }
+
+    if (!gemiKontrolAktifMi()) return;
     if (
       e.code === 'KeyW' ||
       e.code === 'KeyS' ||
@@ -843,7 +1058,7 @@ function dumeniVeJoystickiKur() {
     basiliTuslar.clear();
   });
 
-  // Dokunmatik sanal joystick (120px, pointer events)
+  // Dokunmatik sanal joystick (120px, pointer events; v2 dümen + v3 oyun ortak)
   if (!sanalJoystick || !joystickTopuz) return;
   let aktifPointerId = null;
   const yaricap = 38;
@@ -872,7 +1087,7 @@ function dumeniVeJoystickiKur() {
   }
 
   sanalJoystick.addEventListener('pointerdown', (e) => {
-    if (!dumenAcik) return;
+    if (!gemiKontrolAktifMi()) return;
     aktifPointerId = e.pointerId;
     sanalJoystick.setPointerCapture(e.pointerId);
     joystickGuncelle(e.clientX, e.clientY);
@@ -960,6 +1175,15 @@ function temaVeMenuyuKur() {
     }
   });
 
+  if (ustBasvurBag) {
+    ustBasvurBag.addEventListener('click', (e) => {
+      if (aktifMod === 'oyun') {
+        e.preventDefault();
+        basvuruyaGit();
+      }
+    });
+  }
+
   basvurTetikleri.forEach((eleman) => {
     eleman.addEventListener('click', () => {
       rozetKazan('erken-kus');
@@ -972,6 +1196,648 @@ function temaVeMenuyuKur() {
       sesEfekt('tik');
     });
   }
+}
+
+// --- v3 İçerik, Odak Tuzağı ve Oyun Arayüzü ---
+
+const YEDEK_ICERIK = {
+  bolgeler: {
+    basvuru: {
+      ad: 'Liman',
+      karakter: 'Liman Defterdarı',
+      diyalog: ['Bu yıl 16 programcı, 8 tasarımcı alıyoruz. Başvurular 10–28 Şubat arasında alınır.'],
+      panel: {
+        baslik: '01 · Liman: Başvuru',
+        bolumler: [{ baslik: 'Özet', metin: '16 programcı ve 8 tasarımcı kontenjanı; başvurular 10–28 Şubat 2027.' }],
+        eylem: { metin: 'Başvuru formunu aç', hedef: '#kapanis' },
+      },
+    },
+    kamp: {
+      ad: 'Kamp',
+      karakter: 'Kamp Mentorları',
+      diyalog: ['Üç hafta, altı atölye. Devam şartı %80.'],
+      panel: {
+        baslik: '02 · Kamp Ateşi: Eğitim Kampı',
+        bolumler: [{ baslik: 'Özet', metin: '8–26 Mart 2027, altı uygulamalı atölye ve %80 devam şartı.' }],
+      },
+    },
+    jam: {
+      ad: 'Volkan',
+      karakter: 'Volkan Gözcüsü',
+      diyalog: ['Sekiz takım, 48 saat. Tema 2 Nisan 18:00’de açıklanır.'],
+      panel: {
+        baslik: '03 · Volkan: Game Jam',
+        bolumler: [{ baslik: 'Özet', metin: '2–4 Nisan 2027, 48 saatlik HTML5 oyun maratonu.' }],
+      },
+    },
+    odul: {
+      ad: 'Kale',
+      karakter: 'Kale Kâhyası',
+      diyalog: ['Jüri dört ölçüte bakar. Tören 9 Nisan’da kalede yapılır.'],
+      panel: {
+        baslik: '04 · Kale: Sonuçlar ve Ödül',
+        bolumler: [{ baslik: 'Özet', metin: '9 Nisan 2027 ödül töreni, arşiv oyunları ve sertifika doğrulama.' }],
+      },
+    },
+  },
+  siseler: {},
+  telsiz: {
+    baslangic: [
+      'Ada yarım kaldı; birlikte yeniden derleyelim mi?',
+      'Pusula seni dört iskeleye götürür. Yaklaşınca E ile karaya çık.',
+    ],
+    ipucu: ['Fener Bekçisi: Görev günlüğünden başka bir iskeleyi hedef seçebilirsin.'],
+    final: ['Ada yeniden derlendi; şimdi sıra senin oyununda.'],
+  },
+};
+
+async function icerigiYukle() {
+  try {
+    const yanit = await fetch('./icerik.json');
+    if (!yanit.ok) throw new Error(`HTTP ${yanit.status}`);
+    icerik = await yanit.json();
+  } catch (hata) {
+    console.warn('icerik.json yüklenemedi, yedek içerik kullanılıyor:', hata);
+    icerik = YEDEK_ICERIK;
+  }
+  return icerik;
+}
+
+function odakTuzagiEkle(kapsayici) {
+  if (!kapsayici) return;
+  kapsayici.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || kapsayici.hidden) return;
+    const liste = Array.from(
+      kapsayici.querySelectorAll('button:not([disabled]):not([hidden]), [href]:not([hidden]), [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => el.offsetParent !== null);
+    if (liste.length === 0) return;
+    const ilk = liste[0];
+    const son = liste[liste.length - 1];
+    if (e.shiftKey && document.activeElement === ilk) {
+      e.preventDefault();
+      son.focus();
+    } else if (!e.shiftKey && document.activeElement === son) {
+      e.preventDefault();
+      ilk.focus();
+    }
+  });
+}
+
+function oyunGorevGuncelle() {
+  const derlenenSayisi = derlenenBolgeler.size;
+  if (oyunGorevOzet) {
+    oyunGorevOzet.textContent = `${derlenenSayisi}/${BOLGE_IDLERI.length}`;
+  }
+  if (oyunSiseSayac) {
+    oyunSiseSayac.textContent = `Şişe ${Math.min(toplamSise, toplananSiseler.size)}/${toplamSise}`;
+  }
+  if (oyunBugSayac) {
+    oyunBugSayac.textContent = `Bug ${Math.min(toplamBug, bulunanBuglar.size)}/${toplamBug}`;
+  }
+
+  const tikSvg =
+    '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  oyunBolgeDugmeleri.forEach((btn) => {
+    const id = btn.getAttribute('data-oyun-bolge');
+    const derlendi = derlenenBolgeler.has(id);
+    const hedefMi = id === seciliHedefId;
+    btn.classList.toggle('derlendi', derlendi);
+    btn.classList.toggle('hedef', hedefMi);
+    if (hedefMi) {
+      btn.setAttribute('aria-current', 'true');
+    } else {
+      btn.removeAttribute('aria-current');
+    }
+    const durumEl = btn.querySelector('.oyun-bolge-durum');
+    if (durumEl) {
+      durumEl.innerHTML = derlendi ? tikSvg : '';
+    }
+    const kisaAd = BOLGE_KISA_ADLARI[id] || id;
+    btn.setAttribute(
+      'aria-label',
+      `${kisaAd}${derlendi ? ', derlendi' : ', henüz derlenmedi'}${hedefMi ? ', seçili hedef' : ''}`
+    );
+  });
+}
+
+function hedefiAyarla(id) {
+  if (!BOLGE_IDLERI.includes(id)) return;
+  seciliHedefId = id;
+  sonHedefMesafe = null;
+  if (pusulaHedefEl) {
+    pusulaHedefEl.textContent = BOLGE_KISA_ADLARI[id] || id;
+  }
+  oyunGorevGuncelle();
+  if (aktifSahne && typeof aktifSahne.hedefSec === 'function') {
+    aktifSahne.hedefSec(id);
+  }
+}
+
+function siradakiHedefiSec() {
+  const kalan = BOLGE_IDLERI.find((id) => !derlenenBolgeler.has(id));
+  if (kalan) {
+    hedefiAyarla(kalan);
+  }
+}
+
+function pusulayiGuncelle(veri) {
+  if (!veri || aktifMod !== 'oyun') return;
+  const { hedef, aci = 0, mesafe = 0 } = veri;
+  if (hedef && pusulaHedefEl) {
+    pusulaHedefEl.textContent = BOLGE_KISA_ADLARI[hedef] || hedef;
+  }
+  if (pusulaMesafeEl) {
+    pusulaMesafeEl.textContent = `${Math.max(0, Math.round(mesafe))} m`;
+  }
+
+  // İlerleme algılama: hedefe 3+ birim yaklaşıldıysa 45 sn ipucu sayacını sıfırla
+  if (sonHedefMesafe === null) {
+    sonHedefMesafe = mesafe;
+  } else if (mesafe <= sonHedefMesafe - 3) {
+    sonHedefMesafe = mesafe;
+    ipucuZamanlayiciSifirla();
+  }
+
+  const sinir = Math.PI / 2;
+  const solDisi = aci < -sinir;
+  const sagDisi = aci > sinir;
+  if (pusulaSolOk) pusulaSolOk.hidden = !solDisi;
+  if (pusulaSagOk) pusulaSagOk.hidden = !sagDisi;
+
+  if (pusulaIsaretEl) {
+    const kirpilmis = Math.max(-sinir, Math.min(sinir, aci));
+    const yuzde = 50 + (kirpilmis / sinir) * 44;
+    pusulaIsaretEl.style.left = `${yuzde.toFixed(1)}%`;
+  }
+}
+
+function telsizGoster(mesajlar) {
+  if (!telsizKutu || !telsizMetin) return;
+  const liste = Array.isArray(mesajlar) ? mesajlar.filter(Boolean) : [mesajlar].filter(Boolean);
+  if (liste.length === 0) return;
+
+  telsizKuyruk = liste.slice();
+  const ilk = telsizKuyruk.shift();
+  telsizMetin.textContent = ilk;
+  if (telsizEylem) telsizEylem.hidden = telsizKuyruk.length === 0;
+  telsizKutu.hidden = false;
+}
+
+function telsizKapat() {
+  telsizKuyruk = [];
+  if (telsizKutu) telsizKutu.hidden = true;
+}
+
+function ipucuZamanlayiciDurdur() {
+  if (ipucuZamanlayici) {
+    clearTimeout(ipucuZamanlayici);
+    ipucuZamanlayici = 0;
+  }
+}
+
+function ipucuZamanlayiciSifirla() {
+  ipucuZamanlayiciDurdur();
+  if (aktifMod !== 'oyun' || derlenenBolgeler.size >= BOLGE_IDLERI.length) return;
+  ipucuZamanlayici = setTimeout(() => {
+    ipucuZamanlayici = 0;
+    if (aktifMod !== 'oyun' || karaDurum !== 'denizde' || modalAcikMi()) {
+      ipucuZamanlayiciSifirla();
+      return;
+    }
+    const kaynak = icerik || YEDEK_ICERIK;
+    const ipuclari = kaynak.telsiz?.ipucu || [];
+    if (ipuclari.length > 0) {
+      telsizGoster([ipuclari[ipucuIndeks % ipuclari.length]]);
+      ipucuIndeks += 1;
+    }
+    ipucuZamanlayiciSifirla();
+  }, 45000);
+}
+
+function iskeleIsteminiGuncelle(id) {
+  yakinIskeleId = id || null;
+  if (!karayaCikBtn) return;
+  if (yakinIskeleId && aktifMod === 'oyun' && karaDurum === 'denizde' && !modalAcikMi()) {
+    if (karayaCikBolge) {
+      karayaCikBolge.textContent = BOLGE_KISA_ADLARI[yakinIskeleId] || yakinIskeleId;
+    }
+    karayaCikBtn.setAttribute(
+      'aria-label',
+      `${BOLGE_KISA_ADLARI[yakinIskeleId] || yakinIskeleId} iskelesinde karaya çık (E)`
+    );
+    karayaCikBtn.hidden = false;
+  } else {
+    karayaCikBtn.hidden = true;
+  }
+}
+
+function karayaCikIstek(id) {
+  if (!id || aktifMod !== 'oyun' || karaDurum !== 'denizde' || !aktifSahne) return;
+  if (typeof aktifSahne.karayaCik !== 'function') return;
+  gemiGirdisiniSifirla();
+  if (karayaCikBtn) karayaCikBtn.hidden = true;
+  sesEfekt('tik');
+  aktifSahne.karayaCik(id);
+}
+
+function diyaloguCiz() {
+  if (!aktifKaraBolgeId || !diyalogKutu) return;
+  const kaynak = icerik || YEDEK_ICERIK;
+  const bolge = kaynak.bolgeler?.[aktifKaraBolgeId];
+  if (!bolge) return;
+
+  const balonlar = Array.isArray(bolge.diyalog) && bolge.diyalog.length > 0 ? bolge.diyalog : [''];
+  const indeks = Math.max(0, Math.min(balonlar.length - 1, aktifDiyalogIndeks));
+  aktifDiyalogIndeks = indeks;
+
+  if (diyalogKarakter) diyalogKarakter.textContent = bolge.karakter || '';
+  if (diyalogBolge) diyalogBolge.textContent = bolge.ad || BOLGE_KISA_ADLARI[aktifKaraBolgeId] || '';
+  if (diyalogSayac) diyalogSayac.textContent = `${indeks + 1}/${balonlar.length}`;
+  if (diyalogMetin) diyalogMetin.textContent = balonlar[indeks];
+
+  if (diyalogDevamBtn) {
+    const sonBalon = indeks >= balonlar.length - 1;
+    diyalogDevamBtn.hidden = sonBalon;
+  }
+}
+
+function bilgiPaneliniAc(bolgeId) {
+  const kaynak = icerik || YEDEK_ICERIK;
+  const bolge = kaynak.bolgeler?.[bolgeId];
+  if (!bolge || !bolge.panel || !bilgiPanel) return;
+
+  if (diyalogKutu) diyalogKutu.hidden = true;
+  if (bilgiPanelBaslik) bilgiPanelBaslik.textContent = bolge.panel.baslik || bolge.ad || '';
+
+  if (bilgiPanelIcerik) {
+    bilgiPanelIcerik.innerHTML = '';
+    const bolumler = Array.isArray(bolge.panel.bolumler) ? bolge.panel.bolumler : [];
+    bolumler.forEach((b) => {
+      const kapsul = document.createElement('section');
+      kapsul.className = 'bilgi-bolum';
+
+      if (b.baslik) {
+        const h3 = document.createElement('h3');
+        h3.textContent = b.baslik;
+        kapsul.appendChild(h3);
+      }
+      if (b.metin) {
+        const p = document.createElement('p');
+        p.textContent = b.metin;
+        kapsul.appendChild(p);
+      }
+      if (Array.isArray(b.liste) && b.liste.length > 0) {
+        const ul = document.createElement('ul');
+        b.liste.forEach((satir) => {
+          const li = document.createElement('li');
+          li.textContent = satir;
+          ul.appendChild(li);
+        });
+        kapsul.appendChild(ul);
+      }
+      bilgiPanelIcerik.appendChild(kapsul);
+    });
+  }
+
+  if (bilgiPanelEylemBtn) {
+    if (bolge.panel.eylem && bolge.panel.eylem.metin) {
+      bilgiPanelEylemBtn.textContent = bolge.panel.eylem.metin;
+      bilgiPanelEylemBtn.dataset.hedef = bolge.panel.eylem.hedef || '#kapanis';
+      bilgiPanelEylemBtn.hidden = false;
+    } else {
+      bilgiPanelEylemBtn.hidden = true;
+    }
+  }
+
+  bilgiPanel.hidden = false;
+  bilgiPanelKapatBtn?.focus();
+}
+
+function karaPanelleriniKapat() {
+  if (diyalogKutu) diyalogKutu.hidden = true;
+  if (bilgiPanel) bilgiPanel.hidden = true;
+  kok.classList.remove('kara-acik');
+}
+
+function denizeDonIstek() {
+  karaPanelleriniKapat();
+  aktifKaraBolgeId = null;
+  if (aktifSahne && typeof aktifSahne.denizeDon === 'function' && karaDurum !== 'denizde') {
+    sesEfekt('tik');
+    aktifSahne.denizeDon();
+  } else {
+    karaDurum = 'denizde';
+    oyunJoystickGuncelle();
+  }
+}
+
+function siseKartiKapat() {
+  if (siseKapatZamanlayici) {
+    clearTimeout(siseKapatZamanlayici);
+    siseKapatZamanlayici = 0;
+  }
+  if (siseKart) siseKart.hidden = true;
+}
+
+function siseKartiGoster(id) {
+  if (!siseKart) return;
+  const kaynak = icerik || YEDEK_ICERIK;
+  const veri = kaynak.siseler?.[id];
+  const soru = veri?.soru || 'Denizden gelen not';
+  const cevap = veri?.cevap || 'Etkinlik detayları için dört iskeleyi keşfedebilirsin.';
+
+  if (siseEtiket) {
+    siseEtiket.textContent = `Şişe ${Math.min(toplamSise, toplananSiseler.size)}/${toplamSise}`;
+  }
+  if (siseSoru) siseSoru.textContent = soru;
+  if (siseCevap) siseCevap.textContent = cevap;
+  siseKart.hidden = false;
+
+  if (siseKapatZamanlayici) clearTimeout(siseKapatZamanlayici);
+  siseKapatZamanlayici = setTimeout(() => {
+    siseKapatZamanlayici = 0;
+    siseKartiKapat();
+  }, 6000);
+}
+
+function finalKartAc() {
+  if (!finalKart) return;
+  finalKartBekliyor = false;
+  finalKartGosterildi = true;
+  gemiGirdisiniSifirla();
+  finalKart.hidden = false;
+  finalBasvurBtn?.focus();
+}
+
+function finalKartKapat() {
+  if (!finalKart) return;
+  finalKart.hidden = true;
+  sesEfekt('tik');
+}
+
+function basvuruyaGit() {
+  rozetKazan('erken-kus');
+  if (aktifMod === 'oyun') {
+    moduUygula('sade', true).then(() => {
+      requestAnimationFrame(() => {
+        const kapanisEl = document.getElementById('kapanis');
+        kapanisEl?.scrollIntoView({ behavior: hareketAzaltAcik ? 'auto' : 'smooth' });
+        basvurBtn?.focus({ preventScroll: true });
+      });
+    });
+  } else {
+    const kapanisEl = document.getElementById('kapanis');
+    kapanisEl?.scrollIntoView({ behavior: hareketAzaltAcik ? 'auto' : 'smooth' });
+  }
+}
+
+function oyunJoystickGuncelle() {
+  if (!sanalJoystick) return;
+  const goster =
+    dokunmatikCihazMi() &&
+    ((aktifMod === 'oyun' && karaDurum === 'denizde' && !modalAcikMi()) || (aktifMod === 'sade' && dumenAcik));
+  sanalJoystick.hidden = !goster;
+  kok.classList.toggle('joystick-gorunur', goster);
+}
+
+function oyunGorevDurumuAyarla(acik) {
+  if (!oyunGorevAcBtn || !oyunGorevGovde) return;
+  oyunGorevAcBtn.setAttribute('aria-expanded', String(acik));
+  oyunGorevGovde.hidden = !acik;
+  oyunGorev?.classList.toggle('kapali', !acik);
+}
+
+function modGecisDugmesiniGuncelle() {
+  if (!modGecisBtn) return;
+  if (!oyunDestekli) {
+    modGecisBtn.hidden = true;
+    return;
+  }
+  modGecisBtn.hidden = false;
+  const uzunEtiket = aktifMod === 'oyun' ? 'Sade görünüm' : 'Oyuna dön';
+  const kisaEtiket = aktifMod === 'oyun' ? 'Sade' : 'Oyna';
+  modGecisBtn.innerHTML = `<span class="mod-gecis-uzun">${uzunEtiket}</span><span class="mod-gecis-kisa" aria-hidden="true">${kisaEtiket}</span>`;
+  modGecisBtn.setAttribute(
+    'aria-label',
+    aktifMod === 'oyun' ? 'Sade sayfa görünümüne geç' : 'Gemiyle keşif oyununa dön'
+  );
+}
+
+function modSecimKartiniAc() {
+  if (!modSecimKatmani) return;
+  if (modOynaUyari) {
+    if (hareketAzaltAcik) {
+      modOynaUyari.textContent = 'Hareket azaltma açık: kamera geçişleri kısaltıldı';
+      modOynaUyari.hidden = false;
+    } else if (dokunmatikCihazMi()) {
+      modOynaUyari.textContent = 'Dokunmatik joystick ile oynanır';
+      modOynaUyari.hidden = false;
+    } else {
+      modOynaUyari.hidden = true;
+    }
+  }
+  modSecimKatmani.hidden = false;
+  modOynaBtn?.focus();
+}
+
+function modSecimKartiniKapat() {
+  if (modSecimKatmani) modSecimKatmani.hidden = true;
+}
+
+async function moduUygula(yeniMod, kaydet = true) {
+  const hedefMod = yeniMod === 'oyun' && oyunDestekli ? 'oyun' : 'sade';
+  if (kaydet) {
+    lsMetinYaz(LS_MOD, hedefMod);
+  }
+
+  if (hedefMod === 'oyun') {
+    if (!aktifSahne) {
+      const kuruldu = await sahneModulunuKur('oyun');
+      if (!kuruldu) {
+        aktifMod = 'sade';
+        modGecisDugmesiniGuncelle();
+        return;
+      }
+      aktifSahne.atla();
+    }
+
+    if (dumenAcik) {
+      dumenKapat(false);
+    }
+
+    aktifMod = 'oyun';
+    karaDurum = 'denizde';
+    aktifKaraBolgeId = null;
+    yakinIskeleId = null;
+
+    kok.classList.remove('statik');
+    kok.classList.add('sahne-aktif', 'mod-oyun');
+    if (oyunKatmani) oyunKatmani.hidden = false;
+    if (oyunHareketUyari) oyunHareketUyari.hidden = !hareketAzaltAcik;
+
+    if (typeof aktifSahne.modDegistir === 'function') {
+      aktifSahne.modDegistir('oyun');
+    }
+    hedefiAyarla(seciliHedefId);
+    if (gorevKullaniciTercihi === null) {
+      oyunGorevDurumuAyarla(window.innerWidth >= 768);
+    }
+    oyunGorevGuncelle();
+    oyunJoystickGuncelle();
+    modGecisDugmesiniGuncelle();
+    gemiDongusunuBaslat();
+    sesOrtamGuncelle();
+
+    if (!telsizBaslangicGosterildi) {
+      telsizBaslangicGosterildi = true;
+      const kaynak = icerik || YEDEK_ICERIK;
+      if (kaynak.telsiz?.baslangic) {
+        telsizGoster(kaynak.telsiz.baslangic);
+      }
+    }
+    ipucuZamanlayiciSifirla();
+  } else {
+    aktifMod = 'sade';
+    ipucuZamanlayiciDurdur();
+    siseKartiKapat();
+    telsizKapat();
+    karaPanelleriniKapat();
+    if (finalKart) finalKart.hidden = true;
+    if (karayaCikBtn) karayaCikBtn.hidden = true;
+    if (oyunYarisHud) oyunYarisHud.hidden = true;
+    gemiGirdisiniSifirla();
+
+    if (dumenRafId && !dumenAcik) {
+      cancelAnimationFrame(dumenRafId);
+      dumenRafId = 0;
+    }
+
+    kok.classList.remove('mod-oyun', 'kara-acik', 'joystick-gorunur');
+    if (oyunKatmani) oyunKatmani.hidden = true;
+    if (sanalJoystick) sanalJoystick.hidden = true;
+
+    if (aktifSahne && typeof aktifSahne.modDegistir === 'function') {
+      aktifSahne.modDegistir('sade');
+    }
+
+    hero.classList.add('hero-gorunur', 'hero-aninda');
+    if (hareketAzaltAcik) {
+      statikSurumeGec();
+    } else if (aktifSahne) {
+      if (!yolculukTetik) {
+        yolculuguKur(aktifSahne);
+      } else {
+        requestAnimationFrame(() => {
+          window.ScrollTrigger?.refresh();
+        });
+      }
+    }
+
+    modGecisDugmesiniGuncelle();
+    sesOrtamGuncelle();
+  }
+}
+
+function oyunArayuzunuKur() {
+  odakTuzagiEkle(modSecimKatmani);
+  odakTuzagiEkle(diyalogKutu);
+  odakTuzagiEkle(bilgiPanel);
+  odakTuzagiEkle(finalKart);
+
+  modOynaBtn?.addEventListener('click', async () => {
+    modSecimKartiniKapat();
+    sesEfekt('tik');
+    await moduUygula('oyun', true);
+  });
+
+  modSadeBtn?.addEventListener('click', async () => {
+    modSecimKartiniKapat();
+    sesEfekt('tik');
+    await moduUygula('sade', true);
+  });
+
+  modGecisBtn?.addEventListener('click', async () => {
+    sesEfekt('tik');
+    const sonraki = aktifMod === 'oyun' ? 'sade' : 'oyun';
+    await moduUygula(sonraki, true);
+  });
+
+  oyunGorevDurumuAyarla(window.innerWidth >= 768);
+
+  oyunGorevAcBtn?.addEventListener('click', () => {
+    const acik = oyunGorevAcBtn.getAttribute('aria-expanded') === 'true';
+    gorevKullaniciTercihi = !acik;
+    oyunGorevDurumuAyarla(!acik);
+    sesEfekt('tik');
+  });
+
+  oyunBolgeDugmeleri.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-oyun-bolge');
+      if (!id) return;
+      hedefiAyarla(id);
+      ipucuZamanlayiciSifirla();
+      if (window.innerWidth < 768) {
+        gorevKullaniciTercihi = false;
+        oyunGorevDurumuAyarla(false);
+      }
+      sesEfekt('tik');
+    });
+  });
+
+  telsizDevamBtn?.addEventListener('click', () => {
+    if (telsizKuyruk.length === 0) {
+      telsizKapat();
+      return;
+    }
+    const siradaki = telsizKuyruk.shift();
+    if (telsizMetin) telsizMetin.textContent = siradaki;
+    if (telsizEylem) telsizEylem.hidden = telsizKuyruk.length === 0;
+    sesEfekt('tik');
+  });
+
+  telsizKapatBtn?.addEventListener('click', () => {
+    telsizKapat();
+    sesEfekt('tik');
+  });
+
+  karayaCikBtn?.addEventListener('click', () => {
+    if (yakinIskeleId) karayaCikIstek(yakinIskeleId);
+  });
+
+  diyalogDevamBtn?.addEventListener('click', () => {
+    aktifDiyalogIndeks += 1;
+    diyaloguCiz();
+    sesEfekt('tik');
+  });
+
+  diyalogBilgiBtn?.addEventListener('click', () => {
+    if (aktifKaraBolgeId) {
+      sesEfekt('tik');
+      bilgiPaneliniAc(aktifKaraBolgeId);
+    }
+  });
+
+  diyalogDonBtn?.addEventListener('click', denizeDonIstek);
+  bilgiPanelKapatBtn?.addEventListener('click', denizeDonIstek);
+  bilgiPanelDonBtn?.addEventListener('click', denizeDonIstek);
+
+  bilgiPanelEylemBtn?.addEventListener('click', () => {
+    basvuruyaGit();
+  });
+
+  siseKapatBtn?.addEventListener('click', () => {
+    siseKartiKapat();
+    sesEfekt('tik');
+  });
+
+  finalBasvurBtn?.addEventListener('click', () => {
+    finalKartKapat();
+    basvuruyaGit();
+  });
+
+  finalKalBtn?.addEventListener('click', finalKartKapat);
 }
 
 // --- Yolculuk (ScrollTrigger) ---
@@ -1051,11 +1917,15 @@ function sahneOlaylariniBagla(sahne) {
   if (typeof sahne.olayDinle !== 'function') return;
 
   sahne.olayDinle('bolge-ustunde', (veri) => {
+    if (aktifMod === 'oyun') {
+      bolgeEtiketiniGuncelle(null);
+      return;
+    }
     bolgeEtiketiniGuncelle(veri ? veri.id : null);
   });
 
   sahne.olayDinle('bolge-tikla', (veri) => {
-    if (dumenAcik || !veri || !veri.id) return;
+    if (aktifMod === 'oyun' || dumenAcik || !veri || !veri.id) return;
     sesEfekt('tik');
     bolgeyeKaydir(veri.id);
   });
@@ -1088,14 +1958,108 @@ function sahneOlaylariniBagla(sahne) {
   });
 
   sahne.olayDinle('yaris', yarisOlayiniIsle);
+
+  // v3 olayları
+  sahne.olayDinle('pusula', pusulayiGuncelle);
+
+  sahne.olayDinle('iskele-yakin', (veri) => {
+    iskeleIsteminiGuncelle(veri ? veri.id : null);
+  });
+
+  sahne.olayDinle('kara', (veri) => {
+    if (!veri) return;
+    karaDurum = veri.durum || 'denizde';
+
+    if (karaDurum === 'iniyor') {
+      gemiGirdisiniSifirla();
+      iskeleIsteminiGuncelle(null);
+      kok.classList.add('kara-acik');
+      oyunJoystickGuncelle();
+    } else if (karaDurum === 'indi') {
+      aktifKaraBolgeId = veri.id;
+      aktifDiyalogIndeks = 0;
+      kok.classList.add('kara-acik');
+      oyunJoystickGuncelle();
+      ipucuZamanlayiciSifirla();
+
+      if (veri.id && !derlenenBolgeler.has(veri.id)) {
+        derlenenBolgeler.add(veri.id);
+        lsDiziYaz(LS_DERLENEN, derlenenBolgeler);
+        bolgeGoruldu(veri.id);
+        oyunGorevGuncelle();
+        siradakiHedefiSec();
+        if (typeof sahne.bolgeDerle === 'function') {
+          sahne.bolgeDerle(veri.id);
+        }
+      }
+
+      if (diyalogKutu) {
+        diyaloguCiz();
+        diyalogKutu.hidden = false;
+        (diyalogDevamBtn && !diyalogDevamBtn.hidden ? diyalogDevamBtn : diyalogBilgiBtn)?.focus();
+      }
+    } else if (karaDurum === 'donuyor') {
+      karaPanelleriniKapat();
+    } else if (karaDurum === 'denizde') {
+      karaPanelleriniKapat();
+      aktifKaraBolgeId = null;
+      oyunJoystickGuncelle();
+      sesOrtamGuncelle();
+      if (finalKartBekliyor) {
+        finalKartAc();
+      }
+    }
+  });
+
+  sahne.olayDinle('sise', (veri) => {
+    if (!veri || !veri.id) return;
+    if (typeof veri.toplam === 'number' && veri.toplam > 0) {
+      toplamSise = veri.toplam;
+    }
+    toplananSiseler.add(veri.id);
+    lsDiziYaz(LS_SISELER, toplananSiseler);
+    oyunGorevGuncelle();
+    siseKartiGoster(veri.id);
+    ipucuZamanlayiciSifirla();
+    sesEfekt('kapi');
+  });
+
+  sahne.olayDinle('derlendi', (veri) => {
+    if (!veri || !veri.id) return;
+    if (!derlenenBolgeler.has(veri.id)) {
+      derlenenBolgeler.add(veri.id);
+      lsDiziYaz(LS_DERLENEN, derlenenBolgeler);
+      bolgeGoruldu(veri.id);
+      oyunGorevGuncelle();
+      siradakiHedefiSec();
+    }
+    sesEfekt('rozet');
+  });
+
+  sahne.olayDinle('ada-derlendi', () => {
+    const kaynak = icerik || YEDEK_ICERIK;
+    if (kaynak.telsiz?.final) {
+      telsizGoster(kaynak.telsiz.final);
+    }
+    ipucuZamanlayiciDurdur();
+    sesEfekt('fisek');
+    if (!finalKartGosterildi) {
+      if (karaDurum === 'denizde' && !modalAcikMi()) {
+        finalKartAc();
+      } else {
+        finalKartBekliyor = true;
+      }
+    }
+  });
 }
 
 // --- Açılış ---
 
-function acilisiCalistir(sahne) {
+function acilisiCalistir(sahne, tamamlandiginda) {
   if (oturumGorulduMu()) {
     sahne.atla();
     hero.classList.add('hero-gorunur', 'hero-aninda');
+    if (typeof tamamlandiginda === 'function') tamamlandiginda();
     return;
   }
 
@@ -1129,6 +2093,10 @@ function acilisiCalistir(sahne) {
       requestAnimationFrame(() => {
         hero.classList.add('hero-gorunur');
       });
+    }
+
+    if (typeof tamamlandiginda === 'function') {
+      tamamlandiginda();
     }
   }
 
@@ -1205,15 +2173,8 @@ function acilisiCalistir(sahne) {
 
 // --- Sahne Başlatma ---
 
-async function sahneyiBaslat() {
-  const hareketAzalt = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const params = new URLSearchParams(window.location.search);
-  const taklitIstendi = params.has('taklit');
-
-  if (hareketAzalt || (!taklitIstendi && !webgl2VarMi())) {
-    statikSurumeGec();
-    return;
-  }
+async function sahneModulunuKur(baslangicModu) {
+  if (aktifSahne) return true;
 
   let modul;
   if (taklitIstendi) {
@@ -1235,11 +2196,16 @@ async function sahneyiBaslat() {
       kodSatirlari: KOD_SATIRLARI,
       kodFontu: `500 ${kodFontBoyutu} "JetBrains Mono", monospace`,
       bulunanBuglar: Array.from(bulunanBuglar),
+      mod: baslangicModu,
+      derlenenler: Array.from(derlenenBolgeler),
+      toplananSiseler: Array.from(toplananSiseler),
     });
   } catch (hata) {
     console.warn('Sahne başlatılamadı, statik sürüme geçiliyor:', hata);
+    oyunDestekli = false;
     statikSurumeGec();
-    return;
+    modGecisDugmesiniGuncelle();
+    return false;
   }
 
   kok.classList.add('sahne-aktif');
@@ -1254,17 +2220,74 @@ async function sahneyiBaslat() {
     }
   });
 
-  yolculuguKur(aktifSahne);
-  acilisiCalistir(aktifSahne);
+  return true;
+}
+
+async function sahneyiBaslat() {
+  hareketAzaltAcik = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const params = new URLSearchParams(window.location.search);
+  taklitIstendi = params.has('taklit');
+  oyunDestekli = taklitIstendi || webgl2VarMi();
+
+  await icerigiYukle();
+
+  const urlModHam = params.get('mod');
+  const urlMod = urlModHam === 'oyun' || urlModHam === 'sade' ? urlModHam : null;
+  if (urlMod) {
+    lsMetinYaz(LS_MOD, urlMod);
+  }
+  const kayitliModHam = lsMetinOku(LS_MOD);
+  const kayitliMod = urlMod || (kayitliModHam === 'oyun' || kayitliModHam === 'sade' ? kayitliModHam : null);
+
+  // WebGL yok (ve ?taklit değil): yalnız sade statik sürüm
+  if (!oyunDestekli) {
+    statikSurumeGec();
+    modGecisDugmesiniGuncelle();
+    return;
+  }
+
+  // Hareket azaltma açık: mod kartı çıkar; oyun seçilirse anlık geçişle sahne kurulur
+  if (hareketAzaltAcik) {
+    if (kayitliMod === 'oyun') {
+      await moduUygula('oyun', false);
+    } else if (kayitliMod === 'sade') {
+      statikSurumeGec();
+      modGecisDugmesiniGuncelle();
+    } else {
+      statikSurumeGec();
+      modSecimKartiniAc();
+    }
+    return;
+  }
+
+  const kuruldu = await sahneModulunuKur(kayitliMod === 'oyun' ? 'oyun' : 'sade');
+  if (!kuruldu) return;
+
+  if (kayitliMod !== 'oyun') {
+    yolculuguKur(aktifSahne);
+  }
+
+  acilisiCalistir(aktifSahne, () => {
+    if (kayitliMod === 'oyun') {
+      moduUygula('oyun', false);
+    } else if (kayitliMod === 'sade') {
+      moduUygula('sade', false);
+    } else {
+      modGecisDugmesiniGuncelle();
+      modSecimKartiniAc();
+    }
+  });
 }
 
 // Başlatma sırası
 geriSayimiVeGorevleriGuncelle();
 setInterval(geriSayimiVeGorevleriGuncelle, 60000);
 hudGuncelle();
+oyunGorevGuncelle();
 temaVeMenuyuKur();
 rozetDialogunuKur();
 konamiyiKur();
 dumeniVeJoystickiKur();
+oyunArayuzunuKur();
 sesiBaslat();
 sahneyiBaslat();

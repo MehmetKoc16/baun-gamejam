@@ -412,3 +412,85 @@ Kamera bakış hedefleri adanın hafif üstünde tutularak adanın ekranın alt-
 - `MeshBasicMaterial({ visible: false })` kullanılan görünmez çarpışma küreleri draw call eklemeden `Raycaster` ile isabet verir; uzak kameralardaki küçük `InstancedMesh` hedeflerinin tıklanabilirliğini geometriyi bozmadan güvenli biçimde artırır.
 - Dinamik efekt ışığı (`PointLight`) eklerken `yuksek` kalitede en zayıf dekoratif ışığı bütçeden düşüp efekt ışığını `intensity: 0` ile sabit tutmak, `visible` değişiminden kaynaklanan olası shader yeniden derleme takılmalarını önler.
 - Üst katmanın `#ana-icerik` kapsayıcısı `pointer-events: none` olsa bile içindeki aktif kartlar/düğmeler ve açık `dialog[open]` üstünden gelen tıklamalar `window` dinleyicisinde açıkça elenmelidir.
+
+---
+
+## Tur 9
+
+### 1. v3 Oyun Modu, API ve Tek Kamera Durum Makinesi
+- `sahneyiKur(canvas, ayarlar)` artık `ayarlar.mod` (`'oyun' | 'sade'`, varsayılan `'sade'`), `ayarlar.derlenenler` ve `ayarlar.toplananSiseler` alanlarını okur; dönen nesneye `modDegistir(mod)`, `karayaCik(id)`, `denizeDon()`, `bolgeDerle(id)` ve `hedefSec(id)` yöntemlerini ekler.
+- **Tek kamera durum makinesi** (`kameraDurum`: `'sade-kaydirma' | 'dumen' | 'oyun-deniz' | 'oyun-kara' | 'gecis'`):
+  - `sade-kaydirma`: v1/v2 kaydırma eğrisi (`CatmullRomCurve3`) + fare paralaksı + nefes.
+  - `dumen`: v2 dümen takip kamerası (oyun modunda `dumenAc`/`dumenKapat` no-op).
+  - `oyun-deniz`: v3 sürekli elle kontrollü gemi takip kamerası (`gemi.takipKamerasi`, telefonda daha geri/yüksek). İlk oyun girişinde gemi `GEMI_OYUN_ROTA` ile Liman açıklarında `(-15.2, 0, 25.4)` (~29.6 birim açıkta), adaya dönük başlatılır (`sinirYaricap: 36`).
+  - `oyun-kara`: karaya çıkılmış bölgenin yakın plan kamerası (hafif nefes).
+  - `gecis`: smoothstep pozisyon + `slerp` yönelim geçişi (sade ↔ oyun `1.2 sn`, karaya iniş `1.5 sn`, denize dönüş `1.2 sn`; `prefers-reduced-motion: reduce` açıkken `0 sn` anlık).
+- **Pusula & olaylar**: Oyun modunda ~10 Hz `'pusula'` `{ hedef, aci, mesafe }` (`aci` radyan, + sağ), iskele `≤ 6` birimde `'iskele-yakin'` `{ id | null }`, `'kara'` `{ id, durum: 'iniyor'|'indi'|'donuyor'|'denizde' }`, şişede `'sise'` `{ id, kalan, toplam }`, derlemede `'derlendi'` `{ id, toplam }` ve 4'te `havaiFisek()` + `'ada-derlendi'` `{}`.
+- **Oyun modu etkileşimleri**: Bug'lar ve bölge yapıları tıklanabilir kalır (oyun modunda yapıya tıklamak `'bolge-tikla'` yerine `hedefSec(id)` yapar); şamandıra yarışı her zaman görünür ve ilk kapıdan geçince başlar; fare su dalgaları kapalıdır.
+
+### 2. İskeleler, Hedef Işık Sütunu ve Şişe Konumları
+- **4 İskele** (`basvuru`: mevcut `liman.grup` iskelesi; `kamp`, `jam`, `odul`: 2 `InstancedMesh` [tahta/kiriş + kazık/baba = **2 draw call toplam**], liman ahşap tonları `#837562` / `#6e6657` / `#756650`, kıyıdan denize uzanır). Her yanaşma noktası `suIciNoktaBul(..., -0.3)` ile `heightAt < -0.3` garantili su içindedir.
+- **Hedef ışık sütunu**: Tek additive `CylinderGeometry(0.18, 0.42, 6.2)` + nabızlı `ShaderMaterial` (oyun modunda seçili hedef iskelenin üstünde görünür).
+- **6 Mesaj şişesi (`siseler.js`)**: `suIciNoktaBul(..., -0.6)` ile kıyıdan 4–12 birim açıkta, iskele rotalarının yakınında dağıtıldı (`sise-1..sise-6`):
+  - `sise-1`: `(-1.5, 0, 20.5)` (Liman → Kamp güney)
+  - `sise-2`: `(11.8, 0, 17.6)` (Liman → Kamp güneydoğu)
+  - `sise-3`: `(20.8, 0, 2.4)` (Kamp → Volkan doğu)
+  - `sise-4`: `(14.8, 0, -16.2)` (Volkan kuzeydoğu)
+  - `sise-5`: `(-1.6, 0, -21.2)` (Volkan → Kale kuzey)
+  - `sise-6`: `(-19.8, 0, -3.2)` (Kale → Liman batı)
+  - Sade modda `siseler.grup.visible = false`.
+
+### 3. Karakter Konumları ve Karaya Çıkma Kameraları (`karakterler.js`)
+- 5 karakter `heightAt(x, z)` ile zemine oturtuldu; `dogaNoktalariUret()` içinde her karakter çevresinde ağaçsız/çalısız koruma alanı (`1.05 + pay * 0.55`) bırakıldı (tohumlu LCG `918273` korundu):
+  - `bekci`: `(-8.65, heightAt, 7.15)` (fener dibi, `rotY: 0.55`)
+  - `defterdar` (`basvuru`): `liman.grup` yerel `(-1.35, 0, -2.05)` → karada `heightAt >= 0.22` noktası (liman kulübesi/iskele başı)
+  - `mentor` (`kamp`): `(6.05, heightAt, 6.75)` (kamp ateşi yanı, `rotY: 0.75`)
+  - `gozcu` (`jam`): `(7.95, heightAt, -8.45)` (krater kenarı yolu, `rotY: 2.35`)
+  - `kahya` (`odul`): `(-5.55, heightAt, -3.05)` (kale kapısı önü, `rotY: 0.05`)
+- **Karaya çıkma yakın plan kameraları** (`karaKamerasiHesapla`, karakter + bölge yapısı kadrajda):
+  - `basvuru`: karakterden liman dış ekseninde `(+dx*3.8 + dz*1.45, +1.85, +dz*3.8 - dx*1.45)` ofset, hedef `lerp(kp+(0,1.05,0), fenerOdak, 0.22)`.
+  - `kamp`: `kp + (1.25, 1.85, 4.35)`, hedef `lerp(kp+(0,1.05,0), kampOdak, 0.28)`.
+  - `jam`: `kp + (3.20, 2.05, -3.10)`, hedef `lerp(kp+(0,1.05,0), volkanOdak, 0.28)`.
+  - `odul`: `kp + (-1.15, 1.85, 4.35)`, hedef `lerp(kp+(0,1.05,0), kaleOdak, 0.28)`.
+  - **Masaüstü (`aspect >= 1`)**: Bakış hedefi kamera-sağına `+0.95` birim kaydırılır (karakter sol-orta üçte birde, yapı ortada, sağdaki bilgi paneli alanı temiz).
+  - **Telefon (`aspect < 1`)**: Mesafe `max(1.12, 0.72 / aspect)` ile geri çekilir ve bakış hedefi `-0.95 * dikey` aşağı alınır (karakter + yapı üst yarıda, alt yarı panel için açık).
+- Karaya çıkınca `karakterler.bak(tur, kameraPoz)` ve varışta `konus(tur, true)`; `denizeDon()` ile `konus(tur, false)` ve `bak(tur, null)`.
+
+### 4. Derlenme Görünümü, Işık Bütçesi, Üst Katman Düzeltmesi ve Boyut
+- **Derlenme görünümü (modülleri değiştirmeden)**: Oyun modunda `derlenenler` dışındaki bölgelerde `traverse` ile özgün değerler `userData`'da saklanarak uygulanır: Liman (`basvuru`) fener ışığı/emissive `0`, huzme gizli, kulübe penceresi koyu `#141922`; Kamp (`kamp`) ateş ışığı `%25`, alev ölçeği `0.35`, kıvılcımlar gizli; Volkan (`jam`) lav parıltısı `%20`, duman ve korlar gizli; Kale (`odul`) pencere/kupa ışıkları `0`. `bolgeDerle(id)` idempotenttir, `~2.0 sn`'de `1.0`'a çıkarır (fener ilk `0.68 sn`'de titreyip yanar). Sade modda tüm çarpanlar `1.0`.
+- **Işık bütçesi**: `yuksek` ≤ **6** `PointLight` (`5` sabit + `1` `fisekIsik`), `dusuk` ≤ **3** `PointLight`. `yuksek` kalitede fişek aktif değilken ve kara modunda `basvuru`/`jam` bölgesindeyken boş `fisekIsik` yuvası `bekci` feneri / `gozcu` asa koru ışık önerisine aktarılır (ek ışık veya shader yeniden derlemesi yok).
+- **Üst katman düzeltmesi (`styles.css`)**: `html.mod-oyun.kara-acik #telsiz-kutu { display: none !important; }` eklenerek oyun modunda diyalog/bilgi paneli açıkken telsiz kutusunun arkada görünmesi engellendi.
+- **`sahne.js` boyutu**: ~**92 KB** (`2.826` satır; `100 KB` üst sınırının altında).
+- **Bilinen sınırlar**: Kabuk aracı kısıtı nedeniyle canlı tarayıcı/WebGL testi yapılmadı; tüm v1/v2/v3 API akışları, kamera durum makinesi, derlenme çarpanları, GLSL uyumu ve `yokEt()` temizliği statik inceleme ile doğrulandı.
+
+### ÖNERİLEN DERS (Tur 9)
+- `gemiOlustur` gibi iç konum/yön tutan modülleri ilk kez oyun başlangıç konumuna alırken `elleKontrol(true)` çağrısı `guncelle(toplamSure)`'dan önce yapılmalıdır; aksi halde `elle = false` iken `rotaTuru(toplamSure)` gemiyi `u = 0` başlangıç noktasından ileri ışınlar.
+- `kale.js` gibi `guncelle()` içinde her karede `emissiveIntensity` üzerine yazan modüllerde sahne tarafı derlenme çarpanı modül `guncelle()` çağrısından hemen sonra uygulanmalıdır.
+- Birden fazla kamera modu (kaydırma, dümen, takip, yakın plan ve geçiş) olan sahnelerde tüm kamera yazmalarını tek bir durum makinesi (`kameraDurum`) altında toplamak, kare içi kamera ezilmelerini ve yeniden boyutlandırma çakışmalarını ortadan kaldırır.
+
+---
+
+## Tur 10
+
+### 1. Pusula Deniz Rotası (16 Noktalı Halka + Histerezis)
+- **`denizRotaHalkasiOlustur(16)`**: Ada çevresinde 16 eşit açıda kıyı çizgisi (`heightAt <= 0.0`) taranıp `+6.0` birim açığa yerleştirilir ve `heightAt < -0.6` olana dek dışa alınır (`r ≈ 20–24`, kıyıdan ~5.5–7 birim açık). Ardışık kenar uzunlukları önbelleğe alınır.
+- **Doğrudan / halka geçişi (`pusulaRotasiHesapla`)**: Gemiden hedef iskeleye doğru parçası ~1 birim aralıkla örneklenir (`dogruKaradanGecerMi`). Doğrudan modda `heightAt > -0.3` görülürse halka rotasına geçilir; halka modundan doğrudan yola dönüşte salınımı önlemek için `-0.45` eşiği (veya `dist < 7.5` iken `-0.3`) uygulanır.
+- **Yön ve ara-nokta histerezisi**: İki yön (`+1`/`-1`) toplam rota uzunluğuna göre seçilir; ara-noktaya `≤ 3.2` birim yaklaşınca sıradakine geçilir; ters yön ancak mevcut yönden en az `12.0` birim daha kısa olduğunda değiştirilir. `'pusula'.mesafe` rota boyunca kalan yuvarlak metre uzunluğunu verir.
+
+### 2. Kıyıya Dayanınca Yumuşak Geri İtme (`gemi.js`'e dokunmadan)
+- Oyun modunda `gemiOlustur` için `karaMi: (x, z) => heightAt(x, z) > -0.3` (sade/dümen modunda `-0.15` korundu).
+- `kiyiItmeGuncelle(dt)`: Oyun modunda (`karaDurum === 'denizde'`) gemi burnunun `1.9` birim önünde `heightAt > -0.3` algılanırsa `0.28 sn` süreyle `ada.gemi.girdi({ ileri: -0.7, donus })` uygulanır (`heightAt` gradyanıyla deniz yönüne hafif dönüş; oyuncu dümen çeviriyorsa kendi dönüş girdisi korunur). Konum güncellemesi `gemi.guncelle()` üzerinden aktığı için Gerstner dalga senkronu, Kelvin izi ve gemi feneri bozulmaz.
+
+### 3. Liman (`basvuru`) Karaya Çıkma Kadrajı
+- **Defterdar konumu**: `liman.grup` yerel `(0.65, 0, -1.85)` (iskele başının doğusunda açık kıyı düzlüğü, `heightAt >= 0.25`, ağaçlardan uzak).
+- **Kamera (`karaKamerasiHesapla`, yalnız `basvuru`)**: Defterdar'dan `(+3.5, +1.65, +2.55)` ofset (güneydoğu-doğudan batı-kuzeybatıya bakış, yer üstü güvencesi `heightAt + 1.2`), bakış hedefi `lerp(kp + (0, 1.05, 0), fenerOdakDunya, 0.24)` + masaüstünde kamera-sağına `+1.15` (Defterdar sol-orta üçte birde ve kameraya dönük, arkasında/yanında iskele + bekçi kulübesi + fener kulesi, sağda bilgi paneline yer); telefonda (`aspect < 1`) mesafe `max(1.12, 0.72 / aspect)` ve hedef `-0.95 * dikey` ile karakter + yapılar üst yarıda. `kamp`, `jam`, `odul` kadrajlarına dokunulmadı.
+- **`sahne.js` boyutu**: ~**99 KB** (`≤ 115 KB` sınırının altında).
+
+### ÖNERİLEN DERS (Tur 10)
+- `gemi.js` gibi dahili `konum` tutan modüllerde sahne tarafından `grup.position`'ı doğrudan kaydırmak bir sonraki karede ezilir; geri itmeyi modülün `girdi()` arayüzünden kısa süreli negatif gazla uygulamak hem konumu hem Gerstner/iz senkronunu korur.
+- Ada çevresi ara-nokta pusulasında doğrudan↔halka eşiği (`-0.3` / `-0.45`) ve yön değiştirme payı (`12` birim) için ayrı histerezis kullanmak kıyı kenarında ve karşı kıyıda pusula salınımını tamamen önler.
+
+## Tur 10 sonrası Claude düzeltmesi (2026-12-10)
+- Sorun: kıyı itmesi her 0.28 sn'de zorla geri vites (ileri -0.7) veriyordu; gemi.js dönüş hızı hıza bağlı (durunca 0.08 rad/s) olduğundan gemi iskelede/kıyıda ileri-geri salınıp dönemiyor, 40 sn takılı kalıyordu (tarayıcıda ölçüldü).
+- Düzeltme: sahne.js itmede ileri = min(kullanıcı ileri, 0.25) (geri vites yok); gemi.js elleIlerle açısal hız `0.08 + 1.42*oran` → `0.6 + 0.9*oran` (duran gemi yerinde döner).
+- Doğrulama: yalnız pusula izlenerek Kale→Kamp→Volkan→Liman→Kale 4-12 sn'de, takılma 0.

@@ -490,7 +490,7 @@ export function gemiOlustur(THREE, secenekler = {}) {
     seyirHizi = clamp((seyirHizi + ileri * ivme * dt) * Math.exp(-1.1 * dt), -GERI_HIZ, ILERI_HIZ);
     if (ileri === 0 && Math.abs(seyirHizi) < 0.015) seyirHizi = 0;
     const oran = Math.abs(seyirHizi) / ILERI_HIZ;
-    const acisalHiz = -donus * (0.08 + 1.42 * oran) * (seyirHizi < 0 ? -1 : 1);
+    const acisalHiz = -donus * (0.6 + 0.9 * oran) * (seyirHizi < 0 ? -1 : 1);
     yon += acisalHiz * dt;
     const dx = Math.sin(yon), dz = Math.cos(yon);
     const hareket = seyirHizi * dt;

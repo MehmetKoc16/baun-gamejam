@@ -79,6 +79,7 @@
         <circle cx="12" cy="14" r="2.2" fill="var(--renk-vurgu-1)"/>
       </svg>
       <span class="marka-ad">BAÜN Game Jam ’27</span>
+      <span class="marka-ad-kisa" aria-hidden="true">BAÜN ’27</span>
     </a>
 
     <div class="ust-sag">
@@ -104,11 +105,18 @@
         </button>
 
         <nav id="ana-menu" class="ana-menu" aria-label="Ana gezinme">
-          <a href="#yolculuk">Ada</a>
-          <a href="#bolge-kamp">Program</a>
-          <a href="#bolge-jam">Kurallar</a>
-          <a href="#kapanis" class="menu-vurgu">Başvur</a>
+          <a href="#yolculuk" class="menu-sade-link">Ada</a>
+          <a href="#bolge-kamp" class="menu-sade-link">Program</a>
+          <a href="#bolge-jam" class="menu-sade-link">Kurallar</a>
+          <a href="#kapanis" id="ust-basvur-bag" class="menu-vurgu basvur-tetik">Başvur</a>
         </nav>
+
+        <button
+          id="mod-gecis-btn"
+          class="mod-gecis-btn"
+          type="button"
+          hidden
+        >Sade görünüm</button>
 
         <button
           id="tema-btn"
@@ -390,14 +398,235 @@
       Çık <span aria-hidden="true">Esc</span>
     </button>
 
-    <div id="sanal-joystick" class="sanal-joystick" role="application" aria-label="Gemi yönlendirme kolu" hidden>
-      <div class="joystick-taban">
-        <div id="joystick-topuz" class="joystick-topuz"></div>
-      </div>
-    </div>
-
     <div class="dumen-serit" aria-hidden="true">
       W/S hız · A/D dümen · Esc çık
+    </div>
+  </div>
+
+  <!-- Dokunmatik Sanal Joystick (v2 dümen + v3 oyun modu ortak) -->
+  <div id="sanal-joystick" class="sanal-joystick" role="application" aria-label="Gemi yönlendirme kolu" hidden>
+    <div class="joystick-taban">
+      <div id="joystick-topuz" class="joystick-topuz"></div>
+    </div>
+  </div>
+
+  <!-- Mod Seçim Kartları (v3) -->
+  <div
+    id="mod-secim-katmani"
+    class="mod-secim-katmani"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mod-secim-baslik"
+    hidden
+  >
+    <div class="mod-secim-kutu">
+      <p class="mod-secim-ust">BAÜN Game Jam ’27</p>
+      <h2 id="mod-secim-baslik" class="mod-secim-baslik">Adayı nasıl keşfetmek istersin?</h2>
+      <div class="mod-secim-izgara">
+        <button id="mod-oyna-btn" class="mod-kart mod-kart-birincil" type="button">
+          <span class="mod-kart-etiket">Etkileşimli keşif</span>
+          <strong class="mod-kart-baslik">Oyna: adayı gemiyle keşfet</strong>
+          <span class="mod-kart-aciklama">Dört iskeleye yelken aç, karakterlerle konuş, şişelerdeki soruları topla.</span>
+          <span id="mod-oyna-uyari" class="mod-kart-uyari" hidden></span>
+        </button>
+
+        <button id="mod-sade-btn" class="mod-kart" type="button">
+          <span class="mod-kart-etiket">Klasik akış</span>
+          <strong class="mod-kart-baslik">Hızlı bakış: sade sayfa</strong>
+          <span class="mod-kart-aciklama">Tüm etkinlik takvimini, kuralları ve başvuru bilgilerini doğrudan oku.</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Oyun Modu Arayüz Katmanı (v3) -->
+  <div id="oyun-katmani" class="oyun-katmani" hidden>
+    <!-- Pusula Şeridi (üst orta) -->
+    <section id="pusula-serit" class="pusula-serit" aria-label="Hedef pusulası">
+      <div class="pusula-ust">
+        <span id="pusula-hedef" class="pusula-hedef">Liman</span>
+        <span id="pusula-mesafe" class="pusula-mesafe">-- m</span>
+      </div>
+      <div class="pusula-ray-sarici" aria-hidden="true">
+        <span id="pusula-sol-ok" class="pusula-ok" hidden>←</span>
+        <div class="pusula-ray">
+          <span class="pusula-merkez-cizgi"></span>
+          <span id="pusula-isaret" class="pusula-isaret"></span>
+        </div>
+        <span id="pusula-sag-ok" class="pusula-ok" hidden>→</span>
+      </div>
+    </section>
+
+    <!-- Oyun Modu Yarış Göstergesi (yalnız yarış başlayınca) -->
+    <div id="oyun-yaris-hud" class="oyun-yaris-hud" role="status" aria-live="polite" hidden>
+      <span id="oyun-yaris-sure" class="yaris-sure">00:00.00</span>
+      <span class="yaris-ayirici" aria-hidden="true">·</span>
+      <span id="oyun-yaris-kapi" class="yaris-kapi">Kapı 0/3</span>
+      <span id="oyun-yaris-sonuc" class="yaris-sonuc" hidden></span>
+    </div>
+
+    <!-- Hareket Azaltma Bilgi Satırı -->
+    <p id="oyun-hareket-uyari" class="oyun-hareket-uyari" role="status" hidden>
+      Hareket azaltma açık: kamera geçişleri kısaltıldı
+    </p>
+
+    <!-- Görev Günlüğü (sol üst, katlanabilir) -->
+    <aside id="oyun-gorev" class="oyun-gorev" aria-label="Oyun görev günlüğü">
+      <button
+        id="oyun-gorev-ac-btn"
+        class="oyun-gorev-baslik-btn"
+        type="button"
+        aria-expanded="true"
+        aria-controls="oyun-gorev-govde"
+      >
+        <span class="oyun-gorev-baslik-yazi">Görevler</span>
+        <span id="oyun-gorev-ozet" class="oyun-gorev-ozet">0/4</span>
+        <svg class="oyun-gorev-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div id="oyun-gorev-govde" class="oyun-gorev-govde">
+        <ul class="oyun-gorev-liste">
+          <li>
+            <button type="button" class="oyun-bolge-btn" data-oyun-bolge="basvuru">
+              <span class="oyun-bolge-durum" aria-hidden="true"></span>
+              <span class="oyun-bolge-ad">01 · Liman</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="oyun-bolge-btn" data-oyun-bolge="kamp">
+              <span class="oyun-bolge-durum" aria-hidden="true"></span>
+              <span class="oyun-bolge-ad">02 · Kamp</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="oyun-bolge-btn" data-oyun-bolge="jam">
+              <span class="oyun-bolge-durum" aria-hidden="true"></span>
+              <span class="oyun-bolge-ad">03 · Volkan</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="oyun-bolge-btn" data-oyun-bolge="odul">
+              <span class="oyun-bolge-durum" aria-hidden="true"></span>
+              <span class="oyun-bolge-ad">04 · Kale</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="oyun-gorev-alt">
+          <span id="oyun-sise-sayac">Şişe 0/6</span>
+          <span id="oyun-bug-sayac">Bug 0/7</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Telsiz Kutusu (sol alt, küçük) -->
+    <aside id="telsiz-kutu" class="telsiz-kutu" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <div class="telsiz-ust">
+        <span class="telsiz-etiket">Telsiz · Fener Bekçisi</span>
+        <button id="telsiz-kapat-btn" class="telsiz-kapat" type="button" aria-label="Telsiz mesajını kapat">
+          Kapat
+        </button>
+      </div>
+      <p id="telsiz-metin" class="telsiz-metin"></p>
+      <div id="telsiz-eylem" class="telsiz-eylem" hidden>
+        <button id="telsiz-devam-btn" class="telsiz-devam" type="button">Devam</button>
+      </div>
+    </aside>
+
+    <!-- Karaya Çık İstemi (alt orta) -->
+    <button id="karaya-cik-btn" class="karaya-cik-btn" type="button" hidden>
+      <span id="karaya-cik-bolge" class="karaya-cik-bolge">Liman</span>
+      <span class="karaya-cik-yazi">Karaya çık</span>
+      <kbd class="karaya-cik-tus">E</kbd>
+    </button>
+
+    <!-- Masaüstü Kontrol İpucu -->
+    <div id="oyun-kontrol-ipucu" class="oyun-kontrol-ipucu" aria-hidden="true">
+      W/S hız · A/D dümen · E karaya çık
+    </div>
+
+    <!-- Diyalog Kutusu (alt orta) -->
+    <section
+      id="diyalog-kutu"
+      class="diyalog-kutu"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="diyalog-karakter"
+      hidden
+    >
+      <header class="diyalog-ust">
+        <div class="diyalog-kimlik">
+          <strong id="diyalog-karakter" class="diyalog-karakter"></strong>
+          <span id="diyalog-bolge" class="diyalog-bolge"></span>
+        </div>
+        <span id="diyalog-sayac" class="diyalog-sayac">1/3</span>
+      </header>
+      <p id="diyalog-metin" class="diyalog-metin"></p>
+      <footer class="diyalog-eylemler">
+        <button id="diyalog-devam-btn" class="dugme dugme-birincil" type="button">Devam</button>
+        <button id="diyalog-bilgi-btn" class="dugme dugme-ikincil" type="button">Bilgiyi göster</button>
+        <button id="diyalog-don-btn" class="dugme-metin" type="button">Denize dön (Esc)</button>
+      </footer>
+    </section>
+
+    <!-- Bilgi Paneli (sağ; telefonda alttan) -->
+    <section
+      id="bilgi-panel"
+      class="bilgi-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bilgi-panel-baslik"
+      hidden
+    >
+      <header class="bilgi-panel-ust">
+        <h2 id="bilgi-panel-baslik" class="bilgi-panel-baslik"></h2>
+        <button id="bilgi-panel-kapat-btn" class="rozet-kapat-btn" type="button" aria-label="Bilgi panelini kapat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+      <div id="bilgi-panel-icerik" class="bilgi-panel-icerik"></div>
+      <footer class="bilgi-panel-alt">
+        <button id="bilgi-panel-eylem-btn" class="dugme dugme-birincil" type="button" hidden></button>
+        <button id="bilgi-panel-don-btn" class="dugme dugme-ikincil" type="button">Denize dön (Esc)</button>
+      </footer>
+    </section>
+
+    <!-- Şişe Kartı (ortada kısa kart) -->
+    <aside id="sise-kart" class="sise-kart" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <header class="sise-kart-ust">
+        <span id="sise-etiket" class="sise-etiket">Şişe 1/6</span>
+        <button id="sise-kapat-btn" class="sise-kapat-btn" type="button" aria-label="Şişe mesajını kapat">
+          Kapat
+        </button>
+      </header>
+      <strong id="sise-soru" class="sise-soru"></strong>
+      <p id="sise-cevap" class="sise-cevap"></p>
+    </aside>
+
+    <!-- Final Kartı (ada derlendi) -->
+    <div
+      id="final-kart"
+      class="final-kart-katman"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="final-kart-baslik"
+      hidden
+    >
+      <div class="final-kart">
+        <p class="final-kart-ust">4 / 4 Bölge Derlendi</p>
+        <h2 id="final-kart-baslik" class="final-kart-baslik">Ada derlendi · Şimdi sıra senin oyununda</h2>
+        <p class="final-kart-metin">
+          Fener yandı, kamp ateşi yükseldi, volkan uyandı ve kale kapısı açıldı. 2027 dönemine katılmak için başvuru adımına geçebilir veya denizde kalabilirsin.
+        </p>
+        <div class="final-kart-eylemler">
+          <button id="final-basvur-btn" class="dugme dugme-birincil" type="button">Başvur</button>
+          <button id="final-kal-btn" class="dugme dugme-ikincil" type="button">Denizde kal</button>
+        </div>
+      </div>
     </div>
   </div>
 

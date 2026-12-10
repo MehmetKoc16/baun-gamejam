@@ -105,3 +105,67 @@ Değerler altı kapı ve 12 şamandıra içindir. İki InstancedMesh için ayrı
 ## Doğrulama
 
 `node --check yaris.js` ve HTML içindeki modül betiğinin Node sözdizimi denetimi geçti. Yerel testte örnek kapı geçişleri, ters yön ve açıklık dışı hareket, sıra, süre, sıfırlama, dalga yüksekliği, fener teması, kalite başına indeks sayımı ve kaynakların serbest bırakılması denetlendi. Test Three.js nesnelerinin yerel taklitlerini kullandı. CDN erişimi gerektiren tarayıcı ve WebGL görüntüsü ağ kısıtı nedeniyle doğrulanamadı.
+# Denizde yüzen mesaj şişeleri
+
+`siseler.js`, sahnenin verdiği Three.js nesnesiyle çalışır. `siseler-demo.html` altı şişe, dalgalı su, ok tuşlarıyla hareket eden gemi ve toplama sayacı içerir.
+
+## Parçalar ve dokular
+
+- Camın tabanı, omzu, dar boynu ve ağız dudağı torna geometrisinden gelir. Yarı saydam yeşil malzeme düşük pürüzlülük ve hafif emissive renk kullanır.
+- Mantarın girintili profili ve ton farklılıkları köşe renkleriyle, krem rulo ise açık spiral geometri ve köşe renkleriyle üretilir. Görsel ayrıntılar için doku dosyası veya normal map kullanılmaz. Kalite seçimi geometrinin dilimlerini ve parçacık sayısını değiştirir.
+- Su halkası ve toplama parçacıkları aynı additive shader ve instanced düzlemi paylaşır. Tema, bu iki efektin vurgu renklerini günceller. Demo suyu, şişe ve gemi yüksekliği için kullanılan dalga katsayılarını shader ile paylaşır.
+
+## Çizim bütçesi
+
+Sayılar demo yerleşimindeki altı şişenin ana render geçişi içindir. Geometrilerin indeks sayısı üçe bölündü ve çizilen örnek sayısıyla çarpıldı. Torna uçlarındaki sıfır alanlı yüzler de sayıma dahil. Cam, mantar, kâğıt ve ışık için birer `InstancedMesh` kullanılır. Işık malzemesi iki yönlü ve tek geçişlidir.
+
+| Parça | Yüksek, şişe başına | Düşük, şişe başına |
+| --- | ---: | ---: |
+| Cam | 15 × 2 × 11 = 330 | 15 × 2 × 8 = 240 |
+| Mantar | 6 × 2 × 8 = 96 | 6 × 2 × 6 = 72 |
+| Kâğıt | 20 × 2 = 40 | 12 × 2 = 24 |
+| Halka | 2 | 2 |
+| Toplama parçacıkları | 10 × 2 = 20 | 6 × 2 = 12 |
+| **Altı şişe, beklerken** | **2.808** | **2.028** |
+| **Altı şişe, gövdeler ve parçacıklar aynı anda görünürken** | **2.928** | **2.100** |
+| **En çok draw call** | **4** | **4** |
+
+Gemi, demo suyu ve isteğe bağlı gölge geçişleri sayımın dışındadır. Daha fazla şişe kullanıldığında üçgen sayısı örnek sayısıyla artar.
+
+## Entegrasyon ve sınırlar
+
+- Grubu dünya dönüşümü özdeş olan bir ebeveyne ekleyin. Noktaların `x` ve `z` bileşenleri sabittir. Şişe merkezinin yüksekliğini su fonksiyonu ve salınım belirler. Işık halkası yataydır ve dik dalgalarda su tarafından kısmen örtülebilir.
+- `kontrol` çağrısını karede `guncelle` sonrasında yapın. `topla` hedefi hemen sayaç ve pusuladan düşürür. Promise, `guncelle` ile yaklaşık 0,7 saniye sahne zamanı ilerleyince veya `yokEt` çağrılınca çözülür. `toplam`, önceden toplananlar dahil verilen nokta sayısıdır.
+- Demo, Three.js ve OrbitControls için istenen CDN import map’ini kullanır. Sözdizimi çevrimdışı denetlendi. WebGL görünümü, 30 birimde görünürlük ve sahnedeki bloom tepkisi tarayıcıda ölçülmedi.
+# Gece Adası rehberleri
+
+## Parçalar
+
+- **Fener Bekçisi** (`bekci`) · Lacivert yağmurluk, önü düğmeli kapama, sarı siperlikli şapka ve çerçeveli fener.
+- **Liman Defterdarı** (`defterdar`) · Kahve yelek, kol altında kapaklı ve sırtlı defter, başın yanında kalem.
+- **Kamp Mentoru** (`mentor`) · Yeşil ceket, turuncu omuz paneli, askılı sırt çantası ve kulplu kupa.
+- **Volkan Gözcüsü** (`gozcu`) · Kül grisi, kapüşonlu ve tokalı pelerin. Asanın ucunda kızıl kor.
+- **Kale Kâhyası** (`kahya`) · Bordo cüppe, altın etek ve ön şeritler, halkalı kolye ve iki anahtarlı halka.
+
+## Çizim bütçesi
+
+| Tür | Çizim çağrısı (iki kalite) | Üçgen (yüksek) | Üçgen (düşük) |
+| --- | ---: | ---: | ---: |
+| Bekçi | 2 | 1.212 | 808 |
+| Defterdar | 1 | 830 | 542 |
+| Mentor | 1 | 1.192 | 740 |
+| Gözcü | 2 | 944 | 580 |
+| Kâhya | 1 | 1.368 | 988 |
+| **Toplam** | **7** | **5.546** | **3.658** |
+
+Ana renk geçişinde, beş rehber de görünürken her karakterin birleşik `SkinnedMesh` ağı bir çağrı kullanır. Fener ve asa koru birer çağrı ekler. Gölgeler etkinleştirildiğinde, demo ay ışığının gölge geçişi beş ağ daha çizer. Zemin ve ekran efektleri sahne bütçesine dahildir. Üçgen hesabı, üretilen ağlarda indeks sayısını üçe bölerek yapılır. İndekssiz asa korunda konum sayısı kullanılır. Çevrimdışı Node kontrolünde Three.js primitiflerinin topolojisini modelleyen bir test nesnesi kullanıldı.
+
+## Doku ve entegrasyon
+
+- Karaktere özel çözünürlük isteği uygulandı. Kumaş atlası yüksek kalitede 256×256, düşükte 128×128 pikseldir. Tuvalde tohumlu gürültü ve atkı-çözgü deseni üretilir. Yüksek kalite aynı yükseklik alanından normal haritası çıkarır. sRGB renk atlası ve doğrusal normal atlası tekrar sarmalıdır. Kumaş UV'leri parça ölçüsüne göre ölçeklenir. Diğer yüzeyler atlasın düz köşesini ve köşe renklerini kullanır.
+- Demo, beş karakterin kökünü yan yana yerleştirir. Entegrasyonda `karakterler[tur]` gruplarının konumunu ve dönüşünü sahne belirler. `bak(tur, hedefKonum)` dünya koordinatı alır ve iç gövdeyi döndürür. `bak(tur, null)` hedef takibini sona erdirir.
+- `guncelle(zamanSn)` çağrısından sonra ışık tariflerinin `konum` vektörleri, hareket eden feneri ve asa ucunu grubun yerel koordinatlarında izler. Sahne bu konumları kendi PointLight nesnelerine aktarabilir. `temaUygula` turuncu ve sarı-altın kumaş vurgularını günceller.
+
+## Bilinen sınırlar
+
+Baş ve aksesuar taşıyan kol, düşük poligonlu biçimlerini koruyan rijit kemiklerle hareket eder. Geometri, sözdizimi ve modül yaşam döngüsü çevrimdışı kontrol edildi. WebGL görüntüsü ve tarayıcı etkileşimleri canlı olarak doğrulanmadı. Demo yerel bir HTTP sunucusundan açılır ve belirtilen jsDelivr adreslerinden Three.js 0.187.0 ile eklentilerini yükler.
