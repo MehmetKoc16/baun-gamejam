@@ -415,6 +415,11 @@ html.js.acilis-aktif .menu-sarici {
   margin-bottom: 1.5rem;
 }
 
+/* hidden niteligi .dugme'nin display'ini ezsin (diyalog sonunda Devam gorunur kaliyordu) */
+.dugme[hidden] {
+  display: none !important;
+}
+
 .dugme {
   display: inline-flex;
   align-items: center;

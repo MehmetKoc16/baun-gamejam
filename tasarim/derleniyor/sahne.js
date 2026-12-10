@@ -3018,6 +3018,30 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
     bloomPass?.dispose?.(); outputPass.dispose?.(); renderPass.dispose?.(); composer.dispose?.(); renderer.dispose();
   }
 
+  // Shader isinmasi (2026-12-10): ada/su/gemi/kuslar acilista gizli; ilk gorundukleri karede isik sayisi
+  // degistigi icin tum malzemeler ayni anda derleniyor, ~2 sn donma oluyordu. Kurulumda (statik ada
+  // gorunurken) gizlileri acip kirpmasiz 64x64 hedefe bir kez ciz, sonra geri al. compileAsync yetmedi:
+  // golge shader'lari, geometri ve doku yuklemeleri kaliyordu (olcum: 2094 ms -> 143 ms).
+  // Isiklarin kendi gorunurlugune dokunma (dusuk kalitede bilerek kapali olanlar var).
+  (function shaderIsit() {
+    const gizliler = [], kesilenler = [];
+    sahne.traverse((o) => {
+      if (!o.visible && !o.isLight) { gizliler.push(o); o.visible = true; }
+      if (o.frustumCulled) { kesilenler.push(o); o.frustumCulled = false; }
+    });
+    // Gercek bir cizim: programlar + golge haritasi shader'lari + geometri ve doku yuklemeleri simdi olur
+    const isinmaHedefi = new THREE.WebGLRenderTarget(64, 64);
+    const oncekiHedef = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(isinmaHedefi);
+      renderer.render(sahne, kamera);
+    } catch (_) { /* isinma basarisizsa ilk gorunuste derlenir */ }
+    renderer.setRenderTarget(oncekiHedef);
+    isinmaHedefi.dispose();
+    for (const o of gizliler) o.visible = false;
+    for (const o of kesilenler) o.frustumCulled = true;
+  })();
+
   return {
     bolgeler: BOLGELER.map((b) => ({ ...b })),
     derle, atla, ilerle, temaUygula, duraklat, devamEt, yokEt,

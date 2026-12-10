@@ -494,3 +494,9 @@ Kamera bakış hedefleri adanın hafif üstünde tutularak adanın ekranın alt-
 - Sorun: kıyı itmesi her 0.28 sn'de zorla geri vites (ileri -0.7) veriyordu; gemi.js dönüş hızı hıza bağlı (durunca 0.08 rad/s) olduğundan gemi iskelede/kıyıda ileri-geri salınıp dönemiyor, 40 sn takılı kalıyordu (tarayıcıda ölçüldü).
 - Düzeltme: sahne.js itmede ileri = min(kullanıcı ileri, 0.25) (geri vites yok); gemi.js elleIlerle açısal hız `0.08 + 1.42*oran` → `0.6 + 0.9*oran` (duran gemi yerinde döner).
 - Doğrulama: yalnız pusula izlenerek Kale→Kamp→Volkan→Liman→Kale 4-12 sn'de, takılma 0.
+
+## Açılış kasması ve Devam düğmesi (Claude, 2026-12-10)
+- Ölçüm (long-animation-frame): parçacık→ada geçişinde tek kare 2094 ms. Neden: ada/su/gemi/kuşlar gizli başlıyor; görünür olunca ışık sayısı değişip tüm malzemeler + gölge shader'ları + geometri/doku yüklemesi aynı karede.
+- Çözüm: sahneyiKur sonunda shaderIsit(): gizlileri aç, frustumCulled kapat, 64x64 hedefe bir kez render, geri al. Sonuç: geçişte en uzun kare 143 ms; kurulum 946→1372 ms (statik ada görünürken).
+- compileAsync tek başına yetmedi (2094→325+222 ms); initTexture eklemek de az kazandırdı.
+- Diyalog sonunda Devam görünür kalıyordu: .dugme { display:inline-flex } hidden'ı eziyordu → .dugme[hidden] { display:none !important }.
