@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+public/build
+storage/**
+!storage/**/.gitkeep
+*.exe
+*.log
+app
+# tests/ kasıtlı olarak dışlanmadı: boyutça küçük, go build . *_test.go dosyalarını zaten derlemez.

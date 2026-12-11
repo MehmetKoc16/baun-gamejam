@@ -101,7 +101,7 @@ Denenecekler (her biri geçti/kaldı olarak not edilir):
 - Savunma provası: mimari, veri modeli, güvenlik anlatımı ve canlı değişiklik denemesi
 
 ## 4. Açık kararlar
-1. ~~Kodu kim yazacak?~~ **KARAR (2026-12-08):** Claude orkestra şefi; tasarımı ve görev metnini yazar, kodu alt ajanlar (Codex, agy) yazar. Claude testleri çalıştırır ve diff'i inceler, sonra her modül **birlikte** kontrol edilir. Savunma hazırlığı için her modülün sonunda kısa bir anlatım yapılır: mimari, veri modeli, güvenlik kararları.
-2. **Barındırma ve alan adı:** VPS (aylık ~5 €) + iki alan adı (biri oyunlar için) uygun mu, yoksa ücretsiz seçenek mi aranmalı?
+1. ~~Kodu kim yazacak?~~ **KARAR (2026-12-08):** Claude orkestra şefi; tasarımı ve görev metnini yazar, kodu alt ajanlar (Codex, agy) yazar. Claude testleri çalıştırır ve diff'i inceler, 2026-12-11'den beri fazlar arası sormadan ilerlenir; her faz sonunda FAZn-SAVUNMA.md yazılır. Savunma hazırlığı için her modülün sonunda kısa bir anlatım yapılır: mimari, veri modeli, güvenlik kararları.
+2. ~~Barındırma ve alan adı~~ **KARAR (2026-12-11):** Render (render.yaml hazır) ya da kısa süre kendi bilgisayardan Cloudflare Tunnel; adımlar YAYIN.md'de. Oyunlar için ayrı alan adı Faz 4'te.
 3. **Hocaya teyit:** backend Go, frontend TypeScript; PDF'teki "TypeScript ile tip güvenliği" maddesi böyle karşılanmış sayılır mı?
-4. **Yerel PostgreSQL:** Windows'a doğrudan kurulum mu, Docker Desktop mu?
+4. ~~Yerel PostgreSQL~~ **KARAR (2026-12-10):** Windows'a doğrudan PostgreSQL 18 (veri C:\Users\pc\pgdata\18).
