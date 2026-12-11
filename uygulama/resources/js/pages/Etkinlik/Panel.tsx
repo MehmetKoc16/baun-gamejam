@@ -18,6 +18,7 @@ const settingFields = [
     { key: 'oncelikli_siniflar', label: 'Öncelikli sınıflar', hint: '[2, 3]' },
     { key: 'oncelik_sirasi', label: 'Öncelik sırası', hint: '["onceki_ret","oncelikli_sinif","puan"]' },
     { key: 'yedek_sayisi', label: 'Yedek liste sayısı', hint: '5' },
+    { key: 'onay_suresi_saat', label: 'Davet onay süresi (saat)', hint: '72' },
     { key: 'notlar_paylasimli', label: 'Organizatör notları paylaşımlı', hint: 'false' },
     { key: 'devam_esigi_yuzde', label: 'Devam eşiği (%)', hint: '80' },
     { key: 'izinli_eposta_alanlari', label: 'İzinli e-posta alanları', hint: '["ogr.ornek.edu.tr"]' },
@@ -153,6 +154,7 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={base + '/form'}>Başvuru formu</Link>
                 <Link className="underline" href={base + '/kriterler'}>Değerlendirme kriterleri</Link>
                 <Link className="underline" href={base + '/secim'}>Seçim önerisi</Link>
+                <Link className="underline" href={base + '/kabul'}>Kabul ve davetler</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
                 {event.status === 'published' && event.visibility === 'public' && (
                     <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>

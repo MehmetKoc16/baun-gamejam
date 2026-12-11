@@ -50,6 +50,9 @@ func Web(route *routing.Router, _ *config.Config) {
 		route.Get("/oturumlar", kimlik.Sessions).Name("dashboard")
 		route.Post("/oturumlar/digerlerini-kapat", kimlik.CloseOthers)
 		route.Delete("/oturumlar/{session}", kimlik.CloseOne)
+		route.Get("/etkinlikler/{slug}/davet", etkinlik.InvitationShow)
+		route.Post("/etkinlikler/{slug}/davet/onayla", etkinlik.InvitationConfirm)
+		route.Post("/etkinlikler/{slug}/davet/reddet", etkinlik.InvitationDecline)
 		route.Prefix("/yonetim/etkinlikler").Group(func(route *routing.Router) {
 			route.Get("/", etkinlik.Index)
 			route.Middleware(yonetim.RequireAdmin{}).Group(func(route *routing.Router) {
@@ -72,6 +75,11 @@ func Web(route *routing.Router, _ *config.Config) {
 				route.Post("/kriterler", etkinlik.CriteriaPublish)
 				route.Get("/secim", etkinlik.SelectionIndex)
 				route.Post("/secim/onayla", etkinlik.SelectionApprove)
+				route.Get("/kabul", etkinlik.AcceptanceIndex)
+				route.Post("/kabul/davet-gonder", etkinlik.SendInvitations)
+				route.Post("/kabul/suresi-dolanlari-isle", etkinlik.ExpireInvitations)
+				route.Post("/kabul/yedek-davet", etkinlik.InviteWaitlisted)
+				route.Post("/kabul/postalar/{delivery}/yeniden-gonder", etkinlik.ResendInvitationMail)
 				route.Get("/basvurular", etkinlik.Applications)
 				route.Get("/basvurular/disa-aktar", etkinlik.ApplicationsExport)
 				route.Get("/basvurular/{application}", etkinlik.ApplicationShow)

@@ -197,6 +197,12 @@ func validateEventSetting(key, value string) error {
 			return nil
 		}
 		return eventInput("value", "Yedek sayısı 0 ile 1000 arasında bir tam sayı olmalı.")
+	case "onay_suresi_saat":
+		var hours *int
+		if json.Unmarshal([]byte(value), &hours) == nil && hours != nil && *hours >= 1 && *hours <= 720 {
+			return nil
+		}
+		return eventInput("value", "Onay süresi 1 ile 720 saat arasında bir tam sayı olmalı.")
 	default:
 		return eventInput("key", "Bilinmeyen etkinlik ayarı.")
 	}

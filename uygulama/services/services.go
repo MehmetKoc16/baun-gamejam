@@ -13,6 +13,7 @@ type Services struct {
 	Basvuru       Basvuru
 	Fakulte       Fakulte
 	Degerlendirme Degerlendirme
+	Kabul         Kabul
 	GitHubToken   string
 }
 
