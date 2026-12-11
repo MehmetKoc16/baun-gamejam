@@ -111,6 +111,19 @@ func (Etkinlik) Revoke(ctx context.Context, eventID, membershipID int64) error {
 		if _, err := db.Exec(tx, "UPDATE event_memberships SET revoked_at = ? WHERE id = ?", date.Now(tx), membershipID); err != nil {
 			return err
 		}
+		if member.Role == models.EventParticipant {
+			now := date.Now(tx)
+			if _, err := db.Exec(tx, `UPDATE invitations SET status = 'withdrawn', responded_at = ?
+				WHERE event_id = ? AND user_id = ? AND status = 'confirmed'`, now, eventID, member.UserID); err != nil {
+				return err
+			}
+			actorID := models.CurrentUser(tx).ID
+			if _, err := db.Exec(tx, `UPDATE team_members SET left_at = ?, changed_by = ?, departure_reason = ?
+				WHERE event_id = ? AND user_id = ? AND left_at IS NULL`,
+				now, actorID, "Katılımcılık rolü geri alındı", eventID, member.UserID); err != nil {
+				return err
+			}
+		}
 		return eventAudit(tx, eventID, membershipID, "etkinlik_rolu_geri_alindi", "event_membership", &AuditState{Role: member.Role}, nil)
 	})
 }
@@ -215,6 +228,41 @@ func validateEventSetting(key, value string) error {
 			return nil
 		}
 		return eventInput("value", "Onay süresi 1 ile 720 saat arasında bir tam sayı olmalı.")
+	case "yaratici_girdi_turleri":
+		var types map[string]*int
+		if json.Unmarshal([]byte(value), &types) == nil && len(types) > 0 && len(types) <= 20 {
+			for k, count := range types {
+				clean := strings.TrimSpace(k)
+				if clean == "" || clean != k || len([]rune(clean)) > 40 || strings.ContainsRune(clean, 0) || count == nil || *count < 1 || *count > 5 {
+					return eventInput("value", "Yaratıcı girdi türleri 1 ile 5 arasında tam sayı adetler içermeli. Örnek: {\"kavram\":2,\"renk\":2,\"cumle\":1}.")
+				}
+			}
+			return nil
+		}
+		return eventInput("value", "Yaratıcı girdi türlerini JSON nesnesi olarak girin. Örnek: {\"kavram\":2,\"renk\":2,\"cumle\":1}.")
+	case "yaratici_girdi_son_tarihi":
+		var raw string
+		if json.Unmarshal([]byte(value), &raw) == nil && strings.TrimSpace(raw) != "" {
+			if _, err := time.Parse(time.RFC3339, strings.TrimSpace(raw)); err == nil {
+				return nil
+			}
+		}
+		return eventInput("value", "Yaratıcı girdi son tarihini RFC3339 biçiminde JSON dizesi olarak girin. Örnek: \"2027-03-14T18:00:00+03:00\".")
+	case "takim_kurallari":
+		var raw struct {
+			TeamCount            *int            `json:"takim_sayisi"`
+			CategoryDistribution map[string]*int `json:"kategori_dagilimi"`
+		}
+		if json.Unmarshal([]byte(value), &raw) == nil && raw.TeamCount != nil && *raw.TeamCount >= 1 && *raw.TeamCount <= 500 && len(raw.CategoryDistribution) > 0 {
+			for cat, count := range raw.CategoryDistribution {
+				clean := strings.TrimSpace(cat)
+				if clean == "" || clean != cat || strings.ContainsRune(clean, 0) || count == nil || *count < 1 || *count > 50 {
+					return eventInput("value", "Kategori dağılımı boş olmayan kategori adları ve pozitif tam sayılar içermeli.")
+				}
+			}
+			return nil
+		}
+		return eventInput("value", "Takım kurallarını geçerli JSON nesnesi olarak girin. Örnek: {\"takim_sayisi\":8,\"kategori_dagilimi\":{\"programci\":2,\"tasarimci\":1}}.")
 	default:
 		return eventInput("key", "Bilinmeyen etkinlik ayarı.")
 	}

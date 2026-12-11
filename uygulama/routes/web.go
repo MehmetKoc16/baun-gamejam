@@ -11,6 +11,7 @@ import (
 
 	"app/handlers/basvuru"
 	"app/handlers/etkinlik"
+	"app/handlers/jam"
 	"app/handlers/kamp"
 	"app/handlers/kimlik"
 	"app/handlers/welcome"
@@ -73,6 +74,14 @@ func Web(route *routing.Router, _ *config.Config) {
 		route.Delete("/etkinlikler/{slug}/kamp/{training}/sorular/{question}", kamp.DestroyQuestion)
 		route.Post("/etkinlikler/{slug}/kamp/{training}/sorular/{question}/cevaplar", kamp.StoreAnswer)
 		route.Post("/etkinlikler/{slug}/kamp/{training}/degerlendirme", kamp.StoreFeedback)
+		route.Get("/etkinlikler/{slug}/girdilerim", jam.InputsShow)
+		route.Post("/etkinlikler/{slug}/girdilerim", jam.InputsStore)
+		route.Get("/etkinlikler/{slug}/takim", jam.TeamShow)
+		route.Get("/etkinlikler/{slug}/takim/{team}", jam.TeamShowByID)
+		route.Post("/etkinlikler/{slug}/takim/{team}", jam.TeamUpdate)
+		route.Put("/etkinlikler/{slug}/takim/{team}", jam.TeamUpdate)
+		route.Get("/etkinlikler/{slug}/takim/{team}/logo", jam.TeamLogo)
+		route.Post("/etkinlikler/{slug}/ayril", jam.LeaveEvent)
 		route.Prefix("/yonetim/etkinlikler").Group(func(route *routing.Router) {
 			route.Get("/", etkinlik.Index)
 			route.Middleware(yonetim.RequireAdmin{}).Group(func(route *routing.Router) {
@@ -107,6 +116,19 @@ func Web(route *routing.Router, _ *config.Config) {
 				route.Post("/egitimler/{training}/egitmenler", etkinlik.AssignInstructor)
 				route.Delete("/egitimler/{training}/egitmenler/{assignment}", etkinlik.RemoveInstructor)
 				route.Get("/devam", etkinlik.AttendanceReport)
+				route.Middleware(etkinlik.RequireJamOrganizer{}).Group(func(route *routing.Router) {
+					route.Get("/takimlar", etkinlik.TeamsIndex)
+					route.Post("/takimlar/onizleme", etkinlik.TeamsPreview)
+					route.Post("/takim-uretimleri/{run}/uygula", etkinlik.TeamsApply)
+					route.Post("/takimlar/tasi", etkinlik.TeamMoveMember)
+					route.Post("/takimlar/cikar", etkinlik.TeamRemoveMember)
+					route.Post("/takimlar/{team}/uye-ekle", etkinlik.TeamAddMember)
+					route.Post("/takimlar/birlestir", etkinlik.TeamsMerge)
+					route.Post("/takimlar/katilimci-ayir", etkinlik.TeamRemoveParticipant)
+					route.Get("/tema", etkinlik.ThemeIndex)
+					route.Post("/tema", etkinlik.ThemeSave)
+					route.Post("/tema/sure-uzat", etkinlik.ExtendDeadline)
+				})
 				route.Middleware(etkinlik.RequirePayoutOrganizer{}).Group(func(route *routing.Router) {
 					route.Get("/tarifeler", etkinlik.RatesIndex)
 					route.Post("/tarifeler", etkinlik.StoreRate)

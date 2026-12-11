@@ -2,7 +2,13 @@ import { Link } from '@inertiajs/react';
 import { dates, type PublicEvent, type StageDates } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
 
-export default function Detay({ event }: { event: PublicEvent & { time_zone: string } }) {
+type PublicEventWithJam = PublicEvent & {
+    time_zone: string;
+    effective_submission_deadline?: string;
+    theme?: { title: string; description: string; reveal_at: string } | null;
+};
+
+export default function Detay({ event }: { event: PublicEventWithJam }) {
     const dateFormat = { dateStyle: 'long', timeStyle: 'short' } as const;
     let format: Intl.DateTimeFormat;
     try {
@@ -35,6 +41,20 @@ export default function Detay({ event }: { event: PublicEvent & { time_zone: str
                     })}
                 </dl>
             </section>
+            {event.theme && (
+                <section className="space-y-2 rounded border border-slate-300 bg-slate-50 p-4">
+                    <h2 className="text-lg font-semibold">Game Jam Teması: {event.theme.title}</h2>
+                    <p className="whitespace-pre-wrap">{event.theme.description}</p>
+                </section>
+            )}
+            {event.effective_submission_deadline && event.effective_submission_deadline !== event.submission_closes_at && (
+                <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">
+                    Teslim süresi uzatıldı · Güncel teslim son tarihi:{' '}
+                    <time dateTime={event.effective_submission_deadline}>
+                        {format.format(new Date(event.effective_submission_deadline))}
+                    </time>
+                </p>
+            )}
             {event.rules && (
                 <section className="space-y-2">
                     <h2 className="text-lg font-semibold">Kurallar</h2>

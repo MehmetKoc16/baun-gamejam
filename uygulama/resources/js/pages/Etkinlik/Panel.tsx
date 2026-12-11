@@ -24,6 +24,9 @@ const settingFields = [
     { key: 'devamsizlik_uyari_yuzde', label: 'Devamsızlık uyarı eşiği (%)', hint: '80' },
     { key: 'qr_gecerlilik_saniye', label: 'QR geçerlilik süresi (sn)', hint: '30' },
     { key: 'izinli_eposta_alanlari', label: 'İzinli e-posta alanları', hint: '["ogr.ornek.edu.tr"]' },
+    { key: 'yaratici_girdi_turleri', label: 'Yaratıcı girdi türleri', hint: '{"kavram":2,"renk":2,"cumle":1}' },
+    { key: 'yaratici_girdi_son_tarihi', label: 'Yaratıcı girdi son tarihi', hint: '"2027-03-14T18:00:00+03:00"' },
+    { key: 'takim_kurallari', label: 'Takım kuralları', hint: '{"takim_sayisi":8,"kategori_dagilimi":{"programci":2,"tasarimci":1}}' },
 ];
 
 type Member = { id: number; public_name: string; role: string; revoked_at: string | null };
@@ -159,6 +162,8 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={base + '/kabul'}>Kabul ve davetler</Link>
                 <Link className="underline" href={base + '/egitimler'}>Eğitim kampı</Link>
                 <Link className="underline" href={base + '/devam'}>Devam raporu</Link>
+                <Link className="underline" href={base + '/takimlar'}>Takımlar</Link>
+                <Link className="underline" href={base + '/tema'}>Tema ve süre</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
                 {event.status === 'published' && event.visibility === 'public' && (
                     <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>

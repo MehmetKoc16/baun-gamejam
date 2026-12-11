@@ -17,6 +17,7 @@ type Services struct {
 	Kamp          Kamp
 	Yoklama       Yoklama
 	Hakedis       Hakedis
+	Jam           Jam
 	GitHubToken   string
 }
 

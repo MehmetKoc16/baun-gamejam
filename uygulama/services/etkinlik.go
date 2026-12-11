@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
@@ -39,10 +40,12 @@ type PublicSummary struct {
 
 type PublicEvent struct {
 	PublicSummary
-	Description string `json:"description"`
-	Location    string `json:"location"`
-	Rules       string `json:"rules"`
-	TimeZone    string `json:"time_zone"`
+	Description                 string             `json:"description"`
+	Location                    string             `json:"location"`
+	Rules                       string             `json:"rules"`
+	TimeZone                    string             `json:"time_zone"`
+	EffectiveSubmissionDeadline time.Time          `json:"effective_submission_deadline"`
+	Theme                       *RevealedThemeView `json:"theme"`
 	models.EventDates
 }
 
@@ -72,10 +75,28 @@ func (Etkinlik) PublicList(ctx context.Context) ([]PublicSummary, error) {
 }
 
 func (Etkinlik) Public(ctx context.Context, slug string) (PublicEvent, error) {
-	return publicEvents().Where("slug", "=", slug).Select("slug", "name", "event_year").
+	row, err := publicEvents().Where("slug", "=", slug).Select("id", "slug", "name", "event_year").
 		SelectRaw(`coalesce(description, '') AS description, coalesce(location, '') AS location, coalesce(rules, '') AS rules,
 			coalesce((SELECT value #>> '{}' FROM event_settings WHERE event_id = events.id AND setting_key = 'saat_dilimi'), 'UTC') AS time_zone, ` + eventDateColumns).
-		First[PublicEvent](ctx)
+		First[struct {
+		ID int64
+		PublicEvent
+	}](ctx)
+	if err != nil {
+		return PublicEvent{}, err
+	}
+	ev := row.PublicEvent
+	deadline, err := (Jam{}).EffectiveSubmissionDeadline(ctx, row.ID)
+	if err != nil {
+		return PublicEvent{}, err
+	}
+	ev.EffectiveSubmissionDeadline = deadline
+	theme, err := (Jam{}).RevealedTheme(ctx, row.ID)
+	if err != nil {
+		return PublicEvent{}, err
+	}
+	ev.Theme = theme
+	return ev, nil
 }
 
 func (Etkinlik) Find(ctx context.Context, id int64) (models.Event, error) {
