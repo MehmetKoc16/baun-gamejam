@@ -15,6 +15,7 @@ type Services struct {
 	Degerlendirme Degerlendirme
 	Kabul         Kabul
 	Kamp          Kamp
+	Yoklama       Yoklama
 	GitHubToken   string
 }
 

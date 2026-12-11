@@ -72,6 +72,7 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
             <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link className="underline" href={base}>Etkinlik paneli</Link>
                 <Link className="underline" href={`/etkinlikler/${event.slug}/kamp`}>Kamp takvimi</Link>
+                <Link className="underline" href={`${base}/devam`}>Devam raporu</Link>
                 <Link className="underline" href={`${base}/kabul`}>Kabul ve davetler</Link>
             </div>
             <EventErrors />

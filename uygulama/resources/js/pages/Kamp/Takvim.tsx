@@ -75,10 +75,18 @@ export default function Takvim({ schedule }: { schedule: CampSchedule }) {
         <Shell title={`${event.name} — Eğitim kampı takvimi`}>
             <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link className="underline" href={`/etkinlikler/${event.slug}`}>Etkinlik sayfası</Link>
+                {schedule.is_participant && (
+                    <Link className="underline" href={`${campBase}/devam`}>Devam durumum</Link>
+                )}
                 {schedule.is_organizer && (
-                    <Link className="underline" href={`${management}/${event.id}/egitimler`}>
-                        Eğitimleri yönet
-                    </Link>
+                    <>
+                        <Link className="underline" href={`${management}/${event.id}/egitimler`}>
+                            Eğitimleri yönet
+                        </Link>
+                        <Link className="underline" href={`${management}/${event.id}/devam`}>
+                            Devam raporu
+                        </Link>
+                    </>
                 )}
                 {schedule.is_instructor && (
                     <div className="ml-auto flex items-center gap-2">

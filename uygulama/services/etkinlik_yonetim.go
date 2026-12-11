@@ -146,11 +146,23 @@ func validateEventSetting(key, value string) error {
 		}
 		return eventInput("value", "Öncelikli sınıfları bir JSON dizisi olarak girin. Örnek: [3, 4].")
 	case "devam_esigi_yuzde":
-		var percent *float64
+		var percent *int
 		if json.Unmarshal([]byte(value), &percent) == nil && percent != nil && *percent >= 0 && *percent <= 100 {
 			return nil
 		}
-		return eventInput("value", "Devam eşiği 0 ile 100 arasında bir sayı olmalı.")
+		return eventInput("value", "Devam eşiği 0 ile 100 arasında bir tam sayı olmalı.")
+	case "qr_gecerlilik_saniye":
+		var seconds *int
+		if json.Unmarshal([]byte(value), &seconds) == nil && seconds != nil && *seconds >= 10 && *seconds <= 300 {
+			return nil
+		}
+		return eventInput("value", "QR geçerlilik süresi 10 ile 300 saniye arasında bir tam sayı olmalı.")
+	case "devamsizlik_uyari_yuzde":
+		var warn *int
+		if json.Unmarshal([]byte(value), &warn) == nil && warn != nil && *warn >= 0 && *warn <= 100 {
+			return nil
+		}
+		return eventInput("value", "Devamsızlık uyarı eşiği 0 ile 100 arasında bir tam sayı olmalı.")
 	case "izinli_eposta_alanlari":
 		var domains []string
 		if json.Unmarshal([]byte(value), &domains) == nil && domains != nil {

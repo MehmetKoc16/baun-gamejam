@@ -664,8 +664,11 @@ func (Kabul) RetryDueMailDeliveries(ctx context.Context) (int, error) {
 	}
 	for _, row := range due {
 		var job any = SendInvitationMail{DeliveryID: row.ID}
-		if row.Kind == models.MailKindScheduleChange {
+		switch row.Kind {
+		case models.MailKindScheduleChange:
 			job = SendScheduleChangeMail{DeliveryID: row.ID}
+		case models.MailKindAttendanceWarning:
+			job = SendAttendanceWarningMail{DeliveryID: row.ID}
 		}
 		if _, err := queue.Dispatch(ctx, job); err != nil {
 			return len(due), err

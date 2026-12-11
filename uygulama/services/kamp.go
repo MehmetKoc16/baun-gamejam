@@ -180,20 +180,22 @@ type TrainingFeedbackSummary struct {
 }
 
 type TrainingDetailView struct {
-	Event              EventSummary             `json:"event"`
-	TimeZone           string                   `json:"time_zone"`
-	Training           TrainingView             `json:"training"`
-	IsOrganizer        bool                     `json:"is_organizer"`
-	IsAssigned         bool                     `json:"is_assigned"`
-	IsParticipant      bool                     `json:"is_participant"`
-	CanManageMaterials bool                     `json:"can_manage_materials"`
-	CanAskQuestions    bool                     `json:"can_ask_questions"`
-	CanAnswerQuestions bool                     `json:"can_answer_questions"`
-	CanSubmitFeedback  bool                     `json:"can_submit_feedback"`
-	Materials          []TrainingMaterialView   `json:"materials"`
-	Questions          []TrainingQuestionView   `json:"questions"`
-	MyFeedback         *TrainingFeedbackItem    `json:"my_feedback"`
-	FeedbackSummary    *TrainingFeedbackSummary `json:"feedback_summary"`
+	Event               EventSummary               `json:"event"`
+	TimeZone            string                     `json:"time_zone"`
+	Training            TrainingView               `json:"training"`
+	IsOrganizer         bool                       `json:"is_organizer"`
+	IsAssigned          bool                       `json:"is_assigned"`
+	IsParticipant       bool                       `json:"is_participant"`
+	CanManageMaterials  bool                       `json:"can_manage_materials"`
+	CanAskQuestions     bool                       `json:"can_ask_questions"`
+	CanAnswerQuestions  bool                       `json:"can_answer_questions"`
+	CanSubmitFeedback   bool                       `json:"can_submit_feedback"`
+	CanManageAttendance bool                       `json:"can_manage_attendance"`
+	Materials           []TrainingMaterialView     `json:"materials"`
+	Questions           []TrainingQuestionView     `json:"questions"`
+	MyFeedback          *TrainingFeedbackItem      `json:"my_feedback"`
+	FeedbackSummary     *TrainingFeedbackSummary   `json:"feedback_summary"`
+	AttendanceSessions  []AttendanceSessionSummary `json:"attendance_sessions"`
 }
 
 func eventTimeZone(ctx context.Context, eventID int64) string {

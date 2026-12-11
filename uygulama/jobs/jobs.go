@@ -7,4 +7,5 @@ var All = []any{
 	RefreshGitHubProfile{},
 	services.SendInvitationMail{},
 	services.SendScheduleChangeMail{},
+	services.SendAttendanceWarningMail{},
 }

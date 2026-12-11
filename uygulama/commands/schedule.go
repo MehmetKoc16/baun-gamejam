@@ -18,4 +18,10 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 		_, err := services.From(ctx).Kabul.ExpireOverdueInvitations(ctx, 0, services.IstekBilgisi{})
 		return err
 	}).EveryMinute()
+	s.Call("yoklama-devamsizlik-uyarilari", SendAttendanceWarnings).Daily()
+}
+
+func SendAttendanceWarnings(ctx context.Context) error {
+	_, err := services.From(ctx).Yoklama.QueueAttendanceWarnings(ctx)
+	return err
 }

@@ -15,4 +15,5 @@ var All = []db.Migration{
 	{Name: "2026_12_11_000007_create_degerlendirme_tables", Run: createDegerlendirmeTables},
 	{Name: "2026_12_11_000008_create_kabul_tables", Run: createKabulTables},
 	{Name: "2026_12_11_000009_create_kamp_tables", Run: createKampTables},
+	{Name: "2026_12_11_000010_create_yoklama_tables", Run: createYoklamaTables},
 }

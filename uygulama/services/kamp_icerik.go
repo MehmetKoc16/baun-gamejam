@@ -376,21 +376,34 @@ func (Kamp) TrainingDetail(ctx context.Context, slug string, trainingID int64) (
 		}
 	}
 
+	var attendanceSessions []AttendanceSessionSummary
+	if access.IsOrganizer || isAssigned {
+		attendanceSessions, err = loadTrainingAttendanceSessions(ctx, access.Event.ID, trainingID)
+		if err != nil {
+			return TrainingDetailView{}, err
+		}
+	}
+	if attendanceSessions == nil {
+		attendanceSessions = []AttendanceSessionSummary{}
+	}
+
 	return TrainingDetailView{
-		Event:              access.Event,
-		TimeZone:           eventTimeZone(ctx, access.Event.ID),
-		Training:           tr,
-		IsOrganizer:        access.IsOrganizer,
-		IsAssigned:         isAssigned,
-		IsParticipant:      access.IsParticipant,
-		CanManageMaterials: canManageMaterials,
-		CanAskQuestions:    canAskQuestions,
-		CanAnswerQuestions: canAnswerQuestions,
-		CanSubmitFeedback:  canSubmitFeedback,
-		Materials:          materials,
-		Questions:          questions,
-		MyFeedback:         myFeedback,
-		FeedbackSummary:    feedbackSummary,
+		Event:               access.Event,
+		TimeZone:            eventTimeZone(ctx, access.Event.ID),
+		Training:            tr,
+		IsOrganizer:         access.IsOrganizer,
+		IsAssigned:          isAssigned,
+		IsParticipant:       access.IsParticipant,
+		CanManageMaterials:  canManageMaterials,
+		CanAskQuestions:     canAskQuestions,
+		CanAnswerQuestions:  canAnswerQuestions,
+		CanSubmitFeedback:   canSubmitFeedback,
+		CanManageAttendance: access.IsOrganizer || isAssigned,
+		Materials:           materials,
+		Questions:           questions,
+		MyFeedback:          myFeedback,
+		FeedbackSummary:     feedbackSummary,
+		AttendanceSessions:  attendanceSessions,
 	}, nil
 }
 

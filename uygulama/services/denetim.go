@@ -29,34 +29,39 @@ func Istekten(r *web.Request) IstekBilgisi {
 
 // Denetim anlık görüntüleri yalnız bu açık alan listesinden oluşur.
 type AuditState struct {
-	Active            *bool    `json:"is_active,omitempty"`
-	SystemAdmin       *bool    `json:"is_system_admin,omitempty"`
-	RevokedSessions   *int64   `json:"revoked_sessions,omitempty"`
-	SessionReference  *string  `json:"session_reference,omitempty"`
-	EventStatus       string   `json:"event_status,omitempty"`
-	Role              string   `json:"role,omitempty"`
-	SettingKey        string   `json:"setting_key,omitempty"`
-	Capacity          *int32   `json:"capacity,omitempty"`
-	ApplicationStatus string   `json:"application_status,omitempty"`
-	Category          string   `json:"category,omitempty"`
-	FormVersion       *int     `json:"form_version,omitempty"`
-	ChangedFields     []string `json:"changed_fields,omitempty"`
-	FileID            *int64   `json:"file_id,omitempty"`
-	FacultyID         *int64   `json:"faculty_id,omitempty"`
-	RubricVersion     *int     `json:"rubric_version,omitempty"`
-	CriterionID       *int64   `json:"criterion_id,omitempty"`
-	DecisionOutcome   string   `json:"decision_outcome,omitempty"`
-	WaitlistPosition  *int     `json:"waitlist_position,omitempty"`
-	ExportCount       *int     `json:"export_count,omitempty"`
-	InvitationStatus  string   `json:"invitation_status,omitempty"`
-	InvitationCount   *int     `json:"invitation_count,omitempty"`
-	MailDeliveryID    *int64   `json:"mail_delivery_id,omitempty"`
-	TrainingID        *int64   `json:"training_id,omitempty"`
-	TrainingStatus    string   `json:"training_status,omitempty"`
-	MaterialKind      string   `json:"material_kind,omitempty"`
-	Visibility        string   `json:"visibility,omitempty"`
-	Rating            *int     `json:"rating,omitempty"`
-	RecipientCount    *int     `json:"recipient_count,omitempty"`
+	Active                  *bool    `json:"is_active,omitempty"`
+	SystemAdmin             *bool    `json:"is_system_admin,omitempty"`
+	RevokedSessions         *int64   `json:"revoked_sessions,omitempty"`
+	SessionReference        *string  `json:"session_reference,omitempty"`
+	EventStatus             string   `json:"event_status,omitempty"`
+	Role                    string   `json:"role,omitempty"`
+	SettingKey              string   `json:"setting_key,omitempty"`
+	Capacity                *int32   `json:"capacity,omitempty"`
+	ApplicationStatus       string   `json:"application_status,omitempty"`
+	Category                string   `json:"category,omitempty"`
+	FormVersion             *int     `json:"form_version,omitempty"`
+	ChangedFields           []string `json:"changed_fields,omitempty"`
+	FileID                  *int64   `json:"file_id,omitempty"`
+	FacultyID               *int64   `json:"faculty_id,omitempty"`
+	RubricVersion           *int     `json:"rubric_version,omitempty"`
+	CriterionID             *int64   `json:"criterion_id,omitempty"`
+	DecisionOutcome         string   `json:"decision_outcome,omitempty"`
+	WaitlistPosition        *int     `json:"waitlist_position,omitempty"`
+	ExportCount             *int     `json:"export_count,omitempty"`
+	InvitationStatus        string   `json:"invitation_status,omitempty"`
+	InvitationCount         *int     `json:"invitation_count,omitempty"`
+	MailDeliveryID          *int64   `json:"mail_delivery_id,omitempty"`
+	TrainingID              *int64   `json:"training_id,omitempty"`
+	TrainingStatus          string   `json:"training_status,omitempty"`
+	MaterialKind            string   `json:"material_kind,omitempty"`
+	Visibility              string   `json:"visibility,omitempty"`
+	Rating                  *int     `json:"rating,omitempty"`
+	RecipientCount          *int     `json:"recipient_count,omitempty"`
+	AttendanceSessionID     *int64   `json:"attendance_session_id,omitempty"`
+	AttendanceSessionStatus string   `json:"attendance_session_status,omitempty"`
+	AttendanceRecordID      *int64   `json:"attendance_record_id,omitempty"`
+	AttendanceStatus        string   `json:"attendance_status,omitempty"`
+	AttendanceSource        string   `json:"attendance_source,omitempty"`
 }
 
 func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {

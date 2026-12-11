@@ -291,7 +291,7 @@ func TestEtkinlikAyarlariVeKapasiteDogrulanir(t *testing.T) {
 		{"saat_dilimi", `"Europe/Istanbul"`, `"Mars/Olympus"`},
 		{"takim_boyutu", `{"min":2,"max":4}`, `{"min":4,"max":2}`},
 		{"oncelikli_siniflar", `[3,4]`, `[3,null]`},
-		{"devam_esigi_yuzde", `80.5`, `101`},
+		{"devam_esigi_yuzde", `80`, `80.5`}, // Faz 3b: devam eşiği tam sayı yüzde
 	} {
 		c.Post(path+"/ayarlar", url.Values{"key": {test.key}, "value": {test.valid}}).AssertRedirect(path)
 		c.PostJSON(path+"/ayarlar", map[string]string{"key": test.key, "value": test.invalid}).AssertUnprocessable().AssertInvalid("value")

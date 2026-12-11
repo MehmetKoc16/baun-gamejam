@@ -64,6 +64,16 @@ type FeedbackSummary = {
     items: FeedbackItem[] | null;
 };
 
+type AttendanceSessionItem = {
+    id: number;
+    training_id: number;
+    opens_at: string;
+    closes_at: string;
+    late_after: string | null;
+    status: 'scheduled' | 'closed' | 'cancelled';
+    recorded_count: number;
+};
+
 type TrainingDetail = {
     event: EventSummary;
     time_zone: string;
@@ -75,10 +85,12 @@ type TrainingDetail = {
     can_ask_questions: boolean;
     can_answer_questions: boolean;
     can_submit_feedback: boolean;
+    can_manage_attendance: boolean;
     materials: MaterialItem[] | null;
     questions: QuestionItem[] | null;
     my_feedback: FeedbackItem | null;
     feedback_summary: FeedbackSummary | null;
+    attendance_sessions: AttendanceSessionItem[] | null;
 };
 
 const kindLabels: Record<MaterialItem['kind'], string> = {
@@ -106,6 +118,12 @@ const roleLabels: Record<'instructor' | 'assistant_instructor', string> = {
     assistant_instructor: 'Yardımcı eğitmen',
 };
 
+const sessionStatusLabels: Record<AttendanceSessionItem['status'], string> = {
+    scheduled: 'Açık',
+    closed: 'Kapatıldı',
+    cancelled: 'İptal edildi',
+};
+
 function formatDateTime(iso: string, timeZone: string): string {
     try {
         return new Intl.DateTimeFormat('tr-TR', {
@@ -129,6 +147,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
     const instructors = training.instructors ?? [];
     const materials = detail.materials ?? [];
     const questions = detail.questions ?? [];
+    const attendanceSessions = detail.attendance_sessions ?? [];
 
     const materialForm = useForm<{
         title: string;
@@ -182,6 +201,58 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                 )}
                 {training.description && <p className="whitespace-pre-wrap pt-1">{training.description}</p>}
             </section>
+
+            {detail.can_manage_attendance && (
+                <section className="space-y-4 border-t border-slate-300 pt-5">
+                    <h2 className="text-lg font-semibold">Yoklama oturumları</h2>
+                    {attendanceSessions.length === 0 ? (
+                        <p className="text-sm text-slate-600">Bu eğitim için henüz yoklama oturumu açılmadı.</p>
+                    ) : (
+                        <ul className="divide-y divide-slate-200 text-sm">
+                            {attendanceSessions.map((s) => (
+                                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                                    <div>
+                                        <p className="font-medium">
+                                            Oturum #{s.id} · {sessionStatusLabels[s.status]}
+                                        </p>
+                                        <p className="text-xs text-slate-600">
+                                            {formatDateTime(s.opens_at, timeZone)} — {formatDateTime(s.closes_at, timeZone)}
+                                            {' · '}{s.recorded_count} kayıt
+                                        </p>
+                                    </div>
+                                    <Link className="underline" href={`${trainingBase}/yoklama/${s.id}`}>
+                                        Yoklama ekranını aç
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {event.status !== 'archived' && training.status !== 'cancelled' && (
+                        <Form action={`${trainingBase}/yoklama`} method="post" className="max-w-2xl space-y-3 rounded border border-slate-300 p-4">
+                            {({ processing }) => (
+                                <>
+                                    <h3 className="text-sm font-semibold">Yeni yoklama oturumu aç</h3>
+                                    <div className="grid gap-3 sm:grid-cols-3">
+                                        <label className="block space-y-1 text-sm">
+                                            <span>Açılış (RFC3339)</span>
+                                            <input className={inputClass} name="opens_at" defaultValue={training.starts_at} required />
+                                        </label>
+                                        <label className="block space-y-1 text-sm">
+                                            <span>Kapanış (RFC3339)</span>
+                                            <input className={inputClass} name="closes_at" defaultValue={training.ends_at} required />
+                                        </label>
+                                        <label className="block space-y-1 text-sm">
+                                            <span>Geç kalma (isteğe bağlı)</span>
+                                            <input className={inputClass} name="late_after" placeholder="RFC3339" />
+                                        </label>
+                                    </div>
+                                    <Submit processing={processing}>Yoklama oturumu aç</Submit>
+                                </>
+                            )}
+                        </Form>
+                    )}
+                </section>
+            )}
 
             <section className="space-y-4 border-t border-slate-300 pt-5">
                 <h2 className="text-lg font-semibold">Materyaller</h2>
