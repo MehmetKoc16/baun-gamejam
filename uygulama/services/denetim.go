@@ -51,6 +51,12 @@ type AuditState struct {
 	InvitationStatus  string   `json:"invitation_status,omitempty"`
 	InvitationCount   *int     `json:"invitation_count,omitempty"`
 	MailDeliveryID    *int64   `json:"mail_delivery_id,omitempty"`
+	TrainingID        *int64   `json:"training_id,omitempty"`
+	TrainingStatus    string   `json:"training_status,omitempty"`
+	MaterialKind      string   `json:"material_kind,omitempty"`
+	Visibility        string   `json:"visibility,omitempty"`
+	Rating            *int     `json:"rating,omitempty"`
+	RecipientCount    *int     `json:"recipient_count,omitempty"`
 }
 
 func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {

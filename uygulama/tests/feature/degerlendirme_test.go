@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -235,9 +236,18 @@ func TestToplamPuanIkiOrganizatorluOrnekteDogruHesaplanir(t *testing.T) {
 	if err != nil || len(snaps) < 4 {
 		t.Fatalf("puan denetim kayıtları eksik: len=%d err=%v", len(snaps), err)
 	}
+	// Kimlik numaraları (criterion_id 15 gibi) rastgele puanla çakışabilir; metin değil anahtarlar denetlenir.
 	for _, snap := range snaps {
-		if strings.Contains(snap, "score") || strings.Contains(snap, "79") || strings.Contains(snap, "15") {
-			t.Fatalf("puan değeri denetim kaydına sızdı: %s", snap)
+		var state map[string]any
+		if snap != "" {
+			if err := json.Unmarshal([]byte(snap), &state); err != nil {
+				t.Fatalf("denetim durumu çözülemedi: %v", err)
+			}
+		}
+		for key := range state {
+			if key != "criterion_id" && key != "application_id" {
+				t.Fatalf("puan değeri denetim kaydına sızdı: %s", snap)
+			}
 		}
 	}
 }

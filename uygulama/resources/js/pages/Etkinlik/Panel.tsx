@@ -155,6 +155,7 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={base + '/kriterler'}>Değerlendirme kriterleri</Link>
                 <Link className="underline" href={base + '/secim'}>Seçim önerisi</Link>
                 <Link className="underline" href={base + '/kabul'}>Kabul ve davetler</Link>
+                <Link className="underline" href={base + '/egitimler'}>Eğitim kampı</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
                 {event.status === 'published' && event.visibility === 'public' && (
                     <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>

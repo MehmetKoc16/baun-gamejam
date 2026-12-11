@@ -11,6 +11,7 @@ import (
 
 	"app/handlers/basvuru"
 	"app/handlers/etkinlik"
+	"app/handlers/kamp"
 	"app/handlers/kimlik"
 	"app/handlers/welcome"
 	"app/handlers/yonetim"
@@ -53,6 +54,15 @@ func Web(route *routing.Router, _ *config.Config) {
 		route.Get("/etkinlikler/{slug}/davet", etkinlik.InvitationShow)
 		route.Post("/etkinlikler/{slug}/davet/onayla", etkinlik.InvitationConfirm)
 		route.Post("/etkinlikler/{slug}/davet/reddet", etkinlik.InvitationDecline)
+		route.Get("/etkinlikler/{slug}/kamp", kamp.Schedule)
+		route.Get("/etkinlikler/{slug}/kamp/{training}", kamp.Show)
+		route.Post("/etkinlikler/{slug}/kamp/{training}/materyaller", kamp.StoreMaterial)
+		route.Delete("/etkinlikler/{slug}/kamp/{training}/materyaller/{material}", kamp.DestroyMaterial)
+		route.Get("/etkinlikler/{slug}/kamp/{training}/materyaller/{material}/indir", kamp.DownloadMaterial)
+		route.Post("/etkinlikler/{slug}/kamp/{training}/sorular", kamp.StoreQuestion)
+		route.Delete("/etkinlikler/{slug}/kamp/{training}/sorular/{question}", kamp.DestroyQuestion)
+		route.Post("/etkinlikler/{slug}/kamp/{training}/sorular/{question}/cevaplar", kamp.StoreAnswer)
+		route.Post("/etkinlikler/{slug}/kamp/{training}/degerlendirme", kamp.StoreFeedback)
 		route.Prefix("/yonetim/etkinlikler").Group(func(route *routing.Router) {
 			route.Get("/", etkinlik.Index)
 			route.Middleware(yonetim.RequireAdmin{}).Group(func(route *routing.Router) {
@@ -80,6 +90,12 @@ func Web(route *routing.Router, _ *config.Config) {
 				route.Post("/kabul/suresi-dolanlari-isle", etkinlik.ExpireInvitations)
 				route.Post("/kabul/yedek-davet", etkinlik.InviteWaitlisted)
 				route.Post("/kabul/postalar/{delivery}/yeniden-gonder", etkinlik.ResendInvitationMail)
+				route.Get("/egitimler", etkinlik.TrainingsIndex)
+				route.Post("/egitimler", etkinlik.StoreTraining)
+				route.Put("/egitimler/{training}", etkinlik.UpdateTraining)
+				route.Post("/egitimler/{training}/iptal", etkinlik.CancelTraining)
+				route.Post("/egitimler/{training}/egitmenler", etkinlik.AssignInstructor)
+				route.Delete("/egitimler/{training}/egitmenler/{assignment}", etkinlik.RemoveInstructor)
 				route.Get("/basvurular", etkinlik.Applications)
 				route.Get("/basvurular/disa-aktar", etkinlik.ApplicationsExport)
 				route.Get("/basvurular/{application}", etkinlik.ApplicationShow)

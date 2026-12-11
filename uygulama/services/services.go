@@ -14,6 +14,7 @@ type Services struct {
 	Fakulte       Fakulte
 	Degerlendirme Degerlendirme
 	Kabul         Kabul
+	Kamp          Kamp
 	GitHubToken   string
 }
 

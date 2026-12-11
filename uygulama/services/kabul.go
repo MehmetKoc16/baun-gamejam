@@ -634,10 +634,14 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 }
 
 func (Kabul) RetryDueMailDeliveries(ctx context.Context) (int, error) {
-	var dueIDs []int64
+	type dueDelivery struct {
+		ID   int64
+		Kind string
+	}
+	var due []dueDelivery
 	err := db.Transaction(ctx, func(tx context.Context) error {
 		now := date.Now(tx)
-		ids, err := db.Select[int64](tx, `SELECT id FROM mail_deliveries
+		rows, err := db.Select[dueDelivery](tx, `SELECT id, kind FROM mail_deliveries
 			WHERE status = 'failed' AND attempts < ? AND next_attempt_at IS NOT NULL AND next_attempt_at <= ?
 			ORDER BY next_attempt_at ASC, id ASC
 			LIMIT 100
@@ -645,25 +649,29 @@ func (Kabul) RetryDueMailDeliveries(ctx context.Context) (int, error) {
 		if err != nil {
 			return err
 		}
-		for _, id := range ids {
+		for _, row := range rows {
 			if _, err := db.Exec(tx, `UPDATE mail_deliveries
 				SET status = 'queued', next_attempt_at = NULL
-				WHERE id = ?`, id); err != nil {
+				WHERE id = ?`, row.ID); err != nil {
 				return err
 			}
-			dueIDs = append(dueIDs, id)
+			due = append(due, row)
 		}
 		return nil
 	})
 	if err != nil {
 		return 0, err
 	}
-	for _, id := range dueIDs {
-		if _, err := queue.Dispatch(ctx, SendInvitationMail{DeliveryID: id}); err != nil {
-			return len(dueIDs), err
+	for _, row := range due {
+		var job any = SendInvitationMail{DeliveryID: row.ID}
+		if row.Kind == models.MailKindScheduleChange {
+			job = SendScheduleChangeMail{DeliveryID: row.ID}
+		}
+		if _, err := queue.Dispatch(ctx, job); err != nil {
+			return len(due), err
 		}
 	}
-	return len(dueIDs), nil
+	return len(due), nil
 }
 
 func (Kabul) ResendMail(ctx context.Context, eventID, deliveryID int64, info IstekBilgisi) error {

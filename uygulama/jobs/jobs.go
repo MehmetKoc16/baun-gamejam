@@ -6,4 +6,5 @@ import "app/services"
 var All = []any{
 	RefreshGitHubProfile{},
 	services.SendInvitationMail{},
+	services.SendScheduleChangeMail{},
 }
