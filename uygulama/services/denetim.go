@@ -33,20 +33,28 @@ type AuditState struct {
 	SystemAdmin      *bool   `json:"is_system_admin,omitempty"`
 	RevokedSessions  *int64  `json:"revoked_sessions,omitempty"`
 	SessionReference *string `json:"session_reference,omitempty"`
+	EventStatus      string  `json:"event_status,omitempty"`
+	Role             string  `json:"role,omitempty"`
+	SettingKey       string  `json:"setting_key,omitempty"`
+	Capacity         *int32  `json:"capacity,omitempty"`
 }
 
 func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {
+	return auditScoped(ctx, info, actor, target, nil, action, resource, before, after)
+}
+
+func auditScoped(ctx context.Context, info IstekBilgisi, actor, target, event *int64, action, resource string, before, after *AuditState) error {
 	state := func(s *AuditState) any {
 		if s == nil {
 			return nil
 		}
-		data, _ := json.Marshal(s) // Sabit bool ve int64 alanları her zaman JSON'a çevrilebilir.
+		data, _ := json.Marshal(s)
 		return string(data)
 	}
 	_, err := db.Exec(ctx, `INSERT INTO audit_logs
-		(actor_user_id, resource_id, action, resource_type, before_state, after_state, ip_address, user_agent, occurred_at)
-		VALUES (?, ?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), CAST(NULLIF(?, '') AS inet), ?, ?)`,
-		actor, target, action, resource, state(before), state(after), info.IP, info.UserAgent, date.Now(ctx))
+		(actor_user_id, resource_id, event_id, action, resource_type, before_state, after_state, ip_address, user_agent, occurred_at)
+		VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), CAST(NULLIF(?, '') AS inet), ?, ?)`,
+		actor, target, event, action, resource, state(before), state(after), info.IP, info.UserAgent, date.Now(ctx))
 	return err
 }
 
@@ -54,6 +62,7 @@ type AuditEntry struct {
 	ID           int64     `json:"id"`
 	ActorUserID  *int64    `json:"actor_user_id"`
 	ResourceID   *int64    `json:"resource_id"`
+	EventID      *int64    `json:"event_id"`
 	Action       string    `json:"action"`
 	ResourceType string    `json:"resource_type"`
 	BeforeState  *string   `json:"before_state"`
@@ -66,10 +75,10 @@ type AuditEntry struct {
 const AuditPageSize = 25
 
 func (Kimlik) AuditEntries(ctx context.Context, userID, beforeID int64, action string) ([]AuditEntry, error) {
-	q := db.Table("audit_logs").Select("id", "actor_user_id", "resource_id", "action", "resource_type", "user_agent", "occurred_at").
+	q := db.Table("audit_logs").Select("id", "actor_user_id", "resource_id", "event_id", "action", "resource_type", "user_agent", "occurred_at").
 		SelectRaw("before_state::text AS before_state, after_state::text AS after_state, host(ip_address) AS ip_address")
 	if userID > 0 {
-		q = q.WhereRaw("(actor_user_id = ? OR resource_id = ?)", userID, userID)
+		q = q.WhereRaw("(actor_user_id = ? OR (event_id IS NULL AND resource_id = ?))", userID, userID)
 	}
 	if action != "" {
 		q = q.Where("action", "=", action)

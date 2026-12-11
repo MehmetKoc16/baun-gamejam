@@ -1,7 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-type User = { name: string; is_system_admin: boolean };
+type User = { name: string; is_system_admin: boolean; can_manage_events: boolean };
 export const buttonClass = 'rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50';
 export const inputClass = 'block w-full rounded border border-slate-400 bg-white px-3 py-2';
 
@@ -13,9 +13,11 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
             <Head title={title} />
             <nav aria-label="Ana menü" className="flex flex-wrap items-center gap-4 border-b border-slate-300 pb-4 text-sm">
                 <Link href="/" className="font-semibold">Game Jam</Link>
+                <Link href="/etkinlikler">Etkinlikler</Link>
                 {user ? (
                     <>
                         <Link href="/oturumlar">Oturumlar</Link>
+                        {user.can_manage_events && <Link href="/yonetim/etkinlikler">Etkinlik yönetimi</Link>}
                         <Link href="/parola-degistir">Parola değiştir</Link>
                         {user.is_system_admin && (
                             <>

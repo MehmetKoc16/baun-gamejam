@@ -1,0 +1,194 @@
+package services
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+	_ "time/tzdata"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+
+	"app/models"
+)
+
+type EventMembership struct {
+	ID         int64      `json:"id"`
+	PublicName string     `json:"public_name"`
+	Role       string     `json:"role"`
+	GrantedAt  time.Time  `json:"granted_at"`
+	RevokedAt  *time.Time `json:"revoked_at"`
+}
+
+type EventSetting struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+type EventQuota struct {
+	Category      string `json:"category"`
+	Capacity      int32  `json:"capacity"`
+	AcceptedCount int32  `json:"accepted_count"`
+}
+
+func (Etkinlik) Panel(ctx context.Context, id int64) (models.Event, []EventMembership, []EventSetting, []EventQuota, error) {
+	event, err := (Etkinlik{}).Find(ctx, id)
+	if err != nil {
+		return event, nil, nil, nil, err
+	}
+	members, err := db.Select[EventMembership](ctx, `SELECT id, public_name, role, granted_at, revoked_at
+		FROM event_memberships WHERE event_id = ? ORDER BY revoked_at NULLS FIRST, id`, id)
+	if err != nil {
+		return event, nil, nil, nil, err
+	}
+	settings, err := db.Select[EventSetting](ctx, `SELECT setting_key AS key, value::text AS value
+		FROM event_settings WHERE event_id = ? ORDER BY setting_key`, id)
+	if err != nil {
+		return event, nil, nil, nil, err
+	}
+	quotas, err := db.Select[EventQuota](ctx, `SELECT category, capacity, accepted_count
+		FROM event_quotas WHERE event_id = ? ORDER BY category`, id)
+	return event, members, settings, quotas, err
+}
+
+func grantEventRole(ctx context.Context, eventID, userID int64, name, role string) error {
+	id, err := db.SelectOne[int64](ctx, `INSERT INTO event_memberships (event_id, user_id, public_name, role, granted_at)
+		VALUES (?, ?, ?, ?, ?) RETURNING id`, eventID, userID, name, role, date.Now(ctx))
+	if db.IsUniqueViolation(err) {
+		return eventInput("role", "Bu kullanıcının etkinlikte zaten aynı aktif rolü var.")
+	}
+	if err != nil {
+		return err
+	}
+	return eventAudit(ctx, eventID, id, "etkinlik_rolu_verildi", "event_membership", nil, &AuditState{Role: role})
+}
+
+func (Etkinlik) Grant(ctx context.Context, eventID int64, email, role string) error {
+	return writeEvent(ctx, eventID, func(tx context.Context, _ models.Event) error {
+		if !slices.Contains([]string{models.EventOrganizer, "instructor", "assistant_instructor", "judge", "participant", "applicant", "visitor"}, role) {
+			return eventInput("role", "Geçerli bir etkinlik rolü seçin.")
+		}
+		user, err := db.SelectOne[struct {
+			ID   int64
+			Name string
+		}](tx, "SELECT id, name FROM users WHERE email = ? AND is_active FOR SHARE", strings.ToLower(strings.TrimSpace(email)))
+		if errors.Is(err, sql.ErrNoRows) {
+			return eventInput("email", "Bu e-posta adresiyle aktif bir hesap bulunamadı.")
+		}
+		if err != nil {
+			return err
+		}
+		return grantEventRole(tx, eventID, user.ID, user.Name, role)
+	})
+}
+
+func (Etkinlik) Revoke(ctx context.Context, eventID, membershipID int64) error {
+	return writeEvent(ctx, eventID, func(tx context.Context, _ models.Event) error {
+		member, err := db.SelectOne[struct {
+			UserID   int64
+			Role     string
+			IsActive bool
+		}](tx, `SELECT m.user_id, m.role, u.is_active FROM event_memberships m JOIN users u ON u.id = m.user_id
+			WHERE m.id = ? AND m.event_id = ? AND m.revoked_at IS NULL`, membershipID, eventID)
+		if err != nil {
+			return err
+		}
+		if member.Role == models.EventOrganizer && member.IsActive {
+			other, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM event_memberships m JOIN users u ON u.id = m.user_id
+				WHERE m.event_id = ? AND m.id <> ? AND m.role = ? AND m.revoked_at IS NULL AND u.is_active)`,
+				eventID, membershipID, models.EventOrganizer)
+			if err != nil {
+				return err
+			}
+			if !other {
+				return eventInput("role", "Son aktif organizatörün rolü geri alınamaz.")
+			}
+		}
+		if _, err := db.Exec(tx, "UPDATE event_memberships SET revoked_at = ? WHERE id = ?", date.Now(tx), membershipID); err != nil {
+			return err
+		}
+		return eventAudit(tx, eventID, membershipID, "etkinlik_rolu_geri_alindi", "event_membership", &AuditState{Role: member.Role}, nil)
+	})
+}
+
+func validateEventSetting(key, value string) error {
+	switch key {
+	case "saat_dilimi":
+		var zone string
+		if json.Unmarshal([]byte(value), &zone) == nil && zone != "" && zone != "Local" {
+			if _, err := time.LoadLocation(zone); err == nil {
+				return nil
+			}
+		}
+		return eventInput("value", "Geçerli bir IANA saat dilimi girin. Örnek: \"Europe/Istanbul\".")
+	case "takim_boyutu":
+		var bounds map[string]*int
+		if json.Unmarshal([]byte(value), &bounds) == nil && len(bounds) == 2 &&
+			bounds["min"] != nil && bounds["max"] != nil && *bounds["min"] > 0 && *bounds["max"] >= *bounds["min"] {
+			return nil
+		}
+		return eventInput("value", "Takım boyutu pozitif tam sayı olan min ve max değerlerini içermeli. Max, min değerinden küçük olamaz.")
+	case "oncelikli_siniflar":
+		var classes []*int
+		if json.Unmarshal([]byte(value), &classes) == nil && classes != nil {
+			seen := make(map[int]bool)
+			for _, class := range classes {
+				if class == nil || *class < 1 || seen[*class] {
+					return eventInput("value", "Öncelikli sınıflar tekrarsız pozitif tam sayılardan oluşmalı.")
+				}
+				seen[*class] = true
+			}
+			return nil
+		}
+		return eventInput("value", "Öncelikli sınıfları bir JSON dizisi olarak girin. Örnek: [3, 4].")
+	case "devam_esigi_yuzde":
+		var percent *float64
+		if json.Unmarshal([]byte(value), &percent) == nil && percent != nil && *percent >= 0 && *percent <= 100 {
+			return nil
+		}
+		return eventInput("value", "Devam eşiği 0 ile 100 arasında bir sayı olmalı.")
+	default:
+		return eventInput("key", "Bilinmeyen etkinlik ayarı.")
+	}
+}
+
+func (Etkinlik) SaveSetting(ctx context.Context, eventID int64, key, value string) error {
+	return writeEvent(ctx, eventID, func(tx context.Context, _ models.Event) error {
+		if err := validateEventSetting(key, value); err != nil {
+			return err
+		}
+		id, err := db.SelectOne[int64](tx, `INSERT INTO event_settings (event_id, setting_key, value, updated_at)
+			VALUES (?, ?, CAST(? AS jsonb), ?) ON CONFLICT (event_id, setting_key)
+			DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at RETURNING id`, eventID, key, value, date.Now(tx))
+		if err != nil {
+			return err
+		}
+		return eventAudit(tx, eventID, id, "etkinlik_ayari_kaydedildi", "event_setting", nil, &AuditState{SettingKey: key})
+	})
+}
+
+func (Etkinlik) SaveQuota(ctx context.Context, eventID int64, category string, capacity int32) error {
+	return writeEvent(ctx, eventID, func(tx context.Context, _ models.Event) error {
+		category = strings.TrimSpace(category)
+		if category == "" || strings.ContainsRune(category, 0) {
+			return eventInput("category", "Geçerli bir kategori adı girin.")
+		}
+		if capacity < 0 {
+			return eventInput("capacity", "Kapasite negatif olamaz.")
+		}
+		id, err := db.SelectOne[int64](tx, `INSERT INTO event_quotas (event_id, category, capacity)
+			VALUES (?, ?, ?) ON CONFLICT (event_id, category) DO UPDATE SET capacity = EXCLUDED.capacity
+			WHERE event_quotas.accepted_count <= EXCLUDED.capacity RETURNING id`, eventID, category, capacity)
+		if errors.Is(err, sql.ErrNoRows) {
+			return eventInput("capacity", "Kapasite kabul edilen kişi sayısının altına indirilemez.")
+		}
+		if err != nil {
+			return err
+		}
+		return eventAudit(tx, eventID, id, "etkinlik_kontenjani_kaydedildi", "event_quota", nil, &AuditState{Capacity: &capacity})
+	})
+}

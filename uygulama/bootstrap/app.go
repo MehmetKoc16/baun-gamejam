@@ -78,7 +78,11 @@ func share(r *web.Request) (inertia.Props, error) {
 	var user any
 	if auth.ID(r) != "" {
 		current := models.CurrentUser(r)
-		user = inertia.Props{"name": current.Name, "is_system_admin": current.IsSystemAdmin}
+		canManageEvents, err := auth.Can(r, models.ManageEvents)
+		if err != nil {
+			return nil, err
+		}
+		user = inertia.Props{"name": current.Name, "is_system_admin": current.IsSystemAdmin, "can_manage_events": canManageEvents}
 	}
 	return inertia.Props{
 		"name":   config.From(r).App.Name,

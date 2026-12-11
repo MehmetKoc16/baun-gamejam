@@ -5,7 +5,8 @@ type Entry = {
     id: number;
     actor_user_id: number | null;
     resource_id: number | null;
-    resource_type: 'user' | 'session';
+    resource_type: string;
+    event_id: number | null;
     action: string;
     before_state: string | null;
     after_state: string | null;
@@ -25,6 +26,14 @@ const actions: Record<string, string> = {
     parola_sifirlandi: 'Parola sıfırlandı',
     oturum_kapatildi: 'Oturum kapatıldı',
     hesap_pasiflestirildi: 'Hesap pasifleştirildi',
+    etkinlik_olusturuldu: 'Etkinlik oluşturuldu',
+    etkinlik_duzenlendi: 'Etkinlik düzenlendi',
+    etkinlik_durumu_degisti: 'Etkinlik durumu değişti',
+    etkinlik_kopyalandi: 'Etkinlik kopyalandı',
+    etkinlik_rolu_verildi: 'Etkinlik rolü verildi',
+    etkinlik_rolu_geri_alindi: 'Etkinlik rolü geri alındı',
+    etkinlik_ayari_kaydedildi: 'Etkinlik ayarı kaydedildi',
+    etkinlik_kontenjani_kaydedildi: 'Etkinlik kontenjanı kaydedildi',
 };
 
 export default function Denetim({
@@ -56,8 +65,16 @@ export default function Denetim({
                 {(entries ?? []).map((entry) => (
                     <li key={entry.id} className="space-y-1 break-words py-4">
                         <h2 className="font-medium">{actions[entry.action] ?? entry.action}</h2>
-                        <p>İşlemi yapan · {entry.actor_user_id ? `#${entry.actor_user_id}` : '—'} · Hedef kullanıcı · {entry.resource_id ? `#${entry.resource_id}` : '—'}</p>
-                        <p>{entry.resource_type === 'session' ? 'Oturum' : 'Hesap'} · <time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString('tr-TR')}</time></p>
+                        <p>
+                            İşlemi yapan · {entry.actor_user_id ? `#${entry.actor_user_id}` : '—'}
+                            {entry.event_id ? (
+                                <> · <Link className="underline" href={`/yonetim/etkinlikler/${entry.event_id}`}>Etkinlik #{entry.event_id}</Link></>
+                            ) : <> · Hedef kullanıcı · {entry.resource_id ? `#${entry.resource_id}` : '—'}</>}
+                        </p>
+                        <p>
+                            {!entry.event_id && (entry.resource_type === 'session' ? 'Oturum · ' : 'Hesap · ')}
+                            <time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString('tr-TR')}</time>
+                        </p>
                         <p>IP adresi · {entry.ip_address ?? '—'} · Tarayıcı · {entry.user_agent || '—'}</p>
                         {entry.before_state && <p>Önceki durum · <code>{entry.before_state}</code></p>}
                         {entry.after_state && <p>Sonraki durum · <code>{entry.after_state}</code></p>}

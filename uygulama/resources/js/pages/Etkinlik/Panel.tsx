@@ -1,0 +1,180 @@
+import { Form, Link } from '@inertiajs/react';
+import { EventErrors, EventFields, management, statuses, Submit, type ManagedEvent } from '../../components/Etkinlik';
+import { EmailInput, inputClass, Shell } from '../../components/Kimlik';
+
+const roles: Record<string, string> = {
+    organizer: 'Organizatör',
+    instructor: 'Eğitmen',
+    assistant_instructor: 'Yardımcı eğitmen',
+    judge: 'Jüri',
+    participant: 'Katılımcı',
+    applicant: 'Başvuru sahibi',
+    visitor: 'Ziyaretçi',
+};
+
+const settingFields = [
+    { key: 'saat_dilimi', label: 'Saat dilimi', hint: '"Europe/Istanbul"' },
+    { key: 'takim_boyutu', label: 'Takım boyutu', hint: '{"min": 2, "max": 5}' },
+    { key: 'oncelikli_siniflar', label: 'Öncelikli sınıflar', hint: '[3, 4]' },
+    { key: 'devam_esigi_yuzde', label: 'Devam eşiği (%)', hint: '80' },
+];
+
+type Member = { id: number; public_name: string; role: string; revoked_at: string | null };
+type Setting = { key: string; value: string };
+type Quota = { category: string; capacity: number; accepted_count: number };
+type Props = { event: ManagedEvent; members: Member[] | null; settings: Setting[] | null; quotas: Quota[] | null };
+
+const sectionClass = 'space-y-4 border-t border-slate-300 pt-5';
+const controlsClass = 'flex flex-wrap items-end gap-3';
+
+function Members({ base, readOnly, members }: { base: string; readOnly: boolean; members: Member[] }) {
+    return (
+        <section className={sectionClass}>
+            <h2 className="text-lg font-semibold">Üyeler ve roller</h2>
+            {!readOnly && (
+                <Form action={base + '/uyeler'} method="post" className={controlsClass} resetOnSuccess>
+                    {({ processing }) => (
+                        <>
+                            <EmailInput />
+                            <label className="block space-y-1">
+                                <span>Rol</span>
+                                <select className={inputClass} name="role" defaultValue="" required>
+                                    <option value="" disabled>Rol seçin</option>
+                                    {Object.entries(roles).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
+                                </select>
+                            </label>
+                            <Submit processing={processing}>Rol ver</Submit>
+                        </>
+                    )}
+                </Form>
+            )}
+            {members.length === 0 && <p>Üyelik kaydı bulunmuyor.</p>}
+            <ul className="divide-y divide-slate-200">
+                {members.map((member) => (
+                    <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <span>{member.public_name} · {roles[member.role]}{member.revoked_at && ' · Geri alındı'}</span>
+                        {!readOnly && !member.revoked_at && (
+                            <Form action={base + '/uyeler/' + member.id} method="delete">
+                                {({ processing }) => <Submit processing={processing}>Rolü geri al</Submit>}
+                            </Form>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+function Settings({ base, readOnly, settings }: { base: string; readOnly: boolean; settings: Setting[] }) {
+    return (
+        <section className={sectionClass}>
+            <h2 className="text-lg font-semibold">Ayarlar</h2>
+            <div className="space-y-4">
+                {settingFields.map(({ key, label, hint }) => {
+                    const value = settings.find((setting) => setting.key === key)?.value;
+                    return (
+                        <Form key={key + (value ?? '')} action={base + '/ayarlar'} method="post" className={controlsClass}>
+                            {({ processing }) => (
+                                <>
+                                    <input name="key" type="hidden" value={key} />
+                                    <label className="block w-full space-y-1 sm:w-72">
+                                        <span>{label}</span>
+                                        <input className={inputClass} name="value" defaultValue={value} placeholder={readOnly ? 'Ayarlanmadı' : hint} maxLength={4096} readOnly={readOnly} required />
+                                    </label>
+                                    {!readOnly && <Submit processing={processing}>Kaydet</Submit>}
+                                </>
+                            )}
+                        </Form>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
+
+function Quotas({ base, readOnly, quotas }: { base: string; readOnly: boolean; quotas: Quota[] }) {
+    const action = base + '/kontenjanlar';
+    return (
+        <section className={sectionClass}>
+            <h2 className="text-lg font-semibold">Kontenjanlar</h2>
+            {quotas.length === 0 && <p>Kontenjan tanımlanmadı.</p>}
+            <ul className="space-y-3">
+                {quotas.map(({ category, capacity, accepted_count }) => (
+                    <li key={category}>
+                        <Form key={capacity} action={action} method="post" className={controlsClass}>
+                            {({ processing }) => (
+                                <>
+                                    <input name="category" type="hidden" value={category} />
+                                    <label className="block space-y-1">
+                                        <span>{category} · {accepted_count} kabul</span>
+                                        <input className={inputClass} name="capacity" type="number" min={accepted_count} max={2147483647} defaultValue={capacity} readOnly={readOnly} required />
+                                    </label>
+                                    {!readOnly && <Submit processing={processing}>Kapasiteyi kaydet</Submit>}
+                                </>
+                            )}
+                        </Form>
+                    </li>
+                ))}
+            </ul>
+            {!readOnly && (
+                <Form action={action} method="post" className={controlsClass} resetOnSuccess>
+                    {({ processing }) => (
+                        <>
+                            <label className="block space-y-1">
+                                <span>Kategori</span>
+                                <input className={inputClass} name="category" placeholder="programci" required />
+                            </label>
+                            <label className="block space-y-1">
+                                <span>Kapasite</span>
+                                <input className={inputClass} name="capacity" type="number" min="0" max={2147483647} required />
+                            </label>
+                            <Submit processing={processing}>Kategori ekle</Submit>
+                        </>
+                    )}
+                </Form>
+            )}
+        </section>
+    );
+}
+
+export default function Panel({ event, members, settings, quotas }: Props) {
+    const base = management + '/' + event.id;
+    const readOnly = event.status === 'archived';
+    return (
+        <Shell title={event.name}>
+            <div className="flex flex-wrap items-center gap-4">
+                <Link className="underline" href={management}>Etkinlik yönetimi</Link>
+                <span>{statuses[event.status]}</span>
+                <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
+                {event.status === 'published' && event.visibility === 'public' && (
+                    <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>
+                )}
+                {!readOnly && (
+                    <Form key={event.status} action={base + '/durum'} method="post">
+                        {({ processing }) => (
+                            <>
+                                <input type="hidden" name="status" value={event.status === 'draft' ? 'published' : 'archived'} />
+                                <Submit processing={processing}>{event.status === 'draft' ? 'Yayınla' : 'Arşivle'}</Submit>
+                            </>
+                        )}
+                    </Form>
+                )}
+            </div>
+            <EventErrors />
+            <section className={sectionClass}>
+                <h2 className="text-lg font-semibold">Etkinlik bilgileri</h2>
+                <Form action={base} method="put" className="max-w-3xl">
+                    {({ processing }) => (
+                        <fieldset className="space-y-4" disabled={readOnly}>
+                            <EventFields event={event} />
+                            {!readOnly && <Submit processing={processing}>Etkinliği kaydet</Submit>}
+                        </fieldset>
+                    )}
+                </Form>
+            </section>
+            <Members base={base} readOnly={readOnly} members={members ?? []} />
+            <Settings base={base} readOnly={readOnly} settings={settings ?? []} />
+            <Quotas base={base} readOnly={readOnly} quotas={quotas ?? []} />
+        </Shell>
+    );
+}
