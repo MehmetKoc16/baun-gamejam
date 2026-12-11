@@ -8,7 +8,7 @@ type PublicEventWithJam = PublicEvent & {
     theme?: { title: string; description: string; reveal_at: string } | null;
 };
 
-export default function Detay({ event }: { event: PublicEventWithJam }) {
+export default function Detay({ event, jam_links }: { event: PublicEventWithJam; jam_links: { results: boolean; jury: boolean } }) {
     const dateFormat = { dateStyle: 'long', timeStyle: 'short' } as const;
     let format: Intl.DateTimeFormat;
     try {
@@ -20,6 +20,8 @@ export default function Detay({ event }: { event: PublicEventWithJam }) {
         <Shell title={event.name}>
             <div className="flex flex-wrap items-center gap-4">
                 <Link className="underline" href="/etkinlikler">Tüm etkinlikler</Link>
+                {jam_links.results && <Link className="underline" href={`/etkinlikler/${event.slug}/sonuclar`}>Sonuçlar</Link>}
+                {jam_links.jury && <Link className="underline" href={`/etkinlikler/${event.slug}/juri/oyunlar`}>Jüri oyunlarım</Link>}
                 <Link className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white" href={`/etkinlikler/${event.slug}/basvuru`}>
                     Başvuru yap / Başvurumu takip et
                 </Link>

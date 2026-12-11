@@ -669,6 +669,8 @@ func (Kabul) RetryDueMailDeliveries(ctx context.Context) (int, error) {
 			job = SendScheduleChangeMail{DeliveryID: row.ID}
 		case models.MailKindAttendanceWarning:
 			job = SendAttendanceWarningMail{DeliveryID: row.ID}
+		case juryReminderKind:
+			job = SendJuryReminderMail{DeliveryID: row.ID}
 		}
 		if _, err := queue.Dispatch(ctx, job); err != nil {
 			return len(due), err
@@ -689,7 +691,7 @@ func (Kabul) ResendMail(ctx context.Context, eventID, deliveryID int64, info Ist
 		row, err := db.SelectOne[struct {
 			ID     int64
 			Status string
-		}](tx, `SELECT id, status FROM mail_deliveries WHERE id = ? AND event_id = ? FOR UPDATE`, deliveryID, eventID)
+		}](tx, `SELECT id, status FROM mail_deliveries WHERE id = ? AND event_id = ? AND kind <> ? FOR UPDATE`, deliveryID, eventID, juryReminderKind)
 		if err != nil {
 			return err
 		}

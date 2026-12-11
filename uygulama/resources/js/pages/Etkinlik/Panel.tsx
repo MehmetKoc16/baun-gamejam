@@ -27,6 +27,10 @@ const settingFields = [
     { key: 'yaratici_girdi_turleri', label: 'Yaratıcı girdi türleri', hint: '{"kavram":2,"renk":2,"cumle":1}' },
     { key: 'yaratici_girdi_son_tarihi', label: 'Yaratıcı girdi son tarihi', hint: '"2027-03-14T18:00:00+03:00"' },
     { key: 'takim_kurallari', label: 'Takım kuralları', hint: '{"takim_sayisi":8,"kategori_dagilimi":{"programci":2,"tasarimci":1}}' },
+    { key: 'aktif_juri_kriter_surumu', label: 'Aktif jüri kriter sürümü', hint: '1' },
+    { key: 'esitlik_kurallari', label: 'Jüri eşitlik kuralları', hint: '["en_yuksek_medyan","erken_teslim"]' },
+    { key: 'odul_kategorileri', label: 'Ödül kategorileri', hint: '[{"key":"birinci","title":"Birincilik","kaynak":"genel","adet":1}]' },
+    { key: 'halk_oyu_penceresi', label: 'Halk oyu penceresi', hint: '{"baslangic":"2027-03-16T13:00:00+03:00","bitis":"2027-03-17T12:00:00+03:00"}' },
 ];
 
 type Member = { id: number; public_name: string; role: string; revoked_at: string | null };
@@ -165,6 +169,9 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={base + '/takimlar'}>Takımlar</Link>
                 <Link className="underline" href={base + '/tema'}>Tema ve süre</Link>
                 <Link className="underline" href={base + '/izleme'}>Jam izleme</Link>
+                <Link className="underline" href={base + '/juri-kriterleri'}>Jüri kriterleri</Link>
+                <Link className="underline" href={base + '/juri-atamalari'}>Jüri atamaları</Link>
+                <Link className="underline" href={base + '/sonuclar'}>Sonuç yönetimi</Link>
                 <Link className="underline" href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
                 {event.status === 'published' && event.visibility === 'public' && (

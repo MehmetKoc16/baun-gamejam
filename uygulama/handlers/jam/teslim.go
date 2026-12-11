@@ -222,10 +222,7 @@ func GameShowOwn(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
-	attachHTML5URLs(r, &view)
-	return inertia.Render("Jam/Oyun", inertia.Props{
-		"page": view,
-	}).WithHeader("Cache-Control", "no-store")
+	return renderTeamGame(r, slug, view)
 }
 
 func GameShow(r *web.Request) *web.Response {
@@ -238,9 +235,18 @@ func GameShow(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
+	return renderTeamGame(r, slug, view)
+}
+
+func renderTeamGame(r *web.Request, slug string, view services.TeamGameView) *web.Response {
+	feedback, err := services.From(r).Jam.TeamJuryFeedback(r, slug, view.TeamID)
+	if err != nil {
+		return respondError(err)
+	}
 	attachHTML5URLs(r, &view)
 	return inertia.Render("Jam/Oyun", inertia.Props{
-		"page": view,
+		"page":          view,
+		"jury_feedback": feedback,
 	}).WithHeader("Cache-Control", "no-store")
 }
 
@@ -406,9 +412,14 @@ func PublicGameShow(r *web.Request) *web.Response {
 	if view.Version.HasHTML5 {
 		view.Version.HTML5PlayURL = oyunalani.BuildPlayURL(r, view.Version.HTML5BundleKey, true)
 	}
+	vote, err := services.From(r).Jam.PublicVoteAccess(r, eventSlug, gameSlug)
+	if err != nil {
+		return respondError(err)
+	}
 	return inertia.Render("Oyun/Sayfa", inertia.Props{
 		"game": view,
-	})
+		"vote": vote,
+	}).WithHeader("Cache-Control", "no-store")
 }
 
 func PublicGameAsset(r *web.Request) *web.Response {

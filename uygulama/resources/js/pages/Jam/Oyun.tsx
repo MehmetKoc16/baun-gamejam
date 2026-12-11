@@ -81,7 +81,9 @@ function formatDate(iso: string, timeZone: string): string {
     }
 }
 
-export default function Oyun({ page }: { page: PageData }) {
+export default function Oyun({ page, jury_feedback }: {
+    page: PageData; jury_feedback: { criterion: string; feedback: string }[];
+}) {
     const { errors } = usePage<{ errors: Partial<Record<string, string | string[]>> }>().props;
     const base = `/etkinlikler/${page.event.slug}/takim/${page.team_id}/oyun`;
 
@@ -97,6 +99,16 @@ export default function Oyun({ page }: { page: PageData }) {
 
     return (
         <Shell title={`${page.team_name} — Oyun Teslimi`}>
+            {jury_feedback.length > 0 && (
+                <section className="space-y-2 rounded border border-slate-300 p-4">
+                    <h2 className="font-semibold">Jüri geri bildirimleri</h2>
+                    <ul className="space-y-3">{jury_feedback.map((item, index) => (
+                        <li key={index}><h3 className="text-sm font-medium">{item.criterion}</h3>
+                            <p className="whitespace-pre-wrap">{item.feedback}</p>
+                        </li>
+                    ))}</ul>
+                </section>
+            )}
             <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link className="underline" href={`/etkinlikler/${page.event.slug}/takim/${page.team_id}`}>Takım çalışma alanı</Link>
                 {page.public_url && (

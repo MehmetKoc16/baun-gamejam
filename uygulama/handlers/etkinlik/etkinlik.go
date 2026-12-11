@@ -229,5 +229,9 @@ func PublicShow(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
-	return eventPage("Etkinlik/Detay", inertia.Props{"event": event})
+	links, err := services.From(r).Jam.PublicJamLinks(r, event.Slug)
+	if err != nil {
+		return respondError(err)
+	}
+	return eventPage("Etkinlik/Detay", inertia.Props{"event": event, "jam_links": links})
 }

@@ -170,9 +170,18 @@ func (Etkinlik) Create(ctx context.Context, event models.Event) (int64, error) {
 }
 
 func (Etkinlik) Update(ctx context.Context, id int64, updated models.Event) error {
-	return writeEvent(ctx, id, func(tx context.Context, _ models.Event) error {
+	return writeEvent(ctx, id, func(tx context.Context, current models.Event) error {
 		if !updated.EventDates.Ordered() {
 			return eventInput("dates", "Aşama tarihleri açılış, kapanış, eğitim, jam, teslim ve sonuç sırasını izlemeli.")
+		}
+		if !updated.ResultsPublishAt.Equal(current.ResultsPublishAt) && !date.Now(tx).Before(current.ResultsPublishAt) {
+			exists, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM jam_result_snapshots WHERE event_id = ?)`, id)
+			if err != nil {
+				return err
+			}
+			if exists {
+				return eventInput("dates", "Açıklanmış sonuçların yayın zamanı değiştirilemez.")
+			}
 		}
 		args := []any{updated.Slug, updated.Name, updated.EventYear, updated.Description, updated.Location,
 			updated.ContactDetails, updated.Rules, updated.Visibility}

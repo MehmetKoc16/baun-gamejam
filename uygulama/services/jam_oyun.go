@@ -888,16 +888,30 @@ func selectJuryVersionTx(tx context.Context, eventID, gameID, versionID int64) (
 		return 0, err
 	}
 	target, err := db.SelectOne[struct {
-		ID          int64
-		VersionNo   int
-		SubmittedAt *time.Time
-	}](tx, `SELECT id, version_no, submitted_at FROM game_versions
+		VersionNo        int
+		SubmittedAt      *time.Time
+		IsJurySubmission bool
+	}](tx, `SELECT version_no, submitted_at, is_jury_submission FROM game_versions
 		WHERE event_id = ? AND game_id = ? AND id = ?`, eventID, gameID, versionID)
 	if err != nil {
 		return 0, err
 	}
 	if target.SubmittedAt == nil {
 		return 0, eventInput("version", "Yalnızca teslim edilmiş bir sürüm jüri sürümü olarak seçilebilir.")
+	}
+	if target.IsJurySubmission {
+		return target.VersionNo, nil
+	}
+	locked, err := db.SelectOne[bool](tx, `SELECT
+		EXISTS (SELECT 1 FROM evaluations WHERE event_id = ? AND game_id = ?)
+		OR EXISTS (SELECT 1 FROM awards a JOIN events e ON e.id = a.event_id
+			WHERE a.event_id = ? AND a.game_id = ? AND e.results_publish_at <= ?)`,
+		eventID, gameID, eventID, gameID, date.Now(tx))
+	if err != nil {
+		return 0, err
+	}
+	if locked {
+		return 0, eventInput("version", "Değerlendirilen veya ödülü açıklanan oyunun jüri sürümü değiştirilemez.")
 	}
 
 	if _, err := db.Exec(tx, `UPDATE game_versions SET is_jury_submission = false

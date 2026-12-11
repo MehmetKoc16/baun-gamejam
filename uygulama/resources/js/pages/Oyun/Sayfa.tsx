@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { Shell } from '../../components/Kimlik';
+import { Form, Link } from '@inertiajs/react';
+import { buttonClass, Errors, Shell } from '../../components/Kimlik';
 
 type GameCredit = {
     user_id: number;
@@ -41,7 +41,9 @@ type PublicGame = {
     };
 };
 
-export default function Sayfa({ game }: { game: PublicGame }) {
+export default function Sayfa({ game, vote }: {
+    game: PublicGame; vote: { can_vote: boolean; already_voted: boolean };
+}) {
     const cover = game.version.assets.find((a) => a.asset_type === 'cover');
     const screenshots = game.version.assets.filter((a) => a.asset_type === 'screenshot');
     const downloads = game.version.assets.filter((a) => a.asset_type === 'build' || a.asset_type === 'source');
@@ -54,6 +56,15 @@ export default function Sayfa({ game }: { game: PublicGame }) {
                 {game.version.genre && <span className="text-slate-600">Tür: {game.version.genre}</span>}
                 {game.version.engine && <span className="text-slate-600">Motor: {game.version.engine}</span>}
             </div>
+            {vote.already_voted && <p className="text-sm">Bu etkinlikte zaten oy verdiniz.</p>}
+            {vote.can_vote && (
+                <Form method="post" action={`/etkinlikler/${game.event.slug}/oyunlar/${game.game_slug}/oy`}>
+                    {({ errors, processing }) => <>
+                        <Errors errors={errors} />
+                        <button className={buttonClass} disabled={processing}>Halkın favorisi olarak oy ver</button>
+                    </>}
+                </Form>
+            )}
 
             {cover && (
                 <img src={cover.url} alt={`${game.version.title} kapak görseli`} className="max-h-80 w-full rounded border border-slate-300 object-cover" />

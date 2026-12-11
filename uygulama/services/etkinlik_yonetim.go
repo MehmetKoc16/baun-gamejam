@@ -130,6 +130,8 @@ func (Etkinlik) Revoke(ctx context.Context, eventID, membershipID int64) error {
 
 func validateEventSetting(key, value string) error {
 	switch key {
+	case juryRubricSetting, "esitlik_kurallari", "odul_kategorileri", "halk_oyu_penceresi":
+		return validateJamJurySetting(key, value)
 	case "saat_dilimi":
 		var zone string
 		if json.Unmarshal([]byte(value), &zone) == nil && zone != "" && zone != "Local" {
@@ -269,9 +271,26 @@ func validateEventSetting(key, value string) error {
 }
 
 func (Etkinlik) SaveSetting(ctx context.Context, eventID int64, key, value string) error {
-	return writeEvent(ctx, eventID, func(tx context.Context, _ models.Event) error {
+	return writeEvent(ctx, eventID, func(tx context.Context, event models.Event) error {
 		if err := validateEventSetting(key, value); err != nil {
 			return err
+		}
+		switch key {
+		case juryRubricSetting, "esitlik_kurallari", "odul_kategorileri", "halk_oyu_penceresi":
+			if _, err := requireEventOrganizer(tx, eventID); err != nil {
+				return err
+			}
+			if err := verifyJamJuryOpen(tx, event); err != nil {
+				return err
+			}
+		}
+		if key == juryRubricSetting {
+			var version int
+			_ = json.Unmarshal([]byte(value), &version)
+			if err := activateJuryVersion(tx, eventID, version); err != nil {
+				return err
+			}
+			return eventAudit(tx, eventID, eventID, "juri_kriter_surumu_secildi", "judging_criteria", nil, nil)
 		}
 		id, err := db.SelectOne[int64](tx, `INSERT INTO event_settings (event_id, setting_key, value, updated_at)
 			VALUES (?, ?, CAST(? AS jsonb), ?) ON CONFLICT (event_id, setting_key)
