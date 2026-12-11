@@ -606,6 +606,9 @@ func (Kamp) RemoveInstructor(ctx context.Context, eventID, trainingID, assignmen
 			return err
 		}
 		if _, err := db.Exec(tx, `DELETE FROM training_instructors WHERE id = ?`, row.ID); err != nil {
+			if isSQLState(err, "23503") {
+				return eventInput("assignment", "Hakedişi oluşturulmuş eğitmen ataması kaldırılamaz.")
+			}
 			return err
 		}
 		return auditScoped(tx, info, &actor.ID, &row.ID, &eventID, "egitmen_cikarildi", "training_instructor",

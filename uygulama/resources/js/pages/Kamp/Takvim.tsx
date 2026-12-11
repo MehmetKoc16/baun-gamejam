@@ -90,6 +90,7 @@ export default function Takvim({ schedule }: { schedule: CampSchedule }) {
                 )}
                 {schedule.is_instructor && (
                     <div className="ml-auto flex items-center gap-2">
+                        <Link className="underline" href={`${campBase}/hakedisim`}>Hakedişim</Link>
                         <Link
                             href={campBase}
                             className={`rounded px-3 py-1 ${!schedule.only_mine ? 'bg-slate-900 text-white' : 'border border-slate-400'}`}
