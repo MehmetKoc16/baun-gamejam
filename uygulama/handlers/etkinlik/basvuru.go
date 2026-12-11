@@ -55,24 +55,37 @@ func Applications(r *web.Request) *web.Response {
 	params := r.URL.Query()
 	category := strings.TrimSpace(params.Get("kategori"))
 	status := strings.TrimSpace(params.Get("durum"))
-	before, _ := strconv.ParseInt(params.Get("once"), 10, 64)
+	decision := strings.TrimSpace(params.Get("karar"))
+	minScore := strings.TrimSpace(params.Get("min_puan"))
+	maxScore := strings.TrimSpace(params.Get("max_puan"))
+	classYear, _ := strconv.Atoi(strings.TrimSpace(params.Get("sinif")))
+	if classYear < 0 {
+		classYear = 0
+	}
 
-	event, rows, categories, err := services.From(r).Basvuru.ListForEvent(r, eventID(r), category, status, max(before, 0))
+	filter := services.ApplicationFilter{
+		Category: category,
+		Status:   status,
+		Class:    classYear,
+		Decision: decision,
+		MinScore: minScore,
+		MaxScore: maxScore,
+	}
+	event, rows, categories, isOrg, err := services.From(r).Degerlendirme.ListApplications(r, eventID(r), filter)
 	if err != nil {
 		return respondError(err)
-	}
-	var next int64
-	if len(rows) > services.ApplicationPageSize {
-		rows = rows[:services.ApplicationPageSize]
-		next = rows[len(rows)-1].ID
 	}
 	return eventPage("Etkinlik/Basvurular", inertia.Props{
 		"event":          event,
 		"applications":   rows,
 		"categories":     categories,
-		"next":           next,
+		"isOrganizer":    isOrg,
 		"categoryFilter": category,
 		"statusFilter":   status,
+		"classFilter":    classYear,
+		"decisionFilter": decision,
+		"minScoreFilter": minScore,
+		"maxScoreFilter": maxScore,
 	})
 }
 
@@ -88,10 +101,15 @@ func ApplicationShow(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
+	eval, err := services.From(r).Degerlendirme.ApplicationDetail(r, event, detail)
+	if err != nil {
+		return respondError(err)
+	}
 	return eventPage("Etkinlik/BasvuruDetay", inertia.Props{
 		"event":                 event,
 		"application":           detail,
 		"canDownloadTranscript": canDownload,
+		"evaluation":            eval,
 	})
 }
 

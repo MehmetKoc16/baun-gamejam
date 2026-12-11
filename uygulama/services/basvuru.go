@@ -57,6 +57,7 @@ type PublicEventForApplication struct {
 	EventYear           int       `json:"event_year"`
 	ApplicationOpensAt  time.Time `json:"application_opens_at"`
 	ApplicationClosesAt time.Time `json:"application_closes_at"`
+	ResultsPublishAt    time.Time `json:"results_publish_at"`
 }
 
 func (e PublicEventForApplication) WindowOpen(ctx context.Context) bool {
@@ -66,7 +67,7 @@ func (e PublicEventForApplication) WindowOpen(ctx context.Context) bool {
 
 func (Basvuru) findPublicEvent(ctx context.Context, slug string) (PublicEventForApplication, error) {
 	return publicEvents().Where("slug", "=", slug).
-		Select("id", "slug", "name", "event_year", "application_opens_at", "application_closes_at").
+		Select("id", "slug", "name", "event_year", "application_opens_at", "application_closes_at", "results_publish_at").
 		First[PublicEventForApplication](ctx)
 }
 
@@ -162,6 +163,13 @@ func (b Basvuru) Workspace(ctx context.Context, slug string, sess ApplicantSessi
 	app, err := b.findByEventAndStudent(ctx, event.ID, sess.StudentID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return ApplicantWorkspace{}, err
+	}
+	if app != nil && !date.Now(ctx).Before(event.ResultsPublishAt) {
+		outcomeLabel, err := publishedSelectionLabel(ctx, app.ID)
+		if err != nil {
+			return ApplicantWorkspace{}, err
+		}
+		app.SelectionOutcome = outcomeLabel
 	}
 	var formVersion FormVersion
 	if app != nil {

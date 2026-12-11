@@ -165,6 +165,38 @@ func validateEventSetting(key, value string) error {
 			return nil
 		}
 		return eventInput("value", "İzinli e-posta alanlarını bir JSON dizisi olarak girin. Örnek: [\"ogr.ornek.edu.tr\"].")
+	case "aktif_kriter_surumu":
+		var ver *int
+		if json.Unmarshal([]byte(value), &ver) == nil && ver != nil && *ver > 0 {
+			return nil
+		}
+		return eventInput("value", "Aktif kriter sürümü pozitif bir tam sayı olmalı.")
+	case "notlar_paylasimli":
+		var shared *bool
+		if json.Unmarshal([]byte(value), &shared) == nil && shared != nil {
+			return nil
+		}
+		return eventInput("value", "Not paylaşım ayarı true veya false olmalı.")
+	case "oncelik_sirasi":
+		var order []string
+		if json.Unmarshal([]byte(value), &order) == nil && len(order) > 0 {
+			allowed := []string{"onceki_ret", "oncelikli_sinif", "puan"}
+			seen := make(map[string]bool, len(order))
+			for _, item := range order {
+				if !slices.Contains(allowed, item) || seen[item] {
+					return eventInput("value", "Öncelik sırası tekrarsız olarak \"onceki_ret\", \"oncelikli_sinif\", \"puan\" değerlerinden oluşmalı.")
+				}
+				seen[item] = true
+			}
+			return nil
+		}
+		return eventInput("value", "Öncelik sırasını JSON dizisi olarak girin. Örnek: [\"onceki_ret\",\"oncelikli_sinif\",\"puan\"].")
+	case "yedek_sayisi":
+		var count *int
+		if json.Unmarshal([]byte(value), &count) == nil && count != nil && *count >= 0 && *count <= 1000 {
+			return nil
+		}
+		return eventInput("value", "Yedek sayısı 0 ile 1000 arasında bir tam sayı olmalı.")
 	default:
 		return eventInput("key", "Bilinmeyen etkinlik ayarı.")
 	}

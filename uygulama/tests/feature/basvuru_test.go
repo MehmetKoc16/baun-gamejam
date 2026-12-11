@@ -66,6 +66,8 @@ func basvuruPenceresineGit(t *testing.T, c *laraveltest.Client) {
 		t.Fatal(err)
 	}
 	if adminVar {
+		// Oturum hâlâ açıksa giriş sayfası yönlendirir; önce çıkış yap (oturum yoksa etkisizdir).
+		c.Post("/cikis", url.Values{})
 		girisYap(c, "etkinlik-yoneticisi@ornek.edu.tr", eskiParola)
 	}
 }

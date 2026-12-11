@@ -8,14 +8,18 @@ import (
 )
 
 type Services struct {
-	Kimlik   Kimlik
-	Etkinlik Etkinlik
-	Basvuru  Basvuru
-	Fakulte  Fakulte
+	Kimlik        Kimlik
+	Etkinlik      Etkinlik
+	Basvuru       Basvuru
+	Fakulte       Fakulte
+	Degerlendirme Degerlendirme
+	GitHubToken   string
 }
 
-func New(_ *config.Env, _ *laravel.App) Services {
-	return Services{}
+func New(env *config.Env, _ *laravel.App) Services {
+	return Services{
+		GitHubToken: env.String("GITHUB_TOKEN", ""),
+	}
 }
 
 func From(ctx context.Context) *Services {

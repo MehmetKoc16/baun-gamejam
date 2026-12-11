@@ -43,6 +43,11 @@ type AuditState struct {
 	ChangedFields     []string `json:"changed_fields,omitempty"`
 	FileID            *int64   `json:"file_id,omitempty"`
 	FacultyID         *int64   `json:"faculty_id,omitempty"`
+	RubricVersion     *int     `json:"rubric_version,omitempty"`
+	CriterionID       *int64   `json:"criterion_id,omitempty"`
+	DecisionOutcome   string   `json:"decision_outcome,omitempty"`
+	WaitlistPosition  *int     `json:"waitlist_position,omitempty"`
+	ExportCount       *int     `json:"export_count,omitempty"`
 }
 
 func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {
