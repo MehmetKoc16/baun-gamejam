@@ -86,10 +86,17 @@ export default function Takvim({ schedule }: { schedule: CampSchedule }) {
                         <Link className="underline" href={`${management}/${event.id}/devam`}>
                             Devam raporu
                         </Link>
+                        <Link className="underline" href={`${management}/${event.id}/izleme`}>
+                            Jam izleme
+                        </Link>
+                        <Link className="underline" href={`/etkinlikler/${event.slug}/destek`}>
+                            Destek talepleri
+                        </Link>
                     </>
                 )}
                 {schedule.is_instructor && (
                     <div className="ml-auto flex items-center gap-2">
+                        <Link className="underline" href={`/etkinlikler/${event.slug}/destek`}>Destek talepleri</Link>
                         <Link className="underline" href={`${campBase}/hakedisim`}>Hakedişim</Link>
                         <Link
                             href={campBase}

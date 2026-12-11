@@ -67,6 +67,13 @@ type AuditState struct {
 	TeamRunStatus           string   `json:"team_run_status,omitempty"`
 	InputCount              *int     `json:"input_count,omitempty"`
 	TeamCount               *int     `json:"team_count,omitempty"`
+	GameID                  *int64   `json:"game_id,omitempty"`
+	GameStatus              string   `json:"game_status,omitempty"`
+	GameVersionID           *int64   `json:"game_version_id,omitempty"`
+	VersionNo               *int     `json:"version_no,omitempty"`
+	SupportRequestID        *int64   `json:"support_request_id,omitempty"`
+	SupportStatus           string   `json:"support_status,omitempty"`
+	Reason                  string   `json:"reason,omitempty"`
 }
 
 func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {

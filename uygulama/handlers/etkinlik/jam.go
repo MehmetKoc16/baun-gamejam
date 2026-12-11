@@ -212,3 +212,45 @@ func ExtendDeadline(r *web.Request) *web.Response {
 	}
 	return jamSaved(r, "tema", "Teslim süresi uzatıldı.")
 }
+
+func JamMonitoring(r *web.Request) *web.Response {
+	view, err := services.From(r).Jam.JamMonitoringOverview(r, eventID(r))
+	if err != nil {
+		return jamRespondError(err)
+	}
+	return eventPage("Etkinlik/JamIzleme", inertia.Props{"page": view})
+}
+
+type organizerJuryForm struct {
+	Reason string `json:"reason"`
+}
+
+func JamSelectJury(r *web.Request) *web.Response {
+	gameID, err := r.PathInt("game")
+	if err != nil || gameID <= 0 {
+		return web.Abort(http.StatusNotFound)
+	}
+	versionID, err := r.PathInt("version")
+	if err != nil || versionID <= 0 {
+		return web.Abort(http.StatusNotFound)
+	}
+	form, err := r.Bind[organizerJuryForm]()
+	if err != nil {
+		return jamRespondError(err)
+	}
+	if err := services.From(r).Jam.SelectJuryVersionByOrganizer(r, eventID(r), gameID, versionID, form.Reason, services.Istekten(r)); err != nil {
+		return jamRespondError(err)
+	}
+	return jamSaved(r, "izleme", "Jüri sürümü organizatör tarafından güncellendi.")
+}
+
+func JamPublishGame(r *web.Request) *web.Response {
+	gameID, err := r.PathInt("game")
+	if err != nil || gameID <= 0 {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err := services.From(r).Jam.PublishGame(r, eventID(r), gameID, services.Istekten(r)); err != nil {
+		return jamRespondError(err)
+	}
+	return jamSaved(r, "izleme", "Oyun yayınlandı.")
+}

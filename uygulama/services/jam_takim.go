@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"io"
 	randv2 "math/rand/v2"
-	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -125,6 +124,10 @@ type TeamWorkspaceView struct {
 	IsOrganizer                 bool                     `json:"is_organizer"`
 	IsParticipant               bool                     `json:"is_participant"`
 	CreativeInputs              []TeamCreativeInputGroup `json:"creative_inputs"`
+	Tasks                       []TeamTaskView           `json:"tasks"`
+	Devlogs                     []DevlogView             `json:"devlogs"`
+	SupportRequests             []SupportRequestView     `json:"support_requests"`
+	GameSummary                 *TeamGameSummary         `json:"game_summary"`
 }
 
 func teamSizeBoundsSetting(ctx context.Context, eventID int64) (minSize, maxSize int, hasBounds bool, err error) {
@@ -1146,6 +1149,23 @@ func (Jam) TeamWorkspace(ctx context.Context, slug string, requestedTeamID int64
 		logoURL = fmt.Sprintf("/etkinlikler/%s/takim/%d/logo", access.Event.Slug, teamRow.ID)
 	}
 
+	tasks, err := listTeamTasks(ctx, access.Event.ID, access.TeamID)
+	if err != nil {
+		return TeamWorkspaceView{}, err
+	}
+	devlogs, err := listDevlogs(ctx, access.Event.ID, access.TeamID)
+	if err != nil {
+		return TeamWorkspaceView{}, err
+	}
+	supports, err := listTeamSupportRequests(ctx, access.Event.ID, access.TeamID)
+	if err != nil {
+		return TeamWorkspaceView{}, err
+	}
+	gameSummary, err := loadTeamGameSummary(ctx, access.Event.ID, access.TeamID)
+	if err != nil {
+		return TeamWorkspaceView{}, err
+	}
+
 	return TeamWorkspaceView{
 		Event: EventSummary{
 			ID:        access.Event.ID,
@@ -1170,11 +1190,15 @@ func (Jam) TeamWorkspace(ctx context.Context, slug string, requestedTeamID int64
 			Members:       members,
 			MissingByCat:  map[string]int{},
 		},
-		LogoURL:        logoURL,
-		CanEdit:        access.Event.Status != models.EventArchived && (access.IsParticipant || access.IsOrganizer),
-		IsOrganizer:    access.IsOrganizer,
-		IsParticipant:  access.IsParticipant,
-		CreativeInputs: creativeGroups,
+		LogoURL:         logoURL,
+		CanEdit:         access.Event.Status != models.EventArchived && (access.IsParticipant || access.IsOrganizer),
+		IsOrganizer:     access.IsOrganizer,
+		IsParticipant:   access.IsParticipant,
+		CreativeInputs:  creativeGroups,
+		Tasks:           tasks,
+		Devlogs:         devlogs,
+		SupportRequests: supports,
+		GameSummary:     gameSummary,
 	}, nil
 }
 
@@ -1238,11 +1262,9 @@ func (Jam) UpdateTeamProfile(ctx context.Context, slug string, requestedTeamID i
 	if len([]rune(profile)) > 4000 || strings.ContainsRune(profile, 0) {
 		return eventInput("profile", "Takım profili en fazla 4000 karakter olabilir.")
 	}
-	if repoURL != "" {
-		parsed, err := url.Parse(repoURL)
-		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || len(repoURL) > 500 {
-			return eventInput("repository_url", "Depo bağlantısı geçerli bir http veya https adresi olmalıdır.")
-		}
+	repoURL, err = validateGitHubRepoURL("repository_url", repoURL)
+	if err != nil {
+		return err
 	}
 
 	var storedKey, storedMime string

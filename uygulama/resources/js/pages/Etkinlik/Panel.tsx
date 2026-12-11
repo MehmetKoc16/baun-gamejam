@@ -164,6 +164,8 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={base + '/devam'}>Devam raporu</Link>
                 <Link className="underline" href={base + '/takimlar'}>Takımlar</Link>
                 <Link className="underline" href={base + '/tema'}>Tema ve süre</Link>
+                <Link className="underline" href={base + '/izleme'}>Jam izleme</Link>
+                <Link className="underline" href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
                 {event.status === 'published' && event.visibility === 'public' && (
                     <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>

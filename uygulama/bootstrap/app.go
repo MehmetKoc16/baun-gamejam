@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"strings"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -24,6 +26,7 @@ import (
 
 func Options() laravel.Options {
 	var trustedProxies []string
+	var gameSandboxHost string
 
 	return laravel.Options{
 		Configure: func(cfg *config.Config, env *config.Env) {
@@ -32,6 +35,7 @@ func Options() laravel.Options {
 			cfg.Session.Encrypt = true
 			cfg.Session.HTTPOnly = true
 			trustedProxies = env.List("TRUSTED_PROXIES")
+			gameSandboxHost = strings.TrimSpace(env.String("GAME_SANDBOX_HOST", ""))
 		},
 		Register: func(app *laravel.Registrar) error {
 			app.Mailer("log", services.PrivateMailLog{})
@@ -48,6 +52,7 @@ func Options() laravel.Options {
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
+			Bare:     routes.GameSandbox(&gameSandboxHost),
 			Channels: routes.Channels,
 			Health:   "/up",
 		},
