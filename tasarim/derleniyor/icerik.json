@@ -1,0 +1,176 @@
+{
+  "bolgeler": {
+    "basvuru": {
+      "ad": "Liman",
+      "karakter": "Liman Defterdarı",
+      "diyalog": [
+        "Bu yıl 16 programcı, 8 tasarımcı alıyoruz. Kimler başvurabilir, deftere tek tek yazdım.",
+        "Defter 10 Şubat'ta açılır, 28 Şubat'ta kapanır. Geç kalanı gemi beklemez.",
+        "Adını deftere yaz, gerisini biz hallederiz. Tüm koşullar ve takvim panelde hazır."
+      ],
+      "panel": {
+        "baslik": "01 · Liman: Başvuru",
+        "bolumler": [
+          {
+            "baslik": "Kontenjan ve öncelik",
+            "liste": [
+              "Toplam 24 katılımcı: 16 programcı ve 8 tasarımcı ayrı değerlendirilir.",
+              "Öncelik 2. ve 3. sınıf öğrencilerine verilir; kontenjan kalırsa diğer sınıflar değerlendirilir.",
+              "Başvuru sırasında güncel transkript yüklenir (PDF, en fazla 10 MB)."
+            ]
+          },
+          {
+            "baslik": "Başvuru takvimi",
+            "liste": [
+              "Başvuru açılışı: 10 Şubat 2027",
+              "Başvuru kapanışı: 28 Şubat 2027 23:59",
+              "Kabul ve katılım onayı: Mart ilk haftası"
+            ]
+          },
+          {
+            "baslik": "Kayıt defteri",
+            "metin": "Başvurular bireysel alınır. Kabul edilen katılımcılar kamp öncesinde 2 programcı ve 1 tasarımcıdan oluşan 8 dengeli takıma yerleştirilir."
+          }
+        ],
+        "eylem": {
+          "metin": "Başvuru formunu aç",
+          "hedef": "#kapanis"
+        }
+      }
+    },
+    "kamp": {
+      "ad": "Kamp",
+      "karakter": "Kamp Mentorları",
+      "diyalog": [
+        "Üç hafta, altı uygulamalı atölye. Her akşam kamp ateşinde prototipler gösterilir.",
+        "Oyun döngüsü, shader temelleri ve ses tasarımını birlikte kuruyoruz. Her çadırda ayrı bir beceri işlenir.",
+        "Yoklama direğine her gün uğra. Devam şartı %80; sertifika ve jam bileti buna bağlı."
+      ],
+      "panel": {
+        "baslik": "02 · Kamp Ateşi: Eğitim Kampı",
+        "bolumler": [
+          {
+            "baslik": "Kamp takvimi",
+            "metin": "8 – 26 Mart 2027 tarihleri arasında üç hafta sürer. Haftada iki uygulamalı oturum ve akşam prototip paylaşımları yapılır."
+          },
+          {
+            "baslik": "Altı atölye",
+            "liste": [
+              "01 · Oyun döngüsü ve hızlı prototipleme",
+              "02 · Sahne mimarisi ve 2D/3D varlık hazırlığı",
+              "03 · Shader, ışık ve görsel atmosfer temelleri",
+              "04 · Ses tasarımı ve oyuncu geri bildirimi",
+              "05 · Arayüz tasarımı ve erişilebilir kontroller",
+              "06 · Takım içi üretim ve sürüm kontrolü"
+            ]
+          },
+          {
+            "baslik": "Yoklama ve devam şartı",
+            "metin": "Her oturumda QR kod ile yoklama alınır. Game Jam'e katılmak ve katılım belgesi almak için en az %80 devam gerekir."
+          }
+        ]
+      }
+    },
+    "jam": {
+      "ad": "Volkan",
+      "karakter": "Volkan Gözcüsü",
+      "diyalog": [
+        "Kurallar taşa yazıldı. Okumadan krater yanına gelme.",
+        "Sekiz takım, her birinde 2 programcı ve 1 tasarımcı. Takımları ada kurar.",
+        "Tema 2 Nisan 18:00'de kraterden yükselecek. Ondan sonra 48 saat kesintisiz geri sayım başlar."
+      ],
+      "panel": {
+        "baslik": "03 · Volkan: Game Jam",
+        "bolumler": [
+          {
+            "baslik": "Jam kuralları ve teslim",
+            "liste": [
+              "Süre: 2 Nisan 2027 18:00 – 4 Nisan 2027 18:00 (48 saat).",
+              "Tüm oyun kodu ve özgün varlıklar jam süresi içinde üretilir.",
+              "Teslim biçimi: tarayıcıda doğrudan oynanabilen HTML5 paketi."
+            ]
+          },
+          {
+            "baslik": "Takım kurma kuralı",
+            "metin": "Toplam 8 takım yarışır. Her takımda 2 programcı ve 1 tasarımcı bulunur; eşleştirmeler kamp boyunca yapılan tanışma oturumlarıyla dengelenir."
+          },
+          {
+            "baslik": "Gizli tema saati",
+            "metin": "Tema 2 Nisan 18:00'de açılışla birlikte açıklanır. Açıklama anına kadar tema gizli tutulur ve tüm takımlar aynı anda başlar."
+          }
+        ]
+      }
+    },
+    "odul": {
+      "ad": "Kale",
+      "karakter": "Kale Kâhyası",
+      "diyalog": [
+        "Jüri dört ölçüte bakar. Hepsini kale kapısının üstüne kazıdık.",
+        "Şeref salonunda geçmiş yılların oyunları durur. Hepsini oynamak serbest.",
+        "Tören 9 Nisan'da kalede yapılır. Sertifikanı belge masasından numarayla doğrulayabilirsin."
+      ],
+      "panel": {
+        "baslik": "04 · Kale: Sonuçlar ve Ödül",
+        "bolumler": [
+          {
+            "baslik": "Jüri kriterleri",
+            "liste": [
+              "Oynanış ve eğlence · %30",
+              "Tema uyumu ve özgünlük · %25",
+              "Görsel ve işitsel tutarlılık · %25",
+              "Teknik uygulama ve kararlılık · %20"
+            ]
+          },
+          {
+            "baslik": "Ödül töreni ve şeref salonu",
+            "metin": "9 Nisan 2027'de tüm oyunlar sahnede oynanır, jüri ödülleri ve Halkın Favorisi ilan edilir. Tüm dönem oyunları arşivde kalıcı olarak sergilenir."
+          },
+          {
+            "baslik": "Belge masası",
+            "metin": "Kamp ve jam koşullarını tamamlayan katılımcılara benzersiz numaralı ve QR doğrulamalı dönem sertifikası düzenlenir."
+          }
+        ]
+      }
+    }
+  },
+  "siseler": {
+    "sise-1": {
+      "soru": "Kimler başvurabilir?",
+      "cevap": "Balıkesir Üniversitesi öğrencileri programcı veya tasarımcı kontenjanına bireysel olarak başvurabilir. 2. ve 3. sınıf öğrencilerine öncelik tanınır."
+    },
+    "sise-2": {
+      "soru": "Takım nasıl kurulur?",
+      "cevap": "Hazır takımla gelmen gerekmez. Kabul edilen 16 programcı ve 8 tasarımcı, kamp öncesinde 2 programcı + 1 tasarımcı olacak şekilde 8 dengeli takıma yerleştirilir."
+    },
+    "sise-3": {
+      "soru": "Laptop gerekir mi?",
+      "cevap": "Evet, kamp atölyeleri ve 48 saatlik Game Jam boyunca kendi bilgisayarınla çalışman önerilir. İhtiyaç hâlinde laboratuvar desteği sağlanır."
+    },
+    "sise-4": {
+      "soru": "Daha önce oyun geliştirme deneyimi şart mı?",
+      "cevap": "Hayır, şart değil. Üç haftalık eğitim kampı temel oyun döngüsünden paketlemeye kadar tüm aşamaları sıfırdan kapsar."
+    },
+    "sise-5": {
+      "soru": "Etkinlik ücretli mi?",
+      "cevap": "Hayır, eğitim kampı ve 48 saatlik Game Jam tamamen ücretsizdir."
+    },
+    "sise-6": {
+      "soru": "Devam şartı nedir?",
+      "cevap": "Kamp atölyelerinde QR yoklama ile en az %80 devam şartı aranır. Jam katılımı ve dönem sertifikası bu koşula bağlıdır."
+    }
+  },
+  "telsiz": {
+    "baslangic": [
+      "Ada yarım kaldı; fener sönük, kamp kül, volkan uykuda. Birlikte yeniden derleyelim mi?",
+      "Pusula seni dört iskeleye götürür: Liman, Kamp, Volkan ve Kale. İskele yakınına gelince E ile karaya çık."
+    ],
+    "ipucu": [
+      "Fener Bekçisi: Üst ortadaki pusula şeridi seçili iskeleyi gösterir. Sol üstteki görev günlüğünden hedefi değiştirebilirsin.",
+      "Fener Bekçisi: Denizde parlayan altı şişe yüzüyor. Yakınından geçersen sık sorulan bir sorunun yanıtı açılır.",
+      "Fener Bekçisi: Kıyıdaki yedi gizli bug hâlâ tıklanarak yakalanabilir. Açık sudaki şamandıralardan geçersen yarış başlar."
+    ],
+    "final": [
+      "Fener yandı, ateş yükseldi, volkan uyandı ve kale kapısı açıldı. Ada yeniden derlendi; şimdi sıra senin oyununda."
+    ]
+  }
+}
