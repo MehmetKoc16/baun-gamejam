@@ -22,6 +22,7 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
                         {user.is_system_admin && (
                             <>
                                 <Link href="/yonetim/kullanicilar">Kullanıcılar</Link>
+                                <Link href="/yonetim/fakulteler">Fakülteler</Link>
                                 <Link href="/yonetim/denetim">Denetim kaydı</Link>
                             </>
                         )}

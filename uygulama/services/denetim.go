@@ -29,14 +29,20 @@ func Istekten(r *web.Request) IstekBilgisi {
 
 // Denetim anlık görüntüleri yalnız bu açık alan listesinden oluşur.
 type AuditState struct {
-	Active           *bool   `json:"is_active,omitempty"`
-	SystemAdmin      *bool   `json:"is_system_admin,omitempty"`
-	RevokedSessions  *int64  `json:"revoked_sessions,omitempty"`
-	SessionReference *string `json:"session_reference,omitempty"`
-	EventStatus      string  `json:"event_status,omitempty"`
-	Role             string  `json:"role,omitempty"`
-	SettingKey       string  `json:"setting_key,omitempty"`
-	Capacity         *int32  `json:"capacity,omitempty"`
+	Active            *bool    `json:"is_active,omitempty"`
+	SystemAdmin       *bool    `json:"is_system_admin,omitempty"`
+	RevokedSessions   *int64   `json:"revoked_sessions,omitempty"`
+	SessionReference  *string  `json:"session_reference,omitempty"`
+	EventStatus       string   `json:"event_status,omitempty"`
+	Role              string   `json:"role,omitempty"`
+	SettingKey        string   `json:"setting_key,omitempty"`
+	Capacity          *int32   `json:"capacity,omitempty"`
+	ApplicationStatus string   `json:"application_status,omitempty"`
+	Category          string   `json:"category,omitempty"`
+	FormVersion       *int     `json:"form_version,omitempty"`
+	ChangedFields     []string `json:"changed_fields,omitempty"`
+	FileID            *int64   `json:"file_id,omitempty"`
+	FacultyID         *int64   `json:"faculty_id,omitempty"`
 }
 
 func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {

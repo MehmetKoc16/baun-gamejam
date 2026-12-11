@@ -10,6 +10,8 @@ import (
 type Services struct {
 	Kimlik   Kimlik
 	Etkinlik Etkinlik
+	Basvuru  Basvuru
+	Fakulte  Fakulte
 }
 
 func New(_ *config.Env, _ *laravel.App) Services {

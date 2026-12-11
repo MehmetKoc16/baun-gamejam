@@ -17,6 +17,7 @@ const settingFields = [
     { key: 'takim_boyutu', label: 'Takım boyutu', hint: '{"min": 2, "max": 5}' },
     { key: 'oncelikli_siniflar', label: 'Öncelikli sınıflar', hint: '[3, 4]' },
     { key: 'devam_esigi_yuzde', label: 'Devam eşiği (%)', hint: '80' },
+    { key: 'izinli_eposta_alanlari', label: 'İzinli e-posta alanları', hint: '["ogr.ornek.edu.tr"]' },
 ];
 
 type Member = { id: number; public_name: string; role: string; revoked_at: string | null };
@@ -145,6 +146,8 @@ export default function Panel({ event, members, settings, quotas }: Props) {
             <div className="flex flex-wrap items-center gap-4">
                 <Link className="underline" href={management}>Etkinlik yönetimi</Link>
                 <span>{statuses[event.status]}</span>
+                <Link className="underline" href={base + '/basvurular'}>Başvurular</Link>
+                <Link className="underline" href={base + '/form'}>Başvuru formu</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
                 {event.status === 'published' && event.visibility === 'public' && (
                     <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>

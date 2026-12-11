@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/basvuru"
 	"app/handlers/etkinlik"
 	"app/handlers/kimlik"
 	"app/handlers/welcome"
@@ -19,6 +20,17 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Get("/", welcome.Show)
 	route.Get("/etkinlikler", etkinlik.PublicIndex)
 	route.Get("/etkinlikler/{slug}", etkinlik.PublicShow)
+	route.Get("/etkinlikler/{slug}/basvuru", basvuru.AccessPage)
+	route.Post("/etkinlikler/{slug}/basvuru", basvuru.RequestAccess).Middleware(middleware.ThrottlePerMinute(5))
+	route.Get("/etkinlikler/{slug}/basvuru/dogrula", basvuru.VerifyPage)
+	route.Post("/etkinlikler/{slug}/basvuru/dogrula", basvuru.Verify).Middleware(middleware.ThrottlePerMinute(20))
+	route.Post("/etkinlikler/{slug}/basvuru/cikis", basvuru.Logout)
+	route.Get("/etkinlikler/{slug}/basvurum", basvuru.Show)
+	route.Post("/etkinlikler/{slug}/basvurum", basvuru.Store)
+	route.Post("/etkinlikler/{slug}/basvurum/guncelle", basvuru.Update)
+	route.Put("/etkinlikler/{slug}/basvurum", basvuru.Update)
+	route.Post("/etkinlikler/{slug}/basvurum/geri-cek", basvuru.Withdraw)
+	route.Get("/basvurular/{application}/transkript", basvuru.DownloadTranscript)
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/giris", kimlik.LoginPage).Name("login")
@@ -54,6 +66,11 @@ func Web(route *routing.Router, _ *config.Config) {
 				route.Delete("/uyeler/{membership}", etkinlik.DestroyMembership)
 				route.Post("/ayarlar", etkinlik.StoreSetting)
 				route.Post("/kontenjanlar", etkinlik.StoreQuota)
+				route.Get("/form", etkinlik.FormIndex)
+				route.Post("/form", etkinlik.FormPublish)
+				route.Get("/basvurular", etkinlik.Applications)
+				route.Get("/basvurular/{application}", etkinlik.ApplicationShow)
+				route.Get("/basvurular/{application}/transkript", etkinlik.ApplicationTranscript)
 			})
 		})
 		route.Prefix("/yonetim").Middleware(yonetim.RequireAdmin{}).Group(func(route *routing.Router) {
@@ -61,6 +78,11 @@ func Web(route *routing.Router, _ *config.Config) {
 			route.Post("/kullanicilar", yonetim.CreateAccount)
 			route.Post("/kullanicilar/{user}/pasiflestir", yonetim.Deactivate)
 			route.Get("/denetim", yonetim.Audit)
+			route.Get("/fakulteler", yonetim.Faculties)
+			route.Post("/fakulteler", yonetim.CreateFaculty)
+			route.Post("/fakulteler/{faculty}/durum", yonetim.SetFacultyStatus)
+			route.Post("/fakulteler/{faculty}/bolumler", yonetim.CreateDepartment)
+			route.Post("/bolumler/{department}/durum", yonetim.SetDepartmentStatus)
 		})
 	})
 

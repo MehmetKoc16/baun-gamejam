@@ -12,7 +12,12 @@ export default function Detay({ event }: { event: PublicEvent & { time_zone: str
     }
     return (
         <Shell title={event.name}>
-            <Link className="underline" href="/etkinlikler">Tüm etkinlikler</Link>
+            <div className="flex flex-wrap items-center gap-4">
+                <Link className="underline" href="/etkinlikler">Tüm etkinlikler</Link>
+                <Link className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white" href={`/etkinlikler/${event.slug}/basvuru`}>
+                    Başvuru yap / Başvurumu takip et
+                </Link>
+            </div>
             <p>{event.event_year}{event.location && ' · ' + event.location}</p>
             {event.description && <p className="whitespace-pre-wrap">{event.description}</p>}
             <section className="space-y-2">

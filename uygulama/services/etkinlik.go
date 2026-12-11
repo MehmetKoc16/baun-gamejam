@@ -141,6 +141,9 @@ func (Etkinlik) Create(ctx context.Context, event models.Event) (int64, error) {
 		if err != nil {
 			return 0, err
 		}
+		if err := createDefaultFormVersion(tx, id); err != nil {
+			return 0, err
+		}
 		return id, eventAudit(tx, id, id, "etkinlik_olusturuldu", "event", nil, &AuditState{EventStatus: models.EventDraft})
 	})
 }
@@ -199,6 +202,9 @@ func (Etkinlik) Copy(ctx context.Context, sourceID int64, slug string, year int,
 		}
 		if _, err := db.Exec(tx, `INSERT INTO event_quotas (event_id, category, capacity)
 			SELECT ?, category, capacity FROM event_quotas WHERE event_id = ?`, id, sourceID); err != nil {
+			return 0, err
+		}
+		if err := copyLatestFormVersion(tx, sourceID, id); err != nil {
 			return 0, err
 		}
 		actor := models.CurrentUser(tx)

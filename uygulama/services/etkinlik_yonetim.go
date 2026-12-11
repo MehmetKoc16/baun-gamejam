@@ -151,6 +151,20 @@ func validateEventSetting(key, value string) error {
 			return nil
 		}
 		return eventInput("value", "Devam eşiği 0 ile 100 arasında bir sayı olmalı.")
+	case "izinli_eposta_alanlari":
+		var domains []string
+		if json.Unmarshal([]byte(value), &domains) == nil && domains != nil {
+			seen := make(map[string]bool)
+			for _, domain := range domains {
+				clean := strings.ToLower(strings.TrimSpace(domain))
+				if clean == "" || len(clean) > 253 || strings.ContainsAny(clean, " \t\r\n@/") || !strings.Contains(clean, ".") || strings.HasPrefix(clean, ".") || strings.HasSuffix(clean, ".") || seen[clean] {
+					return eventInput("value", "İzinli e-posta alanları tekrarsız ve geçerli alan adları olmalı. Örnek: [\"ogr.ornek.edu.tr\"].")
+				}
+				seen[clean] = true
+			}
+			return nil
+		}
+		return eventInput("value", "İzinli e-posta alanlarını bir JSON dizisi olarak girin. Örnek: [\"ogr.ornek.edu.tr\"].")
 	default:
 		return eventInput("key", "Bilinmeyen etkinlik ayarı.")
 	}
