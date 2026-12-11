@@ -1,21 +1,18 @@
-interface Props {
-    error: {
-        status: number;
-        message: string;
-    };
-}
+import { Link } from '@inertiajs/react';
 
-export default function Error({ error }: Props) {
+const messages: Record<number, string> = {
+    403: 'Bu sayfayı görüntüleme yetkiniz yok.',
+    404: 'Aradığınız sayfa bulunamadı.',
+    419: 'Oturum süresi doldu. Sayfayı yenileyip yeniden deneyin.',
+    429: 'Çok fazla istek gönderdiniz. Biraz sonra yeniden deneyin.',
+    500: 'İşlem tamamlanamadı. Lütfen daha sonra yeniden deneyin.',
+};
+
+export default function Error({ error }: { error: { status: number } }) {
     return (
-        <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
-            </div>
-        </>
+        <main className="mx-auto max-w-xl space-y-4 px-6 py-12 text-slate-900">
+            <h1 className="text-xl font-semibold">{messages[error.status] ?? 'İşlem tamamlanamadı.'}</h1>
+            <Link href="/" className="underline">Ana sayfaya dön</Link>
+        </main>
     );
 }

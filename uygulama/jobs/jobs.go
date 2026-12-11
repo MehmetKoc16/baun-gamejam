@@ -1,3 +1,4 @@
 package jobs
 
-var All = []any{DenemeKabulEpostasi{}}
+// Kimlik iletilerini Laravel'in şifreli, üç denemeli posta işi teslim eder.
+var All = []any{}

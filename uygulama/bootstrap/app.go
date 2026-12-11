@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -23,6 +24,24 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Configure: func(cfg *config.Config, _ *config.Env) {
+			cfg.Session.Driver = "gamejam"
+			cfg.Session.Connection = ""
+			cfg.Session.Encrypt = true
+			cfg.Session.HTTPOnly = true
+		},
+		Register: func(app *laravel.Registrar) error {
+			app.Mailer("log", services.PrivateMailLog{})
+			app.SessionStore("gamejam", services.SessionStore{})
+			databaseQueue := app.Config().Queue.Connections["database"]
+			app.QueueConnection(services.IdentityQueue, queue.Connection{
+				Driver: queue.NewDatabaseDriver(nil, databaseQueue.Table),
+				Queue:  databaseQueue.Queue,
+			})
+			return nil
+		},
+		Users:  []laravel.UserProvider{laravel.Users[models.User](models.ActiveUsers{})},
+		Errors: web.Errors{DontFlash: []string{"token", "current_password"}},
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
@@ -33,8 +52,9 @@ func Options() laravel.Options {
 			m.Web.Append(auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{
-				Share:     share,
-				ErrorPage: "Error",
+				Share:          share,
+				ErrorPage:      "Error",
+				EncryptHistory: true,
 			})
 		},
 		Views: resources.Views,
@@ -54,8 +74,15 @@ func Options() laravel.Options {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
+	// nil harita JSON'da {} olur ve istemcide "girişli" sayılır; misafir için null gönder.
+	var user any
+	if auth.ID(r) != "" {
+		current := models.CurrentUser(r)
+		user = inertia.Props{"name": current.Name, "is_system_admin": current.IsSystemAdmin}
+	}
 	return inertia.Props{
 		"name":   config.From(r).App.Name,
 		"status": r.Session().Get("status"),
+		"user":   user,
 	}, nil
 }

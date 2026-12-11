@@ -1,0 +1,81 @@
+package services
+
+import (
+	"context"
+	"encoding/json"
+	"net/netip"
+	"strings"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/web"
+)
+
+type IstekBilgisi struct {
+	IP        string
+	UserAgent string
+}
+
+func Istekten(r *web.Request) IstekBilgisi {
+	ip, err := netip.ParseAddr(r.IP())
+	var address string
+	if err == nil {
+		address = ip.Unmap().WithZone("").String()
+	}
+	agent := []rune(strings.ToValidUTF8(strings.ReplaceAll(r.UserAgent(), "\x00", ""), ""))
+	return IstekBilgisi{IP: address, UserAgent: string(agent[:min(len(agent), 512)])}
+}
+
+// Denetim anlık görüntüleri yalnız bu açık alan listesinden oluşur.
+type AuditState struct {
+	Active           *bool   `json:"is_active,omitempty"`
+	SystemAdmin      *bool   `json:"is_system_admin,omitempty"`
+	RevokedSessions  *int64  `json:"revoked_sessions,omitempty"`
+	SessionReference *string `json:"session_reference,omitempty"`
+}
+
+func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {
+	state := func(s *AuditState) any {
+		if s == nil {
+			return nil
+		}
+		data, _ := json.Marshal(s) // Sabit bool ve int64 alanları her zaman JSON'a çevrilebilir.
+		return string(data)
+	}
+	_, err := db.Exec(ctx, `INSERT INTO audit_logs
+		(actor_user_id, resource_id, action, resource_type, before_state, after_state, ip_address, user_agent, occurred_at)
+		VALUES (?, ?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), CAST(NULLIF(?, '') AS inet), ?, ?)`,
+		actor, target, action, resource, state(before), state(after), info.IP, info.UserAgent, date.Now(ctx))
+	return err
+}
+
+type AuditEntry struct {
+	ID           int64     `json:"id"`
+	ActorUserID  *int64    `json:"actor_user_id"`
+	ResourceID   *int64    `json:"resource_id"`
+	Action       string    `json:"action"`
+	ResourceType string    `json:"resource_type"`
+	BeforeState  *string   `json:"before_state"`
+	AfterState   *string   `json:"after_state"`
+	IPAddress    *string   `json:"ip_address"`
+	UserAgent    string    `json:"user_agent"`
+	OccurredAt   time.Time `json:"occurred_at"`
+}
+
+const AuditPageSize = 25
+
+func (Kimlik) AuditEntries(ctx context.Context, userID, beforeID int64, action string) ([]AuditEntry, error) {
+	q := db.Table("audit_logs").Select("id", "actor_user_id", "resource_id", "action", "resource_type", "user_agent", "occurred_at").
+		SelectRaw("before_state::text AS before_state, after_state::text AS after_state, host(ip_address) AS ip_address")
+	if userID > 0 {
+		q = q.WhereRaw("(actor_user_id = ? OR resource_id = ?)", userID, userID)
+	}
+	if action != "" {
+		q = q.Where("action", "=", action)
+	}
+	if beforeID > 0 {
+		q = q.Where("id", "<", beforeID)
+	}
+	return q.OrderByDesc("id").Limit(AuditPageSize + 1).Get[AuditEntry](ctx)
+}

@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  uygulama:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: gamejam_ci
+          POSTGRES_PASSWORD: gamejam_ci
+          POSTGRES_DB: gamejam
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gamejam_ci -d gamejam"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgres://gamejam_ci:gamejam_ci@127.0.0.1:5432/gamejam?sslmode=disable
+      APP_URL: http://localhost
+    defaults:
+      run:
+        working-directory: uygulama
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: uygulama/go.mod
+          cache-dependency-path: uygulama/go.sum
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: uygulama/package-lock.json
+      - run: go build ./...
+      - run: go vet ./...
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            printf '%s\n' "$unformatted"
+            exit 1
+          fi
+      - run: go test ./...
+      - run: npm ci
+      - run: npm run types:check
+      - run: npm run build
