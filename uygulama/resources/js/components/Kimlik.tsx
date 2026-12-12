@@ -1,7 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-type User = { name: string; is_system_admin: boolean; can_manage_events: boolean };
+type User = { name: string; is_system_admin: boolean; can_manage_events: boolean; unread_notifications?: number };
 export const buttonClass = 'rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50';
 export const inputClass = 'block w-full rounded border border-slate-400 bg-white px-3 py-2';
 
@@ -16,6 +16,10 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
                 <Link href="/etkinlikler">Etkinlikler</Link>
                 {user ? (
                     <>
+                        <Link href="/bildirimler">
+                            Bildirimler{user.unread_notifications ? ` (${user.unread_notifications})` : ''}
+                        </Link>
+                        <Link href="/sertifikalarim">Sertifikalarım</Link>
                         <Link href="/oturumlar">Oturumlar</Link>
                         {user.can_manage_events && <Link href="/yonetim/etkinlikler">Etkinlik yönetimi</Link>}
                         <Link href="/parola-degistir">Parola değiştir</Link>
@@ -32,7 +36,12 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
                             )}
                         </Form>
                     </>
-                ) : <Link href="/giris">Giriş yap</Link>}
+                ) : (
+                    <>
+                        <Link href="/sertifika-dogrula">Sertifika doğrula</Link>
+                        <Link href="/giris">Giriş yap</Link>
+                    </>
+                )}
             </nav>
             <h1 className="text-2xl font-semibold">{title}</h1>
             {typeof flash.notice === 'string' && <p role="status" className="rounded bg-slate-100 p-3">{flash.notice}</p>}

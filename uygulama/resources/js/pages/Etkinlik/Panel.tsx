@@ -32,6 +32,8 @@ const settingFields = [
     { key: 'odul_kategorileri', label: 'Ödül kategorileri', hint: '[{"key":"birinci","title":"Birincilik","kaynak":"genel","adet":1}]' },
     { key: 'medya_on_onay', label: 'Medya paylaşımları ön onaylı', hint: 'true' },
     { key: 'medya_gunluk_sinir', label: 'Kişi başı günlük paylaşım sınırı', hint: '20' },
+    { key: 'sertifika_kosullari', label: 'Sertifika koşulları', hint: '{"devam_esigi_yuzde":70,"teslim_zorunlu":false,"juri_tum_degerlendirmeler":true}' },
+    { key: 'hatirlatma_saatleri', label: 'Hatırlatma saatleri (0 kapatır)', hint: '{"egitim":24,"teslim":24,"kabul":24}' },
     { key: 'halk_oyu_penceresi', label: 'Halk oyu penceresi', hint: '{"baslangic":"2027-03-16T13:00:00+03:00","bitis":"2027-03-17T12:00:00+03:00"}' },
 ];
 
@@ -177,6 +179,9 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
                 <Link className="underline" href={base + '/medya'}>Medya moderasyonu</Link>
                 <Link className="underline" href={'/etkinlikler/' + event.slug + '/duvar'}>Paylaşım duvarı</Link>
+                <Link className="underline" href={base + '/sertifikalar'}>Sertifikalar</Link>
+                <Link className="underline" href={base + '/duyurular'}>Duyurular</Link>
+                <Link className="underline" href={base + '/eposta-sablonlari'}>E-posta şablonları</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
                 {event.status === 'published' && event.visibility === 'public' && (
                     <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>
