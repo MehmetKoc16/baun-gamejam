@@ -20,4 +20,5 @@ var All = []db.Migration{
 	{Name: "2026_12_11_000012_create_jam_tables", Run: createJamTables},
 	{Name: "2026_12_11_000013_create_jam_teslim_tables", Run: createJamTeslimTables},
 	{Name: "2026_12_11_000014_create_jam_juri_tables", Run: createJamJuriTables},
+	{Name: "2026_12_12_000015_create_sosyal_tables", Run: createSosyalTables},
 }

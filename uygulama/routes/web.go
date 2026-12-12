@@ -14,6 +14,7 @@ import (
 	"app/handlers/jam"
 	"app/handlers/kamp"
 	"app/handlers/kimlik"
+	"app/handlers/sosyal"
 	"app/handlers/welcome"
 	"app/handlers/yonetim"
 )
@@ -25,6 +26,13 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Get("/etkinlikler/{slug}/oyunlar/{game}", jam.PublicGameShow)
 	route.Get("/etkinlikler/{slug}/oyunlar/{game}/dosyalar/{asset}", jam.PublicGameAsset)
 	route.Get("/etkinlikler/{slug}/sonuclar", jam.PublicResultsShow)
+	route.Get("/etkinlikler/{slug}/duvar", sosyal.WallShow)
+	route.Get("/etkinlikler/{slug}/duvar/surum", sosyal.WallVersion).Middleware(middleware.ThrottlePerMinute(30))
+	route.Get("/etkinlikler/{slug}/duvar/{post}", sosyal.PostShow)
+	route.Get("/etkinlikler/{slug}/medya/{post}/gorsel", sosyal.ImageShow)
+	route.Get("/etkinlikler/{slug}/medya/{post}/kucuk", sosyal.ThumbShow)
+	route.Get("/etkinlikler/{slug}/albumler", sosyal.AlbumIndex)
+	route.Get("/etkinlikler/{slug}/albumler/{album}", sosyal.AlbumShow)
 	route.Get("/etkinlikler/{slug}/basvuru", basvuru.AccessPage)
 	route.Post("/etkinlikler/{slug}/basvuru", basvuru.RequestAccess).Middleware(middleware.ThrottlePerMinute(5))
 	route.Get("/etkinlikler/{slug}/basvuru/dogrula", basvuru.VerifyPage)
@@ -107,6 +115,12 @@ func Web(route *routing.Router, _ *config.Config) {
 		route.Post("/etkinlikler/{slug}/destek/{support}/ustlen", jam.SupportAssign)
 		route.Post("/etkinlikler/{slug}/destek/{support}/coz", jam.SupportResolve)
 		route.Post("/etkinlikler/{slug}/ayril", jam.LeaveEvent)
+		route.Post("/etkinlikler/{slug}/duvar", sosyal.PostStore).
+			Middleware(middleware.ThrottlePerMinute(6)).Limits(web.Limits{Uploads: 9 << 20})
+		route.Post("/etkinlikler/{slug}/duvar/{post}/begeni", sosyal.LikeStore).Middleware(middleware.ThrottlePerMinute(60))
+		route.Post("/etkinlikler/{slug}/duvar/{post}/yorumlar", sosyal.CommentStore).Middleware(middleware.ThrottlePerMinute(10))
+		route.Post("/etkinlikler/{slug}/duvar/{post}/bildir", sosyal.ReportStore).Middleware(middleware.ThrottlePerMinute(10))
+		route.Delete("/etkinlikler/{slug}/duvar/{post}/etiketim", sosyal.TagDestroy)
 		route.Prefix("/yonetim/etkinlikler").Group(func(route *routing.Router) {
 			route.Get("/", etkinlik.Index)
 			route.Middleware(yonetim.RequireAdmin{}).Group(func(route *routing.Router) {
@@ -143,6 +157,13 @@ func Web(route *routing.Router, _ *config.Config) {
 				route.Get("/devam", etkinlik.AttendanceReport)
 				route.Post("/oyunlar/{game}/yayinla", etkinlik.JamPublishGame)
 				route.Get("/sonuclar", etkinlik.JamResultsIndex)
+				route.Get("/medya", etkinlik.MediaIndex)
+				route.Post("/medya/paylasimlar/{post}/karar", etkinlik.MediaModerate)
+				route.Post("/medya/bildirimler/{report}", etkinlik.MediaReportResolve)
+				route.Post("/medya/yorumlar/{comment}/gizle", etkinlik.MediaCommentHide)
+				route.Post("/medya/albumler", etkinlik.MediaAlbumStore)
+				route.Post("/medya/albumler/{album}/ogeler", etkinlik.MediaAlbumItemStore)
+				route.Delete("/medya/albumler/{album}/ogeler/{post}", etkinlik.MediaAlbumItemDestroy)
 				route.Middleware(etkinlik.RequireJamOrganizer{}).Group(func(route *routing.Router) {
 					route.Get("/juri-kriterleri", etkinlik.JuryCriteriaIndex)
 					route.Post("/juri-kriterleri", etkinlik.JuryCriteriaPublish)

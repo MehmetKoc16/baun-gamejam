@@ -198,6 +198,18 @@ func validateEventSetting(key, value string) error {
 			return nil
 		}
 		return eventInput("value", "Aktif kriter sürümü pozitif bir tam sayı olmalı.")
+	case "medya_on_onay":
+		var enabled *bool
+		if json.Unmarshal([]byte(value), &enabled) == nil && enabled != nil {
+			return nil
+		}
+		return eventInput("value", "Medya ön onay ayarı true veya false olmalı.")
+	case "medya_gunluk_sinir":
+		var limit *int
+		if json.Unmarshal([]byte(value), &limit) == nil && limit != nil && *limit >= 1 && *limit <= 200 {
+			return nil
+		}
+		return eventInput("value", "Kişi başı günlük paylaşım sınırı 1 ile 200 arasında bir tam sayı olmalı.")
 	case "notlar_paylasimli":
 		var shared *bool
 		if json.Unmarshal([]byte(value), &shared) == nil && shared != nil {

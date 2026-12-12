@@ -73,6 +73,10 @@ type AuditState struct {
 	VersionNo               *int     `json:"version_no,omitempty"`
 	SupportRequestID        *int64   `json:"support_request_id,omitempty"`
 	SupportStatus           string   `json:"support_status,omitempty"`
+	MediaPostID             *int64   `json:"media_post_id,omitempty"`
+	MediaKind               string   `json:"media_kind,omitempty"`
+	MediaStatus             string   `json:"media_status,omitempty"`
+	TagCount                *int     `json:"tag_count,omitempty"`
 	Reason                  string   `json:"reason,omitempty"`
 }
 

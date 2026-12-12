@@ -18,14 +18,19 @@ type Services struct {
 	Yoklama         Yoklama
 	Hakedis         Hakedis
 	Jam             Jam
+	Sosyal          Sosyal
 	GitHubToken     string
 	GameSandboxHost string
+	// CanliYayin, duvar yenileme sinyallerinin yayın bağlantısına (Reverb veya log)
+	// gidip gitmediğini belirtir; kapalıysa istemci ETag'li kısa yoklamaya düşer.
+	CanliYayin bool
 }
 
 func New(env *config.Env, _ *laravel.App) Services {
 	return Services{
 		GitHubToken:     env.String("GITHUB_TOKEN", ""),
 		GameSandboxHost: env.String("GAME_SANDBOX_HOST", ""),
+		CanliYayin:      env.String("BROADCAST_CONNECTION", "discard") != "discard",
 	}
 }
 
