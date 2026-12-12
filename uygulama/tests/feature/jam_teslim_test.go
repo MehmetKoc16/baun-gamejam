@@ -56,9 +56,9 @@ type jamTeslimOrtam struct {
 	team2ID    int64
 }
 
-func jamTeslimOrtamHazirla(t *testing.T, slug string) jamTeslimOrtam {
+func jamTeslimOrtamHazirla(t *testing.T, slug string, opts ...laraveltest.Option) jamTeslimOrtam {
 	t.Helper()
-	c := tests.New(t, laraveltest.FakeDisk()).FreezeSecond()
+	c := tests.New(t, append([]laraveltest.Option{laraveltest.FakeDisk()}, opts...)...).FreezeSecond()
 	etkinlikAdmin(t, c)
 	evID := kampEtkinligiHazirla(t, c, slug)
 	jamKotaEkle(t, c, evID, "programci", 10)
