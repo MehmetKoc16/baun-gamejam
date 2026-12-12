@@ -222,11 +222,11 @@ func TestJamJuriAtamaCikarCatismasiVeImzaliOynatici(t *testing.T) {
 	page := browser.Get(path).AssertOK().AssertInertia("Juri/Degerlendir")
 	link := page.Prop[string]("review.version.html5_play_url")
 	playURL, err := url.Parse(link)
-	if err != nil || playURL.Query().Get("signature") == "" {
-		t.Fatalf("İmzalı oynatma adresi oluşmadı: %v", err)
+	if err != nil || !strings.HasPrefix(playURL.Path, "/oyun-alani-imzali/"+bundle+"/") {
+		t.Fatalf("Yol içi imzalı oynatma adresi oluşmadı: %q %v", link, err)
 	}
 	guest := env.c.NewBrowser()
-	guest.Get(playURL.Path).AssertForbidden()
+	guest.Get("/oyun-alani/" + bundle + "/index.html").AssertForbidden()
 	guest.Get(link).AssertOK().AssertSee("JURI-HTML5-77")
 	guest.Get("/etkinlikler/" + env.slug + "/oyunlar/" + game.Slug).AssertNotFound()
 	matrix := env.orgBrowser.Get(adminPath).AssertOK().Prop[services.JuryAssignmentOverview]("page")

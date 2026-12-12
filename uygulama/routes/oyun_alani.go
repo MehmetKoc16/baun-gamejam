@@ -20,5 +20,7 @@ func GameSandbox(hostPtr *string) func(*routing.Router, *config.Config) {
 			}
 		}
 		target.Get("/oyun-alani/{bundle}/{path...}", oyunalani.Serve).Name(oyunalani.SandboxRouteName)
+		// Yayınlanmamış sürümler: belirteç yolda olduğundan göreli alt kaynak istekleri de yetkili olur.
+		target.Get("/oyun-alani-imzali/{bundle}/{token}/{path...}", oyunalani.Serve).Name(oyunalani.SignedSandboxRouteName)
 	}
 }

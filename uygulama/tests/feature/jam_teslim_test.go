@@ -321,22 +321,29 @@ func TestKabul23HTML5OyunIzolasyonuZipGuvenligiVeImzaliErisim(t *testing.T) {
 	env.u1Browser.Upload(gameURL+"/dosyalar", url.Values{"asset_type": {"html5"}},
 		webtest.File{Field: "file", Name: "oyun.zip", Content: goodZip}).AssertRedirect(gameURL)
 
-	// Oyun sayfasından imzalı önizleme URL'sini al.
+	// Oyun sayfasından imzalı önizleme URL'sini al: belirteç sorgu dizesinde değil yolda olmalı.
 	gamePage := env.u1Browser.Get(gameURL).AssertOK().AssertInertia("Jam/Oyun")
 	signedPlayURL := gamePage.Prop[string]("page.draft.html5_play_url")
-	if signedPlayURL == "" || !strings.Contains(signedPlayURL, "signature=") {
-		t.Fatalf("yayınlanmamış HTML5 sürümü için imzalı URL bekleniyordu, gelen: %q", signedPlayURL)
-	}
-
 	parsedSigned, err := url.Parse(signedPlayURL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	unsignedPath := parsedSigned.Path
+	segments := strings.Split(strings.TrimPrefix(parsedSigned.Path, "/"), "/")
+	if len(segments) != 4 || segments[0] != "oyun-alani-imzali" || segments[3] != "index.html" || parsedSigned.RawQuery != "" {
+		t.Fatalf("yayınlanmamış HTML5 sürümü için yol içi imzalı URL bekleniyordu, gelen: %q", signedPlayURL)
+	}
+	bundle, token := segments[1], segments[2]
+	unsignedPath := "/oyun-alani/" + bundle + "/index.html"
+	appJSRef := &url.URL{Path: "app.js"}
+	signedAppJS := parsedSigned.ResolveReference(appJSRef).String()
+	tokenliYol := func(tok, file string) string {
+		return "/oyun-alani-imzali/" + bundle + "/" + tok + "/" + file
+	}
 
-	// Yayınlanmamış sürüm: imzasız erişim 403!
+	// Yayınlanmamış sürüm: imzasız erişim (index.html ve app.js) 403!
 	guest := env.c.NewBrowser()
 	guest.Get(unsignedPath).AssertForbidden()
+	guest.Get("/oyun-alani/" + bundle + "/app.js").AssertForbidden()
 
 	// Yayınlanmamış sürüm: geçerli imzalı erişim 200 + güvenlik başlıkları + Set-Cookie YOK!
 	playRes := guest.Get(signedPlayURL).AssertOK()
@@ -348,15 +355,48 @@ func TestKabul23HTML5OyunIzolasyonuZipGuvenligiVeImzaliErisim(t *testing.T) {
 		t.Fatalf("CSP allow-same-origin İÇERMEMELİ: %q", csp)
 	}
 	playRes.AssertHeader("X-Content-Type-Options", "nosniff")
-	playRes.AssertHeader("Cross-Origin-Resource-Policy", "same-origin")
+	// CORP same-origin opak (null) kökenli sandbox belgesinin alt kaynaklarını engeller; başlık olmamalı.
+	playRes.AssertHeaderMissing("Cross-Origin-Resource-Policy")
 	playRes.AssertHeader("Referrer-Policy", "no-referrer")
 	if setCookies := playRes.Header.Values("Set-Cookie"); len(setCookies) != 0 {
 		t.Fatalf("Oyun alanı yanıtında Set-Cookie olmamalı, gelen: %v", setCookies)
 	}
 
-	// Süresi dolmuş imza reddedilir (11 dakika ileri sar).
+	// Göreli alt kaynak (app.js) oynatma adresine göre çözüldüğünde belirteci miras alır ve 200 döner.
+	jsRes := guest.Get(signedAppJS).AssertOK().AssertSee("izole oyun")
+	jsRes.AssertHeader("X-Content-Type-Options", "nosniff")
+	jsRes.AssertHeaderMissing("Cross-Origin-Resource-Policy")
+	if !strings.Contains(jsRes.Header.Get("Content-Type"), "javascript") {
+		t.Fatalf("app.js JavaScript türüyle sunulmalı, gelen: %q", jsRes.Header.Get("Content-Type"))
+	}
+	if len(jsRes.Header.Values("Set-Cookie")) != 0 {
+		t.Fatal("app.js yanıtında Set-Cookie olmamalı")
+	}
+
+	// Kurcalanmış belirteçler 403: imza değişmiş, bitiş zamanı uzatılmış, biçimsiz.
+	exp, sig, _ := strings.Cut(token, "-")
+	lastChar := "0"
+	if strings.HasSuffix(sig, "0") {
+		lastChar = "1"
+	}
+	expInt, err := strconv.ParseInt(exp, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{
+		exp + "-" + sig[:len(sig)-1] + lastChar,
+		strconv.FormatInt(expInt+3600, 10) + "-" + sig,
+		sig,
+		"0-" + sig,
+	} {
+		guest.Get(tokenliYol(bad, "index.html")).AssertForbidden()
+		guest.Get(tokenliYol(bad, "app.js")).AssertForbidden()
+	}
+
+	// Süresi dolmuş belirteç reddedilir (11 dakika ileri sar).
 	env.c.Travel(11 * time.Minute)
 	guest.Get(signedPlayURL).AssertForbidden()
+	guest.Get(signedAppJS).AssertForbidden()
 
 	// Şimdi teslim et, jüri sürümü seç ve yayınla -> yayınlanmış oyun imzasız herkese açık 200!
 	zamanaGitVeGirisYap(t, env.c, "2027-03-15T12:00:00+03:00", map[*laraveltest.Client]string{
@@ -379,6 +419,25 @@ func TestKabul23HTML5OyunIzolasyonuZipGuvenligiVeImzaliErisim(t *testing.T) {
 
 	// Yayınlanmış oyun imzasız erişimde 200 ve yine Set-Cookie yok, CSP sandbox sağlam.
 	pubPlayRes := guest.Get(unsignedPath).AssertOK()
+	pubPlayRes.AssertHeaderMissing("Cross-Origin-Resource-Policy")
+	parsedPublic, err := url.Parse(unsignedPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guest.Get(parsedPublic.ResolveReference(appJSRef).String()).AssertOK().AssertSee("izole oyun")
+	// Yayınlanmış oyunun kalıcı sayfasındaki oynatma adresi imzasızdır ve göreli app.js'i de yükler.
+	gameSlug, err := db.SelectOne[string](env.c.Context(), `SELECT slug FROM games WHERE id = ?`, gameID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permalinkPlay := guest.Get("/etkinlikler/" + env.slug + "/oyunlar/" + gameSlug).AssertOK().
+		AssertInertia("Oyun/Sayfa").Prop[string]("game.version.html5_play_url")
+	parsedPermalink, err := url.Parse(permalinkPlay)
+	if err != nil || parsedPermalink.Path != unsignedPath {
+		t.Fatalf("yayınlanmış oyun için imzasız oynatma adresi bekleniyordu, gelen: %q", permalinkPlay)
+	}
+	guest.Get(permalinkPlay).AssertOK()
+	guest.Get(parsedPermalink.ResolveReference(appJSRef).String()).AssertOK().AssertSee("izole oyun")
 	if strings.Contains(pubPlayRes.Header.Get("Content-Security-Policy"), "allow-same-origin") {
 		t.Fatal("yayınlanmış oyun yanıtında allow-same-origin olmamalı")
 	}

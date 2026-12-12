@@ -1,14 +1,19 @@
 package oyunalani
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"go.laravel.com/config"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/storage"
 	"go.laravel.com/urls"
@@ -17,7 +22,12 @@ import (
 	"app/services"
 )
 
-const SandboxRouteName = "game.sandbox.file"
+const (
+	SandboxRouteName       = "game.sandbox.file"
+	SignedSandboxRouteName = "game.sandbox.signed"
+
+	playTokenLifetime = 10 * time.Minute
+)
 
 func isValidBundleKey(s string) bool {
 	if len(s) != 48 {
@@ -33,7 +43,8 @@ func isValidBundleKey(s string) bool {
 }
 
 // BuildPlayURL bir HTML5 sürümünün index.html başlangıç adresini üretir.
-// Yayınlanmamış sürümler için 10 dakikalık imzalı URL üretilir.
+// Yayınlanmamış sürümlerde erişim belirteci sorgu dizesine değil YOLA konur; böylece oyunun
+// göreli alt kaynakları (app.js, görseller) aynı belirteci kendiliğinden miras alır.
 func BuildPlayURL(r *web.Request, bundleKey string, isPublic bool) string {
 	if bundleKey == "" {
 		return ""
@@ -45,12 +56,54 @@ func BuildPlayURL(r *web.Request, bundleKey string, isPublic bool) string {
 	if isPublic {
 		link, err = urls.Route(r, SandboxRouteName, "bundle", bundleKey, "path", "index.html")
 	} else {
-		link, err = urls.TemporarySignedRoute(r, SandboxRouteName, 10*time.Minute, "bundle", bundleKey, "path", "index.html")
+		token := playToken(config.From(r).App.Key, bundleKey, date.Now(r).Add(playTokenLifetime))
+		link, err = urls.Route(r, SignedSandboxRouteName, "bundle", bundleKey, "token", token, "path", "index.html")
 	}
 	if err != nil {
 		return ""
 	}
 	return link
+}
+
+// playToken "<bitiş-unix>-<hex HMAC-SHA256(APP_KEY, paket|bitiş)>" biçiminde, pakete bağlı belirteç üretir.
+func playToken(key, bundleKey string, expires time.Time) string {
+	exp := strconv.FormatInt(expires.Unix(), 10)
+	return exp + "-" + hex.EncodeToString(playTokenMAC(key, bundleKey, exp))
+}
+
+func playTokenMAC(key, bundleKey, exp string) []byte {
+	mac := hmac.New(sha256.New, []byte(key))
+	mac.Write([]byte("oyun-alani|" + bundleKey + "|" + exp))
+	return mac.Sum(nil)
+}
+
+// validPlayToken belirtecin bu pakete ait, değiştirilmemiş ve süresi dolmamış olduğunu doğrular.
+// Anahtar döndürme sırasında eski APP_PREVIOUS_KEYS anahtarlarıyla üretilenler de kabul edilir.
+func validPlayToken(r *web.Request, bundleKey, token string) bool {
+	exp, sig, ok := strings.Cut(token, "-")
+	if !ok {
+		return false
+	}
+	at, err := strconv.ParseInt(exp, 10, 64)
+	if err != nil || strconv.FormatInt(at, 10) != exp {
+		return false
+	}
+	given, err := hex.DecodeString(sig)
+	if err != nil {
+		return false
+	}
+	app := config.From(r).App
+	if app.Key == "" {
+		return false
+	}
+	// Her anahtar denenir; süre, hangisinin eşleştiğini sızdırmaz.
+	valid := hmac.Equal(given, playTokenMAC(app.Key, bundleKey, exp))
+	for _, key := range app.PreviousKeys {
+		if hmac.Equal(given, playTokenMAC(key, bundleKey, exp)) {
+			valid = true
+		}
+	}
+	return valid && date.Now(r).Unix() <= at
 }
 
 func frameAncestorsDirective(r *web.Request) string {
@@ -67,6 +120,9 @@ func frameAncestorsDirective(r *web.Request) string {
 
 // Serve izole HTML5 oyun dosyalarını oturum/CSRF middleware'i olmadan (Set-Cookie göndermeden)
 // ve allow-same-origin içermeyen CSP sandbox başlığıyla sunar (Kabul 23).
+// Cross-Origin-Resource-Policy: same-origin KONMAZ: sandbox belgenin kökeni opak "null" olduğundan
+// tarayıcı app.js gibi alt kaynakları NotSameOrigin diye engeller. İzolasyonu CSP sandbox,
+// çerezsiz rota ve frame-ancestors sağlar.
 func Serve(r *web.Request) *web.Response {
 	bundle := r.PathValue("bundle")
 	if !isValidBundleKey(bundle) {
@@ -89,7 +145,11 @@ func Serve(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if !info.IsPublic && !r.HasValidSignature() {
+	if token := r.PathValue("token"); token != "" {
+		if !validPlayToken(r, bundle, token) {
+			return web.Abort(http.StatusForbidden)
+		}
+	} else if !info.IsPublic {
 		return web.Abort(http.StatusForbidden)
 	}
 
@@ -111,7 +171,6 @@ func Serve(r *web.Request) *web.Response {
 	}).
 		WithHeader("Content-Security-Policy", csp).
 		WithHeader("X-Content-Type-Options", "nosniff").
-		WithHeader("Cross-Origin-Resource-Policy", "same-origin").
 		WithHeader("Referrer-Policy", "no-referrer").
 		WithHeader("Cache-Control", cacheControl)
 }
