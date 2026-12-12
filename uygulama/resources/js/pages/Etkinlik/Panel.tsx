@@ -30,6 +30,8 @@ const settingFields = [
     { key: 'aktif_juri_kriter_surumu', label: 'Aktif jüri kriter sürümü', hint: '1' },
     { key: 'esitlik_kurallari', label: 'Jüri eşitlik kuralları', hint: '["en_yuksek_medyan","erken_teslim"]' },
     { key: 'odul_kategorileri', label: 'Ödül kategorileri', hint: '[{"key":"birinci","title":"Birincilik","kaynak":"genel","adet":1}]' },
+    { key: 'medya_on_onay', label: 'Medya paylaşımları ön onaylı', hint: 'true' },
+    { key: 'medya_gunluk_sinir', label: 'Kişi başı günlük paylaşım sınırı', hint: '20' },
     { key: 'halk_oyu_penceresi', label: 'Halk oyu penceresi', hint: '{"baslangic":"2027-03-16T13:00:00+03:00","bitis":"2027-03-17T12:00:00+03:00"}' },
 ];
 
@@ -173,6 +175,8 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={base + '/juri-atamalari'}>Jüri atamaları</Link>
                 <Link className="underline" href={base + '/sonuclar'}>Sonuç yönetimi</Link>
                 <Link className="underline" href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
+                <Link className="underline" href={base + '/medya'}>Medya moderasyonu</Link>
+                <Link className="underline" href={'/etkinlikler/' + event.slug + '/duvar'}>Paylaşım duvarı</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
                 {event.status === 'published' && event.visibility === 'public' && (
                     <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>

@@ -20,6 +20,8 @@ export default function Detay({ event, jam_links }: { event: PublicEventWithJam;
         <Shell title={event.name}>
             <div className="flex flex-wrap items-center gap-4">
                 <Link className="underline" href="/etkinlikler">Tüm etkinlikler</Link>
+                <Link className="underline" href={`/etkinlikler/${event.slug}/duvar`}>Paylaşım duvarı</Link>
+                <Link className="underline" href={`/etkinlikler/${event.slug}/albumler`}>Albümler</Link>
                 {jam_links.results && <Link className="underline" href={`/etkinlikler/${event.slug}/sonuclar`}>Sonuçlar</Link>}
                 {jam_links.jury && <Link className="underline" href={`/etkinlikler/${event.slug}/juri/oyunlar`}>Jüri oyunlarım</Link>}
                 <Link className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white" href={`/etkinlikler/${event.slug}/basvuru`}>
