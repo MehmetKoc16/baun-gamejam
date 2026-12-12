@@ -94,7 +94,12 @@ func share(r *web.Request) (inertia.Props, error) {
 		if err != nil {
 			return nil, err
 		}
-		user = inertia.Props{"name": current.Name, "is_system_admin": current.IsSystemAdmin, "can_manage_events": canManageEvents}
+		unread, err := services.UnreadNotificationCount(r, current.ID)
+		if err != nil {
+			return nil, err
+		}
+		user = inertia.Props{"name": current.Name, "is_system_admin": current.IsSystemAdmin, "can_manage_events": canManageEvents,
+			"unread_notifications": unread}
 	}
 	return inertia.Props{
 		"name":   config.From(r).App.Name,

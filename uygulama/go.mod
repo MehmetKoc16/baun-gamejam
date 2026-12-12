@@ -4,7 +4,11 @@ go 1.27
 
 ignore ./node_modules
 
-require go.laravel.com v0.3.0
+require (
+	github.com/signintech/gopdf v0.39.1
+	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
+	go.laravel.com v0.3.0
+)
 
 require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
@@ -21,6 +25,8 @@ require (
 	github.com/jackc/pgx/v5 v5.12.0 // indirect
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/joho/godotenv v1.5.1 // indirect
+	github.com/phpdave11/gofpdi v1.0.14-0.20211212211723-1f10f9844311 // indirect
+	github.com/pkg/errors v0.8.1 // indirect
 	github.com/redis/go-redis/v9 v9.23.0 // indirect
 	github.com/rs/cors v1.11.1 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect

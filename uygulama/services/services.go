@@ -19,6 +19,8 @@ type Services struct {
 	Hakedis         Hakedis
 	Jam             Jam
 	Sosyal          Sosyal
+	Sertifika       Sertifika
+	Bildirim        Bildirim
 	GitHubToken     string
 	GameSandboxHost string
 	// CanliYayin, duvar yenileme sinyallerinin yayın bağlantısına (Reverb veya log)

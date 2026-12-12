@@ -44,6 +44,7 @@ type Kabul struct {
 
 type InvitationMail struct {
 	EventName       string
+	Reminder        bool
 	NeedsActivation bool
 	ActivationLink  string
 	InvitationLink  string
@@ -53,6 +54,11 @@ type InvitationMail struct {
 func (m InvitationMail) Build() laravelmail.Message {
 	deadline := m.ExpiresAt.UTC().Format("2006-01-02 15:04 UTC")
 	var body strings.Builder
+	subject := m.EventName + " — Katılım Daveti"
+	if m.Reminder {
+		subject = m.EventName + " — Katılım onayı hatırlatması"
+		fmt.Fprintf(&body, "Katılım davetinize henüz yanıt vermediniz; onay süresi dolmak üzere.\n\n")
+	}
 	fmt.Fprintf(&body, "%s etkinliğine kabul edildiniz.\n\n", m.EventName)
 	if m.NeedsActivation && m.ActivationLink != "" {
 		fmt.Fprintf(&body, "1) Önce hesabınızı etkinleştirip parolanızı belirleyin (72 saat geçerlidir):\n%s\n\n", m.ActivationLink)
@@ -61,7 +67,7 @@ func (m InvitationMail) Build() laravelmail.Message {
 		fmt.Fprintf(&body, "Katılımınızı onaylamak veya reddetmek için giriş yapıp şu bağlantıyı açın (son tarih: %s):\n%s\n", deadline, m.InvitationLink)
 	}
 	return laravelmail.Message{
-		Subject: m.EventName + " — Katılım Daveti",
+		Subject: subject,
 		Text:    body.String(),
 	}
 }
@@ -544,6 +550,7 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 			ID              int64
 			EventID         int64
 			InvitationID    *int64
+			Kind            string
 			RecipientUserID int64
 			Status          string
 			Attempts        int
@@ -552,13 +559,14 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 			EventSlug       string
 			EventName       string
 			ExpiresAt       *time.Time
-		}](tx, `SELECT m.id, m.event_id, m.invitation_id, m.recipient_user_id, m.status, m.attempts,
+		}](tx, `SELECT m.id, m.event_id, m.invitation_id, m.kind, m.recipient_user_id, m.status, m.attempts,
 			u.email, u.is_active, e.slug AS event_slug, e.name AS event_name, i.expires_at
 			FROM mail_deliveries m
 			JOIN users u ON u.id = m.recipient_user_id
 			JOIN events e ON e.id = m.event_id
 			LEFT JOIN invitations i ON i.id = m.invitation_id
-			WHERE m.id = ? AND m.status IN ('queued', 'failed')
+			WHERE m.id = ? AND m.kind IN ('invitation', 'reminder') AND m.status IN ('queued', 'failed')
+				AND (m.kind = 'invitation' OR i.status = 'pending')
 			FOR UPDATE OF m SKIP LOCKED`, deliveryID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
@@ -590,6 +598,7 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 		}
 		mailable = InvitationMail{
 			EventName:       row.EventName,
+			Reminder:        row.Kind == models.MailKindReminder,
 			NeedsActivation: needsActivation,
 			ActivationLink:  activationLink,
 			InvitationLink:  baseURL + "/etkinlikler/" + row.EventSlug + "/davet",
@@ -663,16 +672,7 @@ func (Kabul) RetryDueMailDeliveries(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	for _, row := range due {
-		var job any = SendInvitationMail{DeliveryID: row.ID}
-		switch row.Kind {
-		case models.MailKindScheduleChange:
-			job = SendScheduleChangeMail{DeliveryID: row.ID}
-		case models.MailKindAttendanceWarning:
-			job = SendAttendanceWarningMail{DeliveryID: row.ID}
-		case juryReminderKind:
-			job = SendJuryReminderMail{DeliveryID: row.ID}
-		}
-		if _, err := queue.Dispatch(ctx, job); err != nil {
+		if _, err := queue.Dispatch(ctx, mailJobFor(row.Kind, row.ID)); err != nil {
 			return len(due), err
 		}
 	}
@@ -691,7 +691,7 @@ func (Kabul) ResendMail(ctx context.Context, eventID, deliveryID int64, info Ist
 		row, err := db.SelectOne[struct {
 			ID     int64
 			Status string
-		}](tx, `SELECT id, status FROM mail_deliveries WHERE id = ? AND event_id = ? AND kind <> ? FOR UPDATE`, deliveryID, eventID, juryReminderKind)
+		}](tx, `SELECT id, status FROM mail_deliveries WHERE id = ? AND event_id = ? AND kind IN ('invitation', 'reminder') FOR UPDATE`, deliveryID, eventID)
 		if err != nil {
 			return err
 		}

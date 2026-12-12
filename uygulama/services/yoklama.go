@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,9 +35,13 @@ type AttendanceWarningMail struct {
 	ThresholdPercent int
 	WarningPercent   int
 	AttendanceLink   string
+	Ozel             *RenderedMail
 }
 
 func (m AttendanceWarningMail) Build() laravelmail.Message {
+	if m.Ozel != nil {
+		return m.Ozel.message()
+	}
 	var body strings.Builder
 	fmt.Fprintf(&body, "%s etkinliğindeki güncel devam oranınız %%%.2f olarak hesaplanmıştır.\n\n", m.EventName, m.AttendanceRate)
 	fmt.Fprintf(&body, "Devam koşulu: %%%d\nUyarı eşiği: %%%d\n\n", m.ThresholdPercent, m.WarningPercent)
@@ -1199,9 +1204,11 @@ func (y Yoklama) ProcessAttendanceWarningMail(ctx context.Context, deliveryID in
 			EventID         int64
 			RecipientUserID int64
 			Email           string
+			RecipientName   string
 			EventSlug       string
 			EventName       string
-		}](tx, `SELECT m.id, m.event_id, m.recipient_user_id, u.email, e.slug AS event_slug, e.name AS event_name
+		}](tx, `SELECT m.id, m.event_id, m.recipient_user_id, u.email, u.name AS recipient_name,
+			e.slug AS event_slug, e.name AS event_name
 			FROM mail_deliveries m
 			JOIN users u ON u.id = m.recipient_user_id
 			JOIN events e ON e.id = m.event_id
@@ -1250,7 +1257,12 @@ func (y Yoklama) ProcessAttendanceWarningMail(ctx context.Context, deliveryID in
 			WarningPercent:   cfg.WarningPercent,
 			AttendanceLink:   baseURL + "/etkinlikler/" + row.EventSlug + "/kamp/devam",
 		}
-		return nil
+		mailable.Ozel, err = customEventMail(tx, row.EventID, models.MailKindAttendanceWarning, map[string]string{
+			"etkinlik": row.EventName, "ad_soyad": row.RecipientName,
+			"devam_orani": strconv.FormatFloat(metrics.Rate, 'f', 2, 64),
+			"devam_esigi": strconv.Itoa(cfg.ThresholdPercent), "uyari_esigi": strconv.Itoa(cfg.WarningPercent),
+			"baglanti": mailable.AttendanceLink})
+		return err
 	})
 	if err != nil || !found {
 		return err

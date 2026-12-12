@@ -198,6 +198,10 @@ func validateEventSetting(key, value string) error {
 			return nil
 		}
 		return eventInput("value", "Aktif kriter sürümü pozitif bir tam sayı olmalı.")
+	case "sertifika_kosullari":
+		return validateCertificateRules(value)
+	case "hatirlatma_saatleri":
+		return validateReminderHours(value)
 	case "medya_on_onay":
 		var enabled *bool
 		if json.Unmarshal([]byte(value), &enabled) == nil && enabled != nil {

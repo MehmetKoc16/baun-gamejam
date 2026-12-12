@@ -78,6 +78,13 @@ type AuditState struct {
 	MediaStatus             string   `json:"media_status,omitempty"`
 	TagCount                *int     `json:"tag_count,omitempty"`
 	Reason                  string   `json:"reason,omitempty"`
+	MailKind                string   `json:"mail_kind,omitempty"`
+	TemplateVersion         *int     `json:"template_version,omitempty"`
+	CertificateKind         string   `json:"certificate_kind,omitempty"`
+	CertificateStatus       string   `json:"certificate_status,omitempty"`
+	BatchID                 *int64   `json:"batch_id,omitempty"`
+	TargetRoles             []string `json:"target_roles,omitempty"`
+	SendEmail               *bool    `json:"send_email,omitempty"`
 }
 
 func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {

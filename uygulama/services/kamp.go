@@ -32,9 +32,13 @@ type ScheduleChangeMail struct {
 	EndsAt        time.Time
 	Status        string
 	CampLink      string
+	Ozel          *RenderedMail
 }
 
 func (m ScheduleChangeMail) Build() laravelmail.Message {
+	if m.Ozel != nil {
+		return m.Ozel.message()
+	}
 	startText := m.StartsAt.UTC().Format("2006-01-02 15:04 UTC")
 	endText := m.EndsAt.UTC().Format("2006-01-02 15:04 UTC")
 	loc := strings.TrimSpace(m.Location)
@@ -626,7 +630,9 @@ func (k Kamp) ProcessScheduleChangeMail(ctx context.Context, deliveryID int64) e
 	err := db.Transaction(ctx, func(tx context.Context) error {
 		row, err := db.SelectOne[struct {
 			ID            int64
+			EventID       int64
 			Email         string
+			RecipientName string
 			EventSlug     string
 			EventName     string
 			TrainingTitle string
@@ -634,7 +640,7 @@ func (k Kamp) ProcessScheduleChangeMail(ctx context.Context, deliveryID int64) e
 			StartsAt      time.Time
 			EndsAt        time.Time
 			Status        string
-		}](tx, `SELECT m.id, u.email, e.slug AS event_slug, e.name AS event_name,
+		}](tx, `SELECT m.id, m.event_id, u.email, u.name AS recipient_name, e.slug AS event_slug, e.name AS event_name,
 			t.title AS training_title, coalesce(t.location, '') AS location,
 			t.starts_at, t.ends_at, t.status
 			FROM mail_deliveries m
@@ -661,7 +667,20 @@ func (k Kamp) ProcessScheduleChangeMail(ctx context.Context, deliveryID int64) e
 			Status:        row.Status,
 			CampLink:      baseURL + "/etkinlikler/" + row.EventSlug + "/kamp",
 		}
-		return nil
+		durum := "Güncellendi"
+		if row.Status == models.TrainingCancelled {
+			durum = "İptal edildi"
+		}
+		konum := strings.TrimSpace(row.Location)
+		if konum == "" {
+			konum = "Belirtilmedi"
+		}
+		loc := eventLocation(tx, row.EventID)
+		mailable.Ozel, err = customEventMail(tx, row.EventID, models.MailKindScheduleChange, map[string]string{
+			"etkinlik": row.EventName, "ad_soyad": row.RecipientName, "egitim": row.TrainingTitle,
+			"baslangic": formatEventTime(row.StartsAt, loc), "bitis": formatEventTime(row.EndsAt, loc),
+			"konum": konum, "durum": durum, "baglanti": mailable.CampLink})
+		return err
 	})
 	if err != nil || !found {
 		return err

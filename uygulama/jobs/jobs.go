@@ -9,4 +9,6 @@ var All = []any{
 	services.SendScheduleChangeMail{},
 	services.SendAttendanceWarningMail{},
 	services.SendJuryReminderMail{},
+	services.SendNotificationMail{},
+	services.IssueCertificates{},
 }

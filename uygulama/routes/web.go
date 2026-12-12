@@ -10,10 +10,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/basvuru"
+	"app/handlers/bildirim"
 	"app/handlers/etkinlik"
 	"app/handlers/jam"
 	"app/handlers/kamp"
 	"app/handlers/kimlik"
+	"app/handlers/sertifika"
 	"app/handlers/sosyal"
 	"app/handlers/welcome"
 	"app/handlers/yonetim"
@@ -44,6 +46,8 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Put("/etkinlikler/{slug}/basvurum", basvuru.Update)
 	route.Post("/etkinlikler/{slug}/basvurum/geri-cek", basvuru.Withdraw)
 	route.Get("/basvurular/{application}/transkript", basvuru.DownloadTranscript)
+	route.Get("/sertifika-dogrula", sertifika.VerifyForm).Middleware(middleware.ThrottlePerMinute(30))
+	route.Get("/sertifika-dogrula/{number}", sertifika.VerifyShow).Middleware(middleware.ThrottlePerMinute(30))
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/giris", kimlik.LoginPage).Name("login")
@@ -63,6 +67,11 @@ func Web(route *routing.Router, _ *config.Config) {
 		route.Get("/oturumlar", kimlik.Sessions).Name("dashboard")
 		route.Post("/oturumlar/digerlerini-kapat", kimlik.CloseOthers)
 		route.Delete("/oturumlar/{session}", kimlik.CloseOne)
+		route.Get("/bildirimler", bildirim.Index)
+		route.Post("/bildirimler/tumunu-okundu", bildirim.ReadAll)
+		route.Post("/bildirimler/{notification}/okundu", bildirim.Read)
+		route.Get("/sertifikalarim", sertifika.Index)
+		route.Get("/sertifikalarim/{certificate}/pdf", sertifika.Download).Middleware(middleware.ThrottlePerMinute(30))
 		route.Get("/etkinlikler/{slug}/davet", etkinlik.InvitationShow)
 		route.Post("/etkinlikler/{slug}/davet/onayla", etkinlik.InvitationConfirm)
 		route.Post("/etkinlikler/{slug}/davet/reddet", etkinlik.InvitationDecline)
@@ -164,6 +173,14 @@ func Web(route *routing.Router, _ *config.Config) {
 				route.Post("/medya/albumler", etkinlik.MediaAlbumStore)
 				route.Post("/medya/albumler/{album}/ogeler", etkinlik.MediaAlbumItemStore)
 				route.Delete("/medya/albumler/{album}/ogeler/{post}", etkinlik.MediaAlbumItemDestroy)
+				route.Get("/sertifikalar", etkinlik.CertificatesIndex)
+				route.Post("/sertifikalar/sablonlar", etkinlik.CertificateTemplateStore)
+				route.Post("/sertifikalar/uret", etkinlik.CertificateIssueStore)
+				route.Post("/sertifikalar/{certificate}/iptal", etkinlik.CertificateRevoke)
+				route.Get("/duyurular", etkinlik.AnnouncementsIndex)
+				route.Post("/duyurular", etkinlik.AnnouncementStore)
+				route.Get("/eposta-sablonlari", etkinlik.MailTemplatesIndex)
+				route.Post("/eposta-sablonlari", etkinlik.MailTemplateStore)
 				route.Middleware(etkinlik.RequireJamOrganizer{}).Group(func(route *routing.Router) {
 					route.Get("/juri-kriterleri", etkinlik.JuryCriteriaIndex)
 					route.Post("/juri-kriterleri", etkinlik.JuryCriteriaPublish)

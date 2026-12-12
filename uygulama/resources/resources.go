@@ -9,3 +9,8 @@ import (
 var files embed.FS
 
 var Views, _ = fs.Sub(files, "views")
+
+// Fonts, sertifika PDF'lerine gömülen Türkçe karakter destekli yazı tiplerini taşır.
+//
+//go:embed fonts/*.ttf
+var Fonts embed.FS

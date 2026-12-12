@@ -10,6 +10,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
 	"go.laravel.com/queue"
+
+	"app/models"
 )
 
 const juryReminderKind = "juri_hatirlatma"
@@ -102,9 +104,13 @@ func (Jam) JuryAssignmentOverview(ctx context.Context, eventID int64) (JuryAssig
 type JuryReminderMail struct {
 	EventName string
 	Link      string
+	Ozel      *RenderedMail
 }
 
 func (m JuryReminderMail) Build() mail.Message {
+	if m.Ozel != nil {
+		return m.Ozel.message()
+	}
 	return mail.Message{Subject: m.EventName + " — Jüri değerlendirme hatırlatması",
 		Text: m.EventName + " etkinliğinde onay bekleyen değerlendirmeleriniz var. Atandığınız oyunlara giriş yaptıktan sonra ulaşabilirsiniz.\n\n" + m.Link}
 }
@@ -125,8 +131,10 @@ func (job SendJuryReminderMail) Handle(ctx context.Context) error {
 			Email           string
 			EventName       string
 			EventSlug       string
+			RecipientName   string
 			Attempts        int
-		}](tx, `SELECT m.event_id, m.recipient_user_id, u.email, e.name AS event_name, e.slug AS event_slug, m.attempts
+		}](tx, `SELECT m.event_id, m.recipient_user_id, u.email, e.name AS event_name, e.slug AS event_slug,
+			u.name AS recipient_name, m.attempts
 			FROM mail_deliveries m JOIN events e ON e.id = m.event_id JOIN users u ON u.id = m.recipient_user_id
 			WHERE m.id = ? AND m.kind = 'juri_hatirlatma' AND m.status IN ('queued','failed')
 			AND e.results_publish_at > ? AND e.status <> 'archived' AND u.is_active
@@ -143,7 +151,12 @@ func (job SendJuryReminderMail) Handle(ctx context.Context) error {
 			return err
 		}
 		link := strings.TrimRight(config.From(tx).App.URL, "/") + "/etkinlikler/" + row.EventSlug + "/juri/oyunlar"
-		sendErr := mail.To(mail.Addr(row.Email)).Send(tx, JuryReminderMail{EventName: row.EventName, Link: link})
+		custom, err := customEventMail(tx, row.EventID, models.MailKindJuryReminder, map[string]string{
+			"etkinlik": row.EventName, "ad_soyad": row.RecipientName, "baglanti": link})
+		if err != nil {
+			return err
+		}
+		sendErr := mail.To(mail.Addr(row.Email)).Send(tx, JuryReminderMail{EventName: row.EventName, Link: link, Ozel: custom})
 		now := date.Now(tx)
 		if sendErr == nil {
 			_, err = db.Exec(tx, `UPDATE mail_deliveries SET status = 'sent', attempts = attempts + 1,
