@@ -266,6 +266,21 @@ func TestJamJuriSurumuVeHatirlatmaTekilligi(t *testing.T) {
 	env.c.AssertDatabaseCount("mail_deliveries", 1)
 	env.c.AssertDatabaseHas("mail_deliveries", db.Values{"event_id": env.evID, "recipient_user_id": env.org.ID, "kind": "juri_hatirlatma", "status": "sent"})
 	observer.AssertSentTimes[services.JuryReminderMail](1)
+
+	// Kuyruktayken tüm değerlendirmelerini onaylayan jüriye hatırlatma gitmez; satır gerekçeyle son duruma geçer.
+	tamamlayan, tamamlayanB := jamRolTarayicisi(t, env, "tamamlayan", "judge")
+	jamJuriAtama(t, env, []int64{tamamlayan.ID}, game.ID)
+	bekleyen, err := db.SelectOne[int64](env.c.Context(), `INSERT INTO mail_deliveries (event_id, kind, recipient_user_id, created_at)
+		VALUES (?, 'juri_hatirlatma', ?, now()) RETURNING id`, env.evID, tamamlayan.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jamPuanGonder(tamamlayanB, path, true, services.JuryScoreInput{CriterionID: ids[0], Score: "9", Feedback: "Tamam"},
+		services.JuryScoreInput{CriterionID: ids[1], Score: "5"}).AssertRedirect(path)
+	env.c.Attempt(services.SendJuryReminderMail{DeliveryID: bekleyen}).AssertSucceeded()
+	env.c.AssertDatabaseHas("mail_deliveries", db.Values{"id": bekleyen, "status": models.MailStatusSkipped,
+		"last_error": "Jüri atandığı tüm değerlendirmeleri onayladı."})
+	observer.AssertSentTimes[services.JuryReminderMail](1)
 }
 
 func TestJamNihaiPuanEsitlikKategorilerVeSaatliAciklama(t *testing.T) {

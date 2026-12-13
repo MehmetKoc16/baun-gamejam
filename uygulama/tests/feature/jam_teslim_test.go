@@ -456,6 +456,47 @@ func TestKabul23HTML5OyunIzolasyonuZipGuvenligiVeImzaliErisim(t *testing.T) {
 	}
 }
 
+func TestImzaliOynatmaBelirteciYalnizKendiPaketindeGecerlidir(t *testing.T) {
+	// NEDEN: İmzalı oynatma belirteci HMAC girdisinde paket anahtarını taşır; A paketi için alınmış geçerli ve süresi dolmamış bir belirteç, yolu değiştirilerek yayınlanmamış başka bir takımın B paketini açmak için kullanılamaz (403).
+	env := jamTeslimOrtamHazirla(t, "jam-imza-paket")
+	paketYukle := func(browser *laraveltest.Client, teamID int64, title, marker string) (string, string) {
+		t.Helper()
+		gameURL := fmt.Sprintf("/etkinlikler/%s/takim/%d/oyun", env.slug, teamID)
+		browser.Post(gameURL, url.Values{"title": {title}}).AssertRedirect(gameURL)
+		browser.Upload(gameURL+"/dosyalar", url.Values{"asset_type": {"html5"}}, webtest.File{Field: "file", Name: "oyun.zip",
+			Content: zipOlustur(t, map[string]string{"index.html": "<!doctype html><p>" + marker + "</p>", "app.js": "console.log('" + marker + "');"})}).
+			AssertRedirect(gameURL)
+		playURL, err := url.Parse(browser.Get(gameURL).AssertOK().Prop[string]("page.draft.html5_play_url"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		segments := strings.Split(strings.TrimPrefix(playURL.Path, "/"), "/")
+		if len(segments) != 4 || segments[0] != "oyun-alani-imzali" {
+			t.Fatalf("imzalı oynatma adresi bekleniyordu: %q", playURL)
+		}
+		return segments[1], segments[2]
+	}
+	paketA, belirtecA := paketYukle(env.u1Browser, env.team1ID, "A Oyunu", "PAKET-A-GIZLI")
+	paketB, belirtecB := paketYukle(env.u2Browser, env.team2ID, "B Oyunu", "PAKET-B-GIZLI")
+	if paketA == paketB || belirtecA == belirtecB {
+		t.Fatalf("iki takımın paketi ve belirteci farklı olmalı: %s/%s", paketA, paketB)
+	}
+	imzali := func(bundle, token, file string) string {
+		return "/oyun-alani-imzali/" + bundle + "/" + token + "/" + file
+	}
+
+	guest := env.c.NewBrowser()
+	guest.Get(imzali(paketA, belirtecA, "index.html")).AssertOK().AssertSee("PAKET-A-GIZLI")
+	guest.Get(imzali(paketB, belirtecB, "index.html")).AssertOK().AssertSee("PAKET-B-GIZLI")
+	for _, file := range []string{"index.html", "app.js"} {
+		guest.Get(imzali(paketB, belirtecA, file)).AssertForbidden().AssertDontSee("PAKET-B-GIZLI")
+		guest.Get(imzali(paketA, belirtecB, file)).AssertForbidden().AssertDontSee("PAKET-A-GIZLI")
+	}
+	// A takımının oturum açmış üyesi de kendi belirteciyle B paketine erişemez.
+	env.u1Browser.Get(imzali(paketB, belirtecA, "index.html")).AssertForbidden()
+	guest.Get("/oyun-alani/" + paketB + "/index.html").AssertForbidden()
+}
+
 func TestJamTeslimYetkiIzolasyonuAyrilanUyeVeKaliciSayfa(t *testing.T) {
 	// NEDEN: Başka takımın üyesi oyunu/görevleri/devlog'u göremez ve teslim edemez (404); ayrılan üye teslim edemez (404); yayınlanmamış oyunun kalıcı sayfası ziyaretçiye 404, yayınlanınca 200 döner.
 	env := jamTeslimOrtamHazirla(t, "jam-yetki4b")

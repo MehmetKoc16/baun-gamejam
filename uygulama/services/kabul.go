@@ -569,7 +569,12 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 				AND (m.kind = 'invitation' OR i.status = 'pending')
 			FOR UPDATE OF m SKIP LOCKED`, deliveryID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil
+			// Davet yanıtlandıysa, geri çekildiyse veya süresi dolduysa hatırlatma artık geçersizdir.
+			_, err := db.Exec(tx, `UPDATE mail_deliveries m SET status = 'skipped', next_attempt_at = NULL,
+				last_error = 'Davet artık yanıt beklemiyor.'
+				FROM invitations i WHERE m.id = ? AND m.kind = 'reminder' AND m.status IN ('queued', 'failed')
+					AND i.id = m.invitation_id AND i.status <> 'pending'`, deliveryID)
+			return err
 		}
 		if err != nil {
 			return err

@@ -12,7 +12,8 @@ const (
 	MailKindInvitation = "invitation"
 	MailKindReminder   = "reminder"
 
-	MailStatusQueued = "queued"
-	MailStatusSent   = "sent"
-	MailStatusFailed = "failed"
+	MailStatusQueued  = "queued"
+	MailStatusSent    = "sent"
+	MailStatusFailed  = "failed"
+	MailStatusSkipped = "skipped"
 )

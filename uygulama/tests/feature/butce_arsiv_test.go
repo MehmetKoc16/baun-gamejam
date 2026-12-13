@@ -12,6 +12,7 @@ import (
 	"github.com/xuri/excelize/v2"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/mailtest"
 	"go.laravel.com/webtest"
 
 	"app/models"
@@ -407,9 +408,26 @@ func TestOrganizatorGorevleriYalnizEtkinlikOrganizatorlerineAtanir(t *testing.T)
 }
 
 func TestArsivKisiselVeriGizlerVeYazimlariReddeder(t *testing.T) {
-	// NEDEN: Arşiv kamuya açık kalıcı kayıttır; iletişim ve kimlik verisi taşımamalı, arşivlenen etkinlik
+	// NEDEN: Arşiv kamuya açık kalıcı kayıttır; iletişim ve kimlik verisi taşımamalı (gerçek bir başvurunun
+	// e-postası, öğrenci numarası, telefonu, not ortalaması ve transkript dosyası dahil), arşivlenen etkinlik
 	// HTTP ve doğrudan SQL ile değiştirilememeli.
 	e := butceOrtamiHazirla(t, "arsiv-gizlilik")
+	epostalar := mailtest.New(e.c)
+	facID, deptID := fakulteVeBolumOlustur(t, e.c)
+	e.c.Post(e.base+"/ayarlar", url.Values{"key": {"izinli_eposta_alanlari"}, "value": {`["` + ornekEpostaAlani + `"]`}}).AssertRedirect(e.base)
+	e.c.Post(e.base+"/kontenjanlar", url.Values{"category": {"programci"}, "capacity": {"16"}}).AssertRedirect(e.base)
+	zamanaGitVeGirisYap(t, e.c, "2027-03-02T10:00:00+03:00", map[*laraveltest.Client]string{e.org: e.orgUser.Email})
+	basvuranEposta := "arsiv-gizli-aday@" + ornekEpostaAlani
+	basvuru := ozelBasvuruGonder(t, e.c, epostalar, e.slug, basvuranEposta, "Gizli Aday Soyadı", "20279871", "programci", 3, facID, deptID,
+		"https://github.com/arsiv-gizli-aday")
+	transkript, err := db.SelectOne[struct {
+		ID         int64
+		StorageKey string
+	}](e.c.Context(), `SELECT f.id, f.storage_key FROM application_private_details d JOIN files f ON f.id = d.transcript_file_id
+		WHERE d.application_id = ?`, basvuru)
+	if err != nil {
+		t.Fatal(err)
+	}
 	katilimci := kullanici(t, e.c, "arsiv-katilimci", true, false)
 	etkinlikRolVer(e.c, e.evID, katilimci.Email, models.EventParticipant)
 	acik := e.sponsorEkle(t, "Açık Sponsor", true)
@@ -427,14 +445,26 @@ func TestArsivKisiselVeriGizlerVeYazimlariReddeder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, gizliVeri := range []string{e.orgUser.Email, katilimci.Email, "gizli-sponsor@", "555 000", "Gizli Kişi", "Gizli Sponsor",
-		"iletisim@ornek.edu.tr", `"email"`, `"phone"`, `"student_number"`} {
+	basvuruVerisi := []string{basvuranEposta, "arsiv-gizli-aday", "Gizli Aday Soyadı", "20279871", "05550000001", "3.45",
+		transkript.StorageKey, "transkript.pdf", "Katılmak istiyorum", `"transcript_file_id"`, `"grade_average"`, `"github.com/arsiv`}
+	for _, gizliVeri := range append([]string{e.orgUser.Email, katilimci.Email, "gizli-sponsor@", "555 000", "Gizli Kişi", "Gizli Sponsor",
+		"iletisim@ornek.edu.tr", `"email"`, `"phone"`, `"student_number"`}, basvuruVerisi...) {
 		if strings.Contains(snapshot, gizliVeri) {
 			t.Fatalf("Arşiv anlık görüntüsü kişisel veri içeriyor: %q", gizliVeri)
 		}
 	}
-	ziyaretci.Get("/arsiv/"+e.slug).AssertOK().AssertProp("archive.snapshot.sponsors.0.id", acik).
+	// Başvuru arşive yalnız toplam sayı olarak girer.
+	arsiv := ziyaretci.Get("/arsiv/"+e.slug).AssertOK().AssertProp("archive.snapshot.stats.applications", 1).
+		AssertProp("archive.snapshot.sponsors.0.id", acik).
 		AssertPropMissing("archive.snapshot.sponsors.1").AssertPropMissing("archive.snapshot.event.contact_details")
+	for _, gizliVeri := range basvuruVerisi {
+		arsiv.AssertDontSee(gizliVeri)
+	}
+	if strings.Contains(arsiv.Body, fmt.Sprintf(`"transcript_file_id":%d`, transkript.ID)) || strings.Contains(arsiv.Body, "/basvurum") {
+		t.Fatal("Arşiv sayfası başvuru dosyasına veya başvuru sayfasına işaret ediyor")
+	}
+	ziyaretci.Get("/arsiv").AssertOK().AssertDontSee(basvuranEposta).AssertDontSee("20279871")
+	e.c.AssertDatabaseHas("applications", db.Values{"id": basvuru, "event_id": e.evID})
 	ziyaretci.Get(fmt.Sprintf("/arsiv/%s/sponsorlar/%d/logo", e.slug, acik)).AssertOK()
 	ziyaretci.Get(fmt.Sprintf("/arsiv/%s/sponsorlar/%d/logo", e.slug, gizli)).AssertNotFound()
 

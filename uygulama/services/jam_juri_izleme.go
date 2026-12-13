@@ -133,22 +133,29 @@ func (job SendJuryReminderMail) Handle(ctx context.Context) error {
 			EventSlug       string
 			RecipientName   string
 			Attempts        int
+			Applies         bool
 		}](tx, `SELECT m.event_id, m.recipient_user_id, u.email, e.name AS event_name, e.slug AS event_slug,
-			u.name AS recipient_name, m.attempts
+			u.name AS recipient_name, m.attempts,
+			(e.results_publish_at > ? AND e.status <> 'archived' AND u.is_active) AS applies
 			FROM mail_deliveries m JOIN events e ON e.id = m.event_id JOIN users u ON u.id = m.recipient_user_id
 			WHERE m.id = ? AND m.kind = 'juri_hatirlatma' AND m.status IN ('queued','failed')
-			AND e.results_publish_at > ? AND e.status <> 'archived' AND u.is_active
-			FOR UPDATE OF m`, job.DeliveryID, date.Now(tx))
+			FOR UPDATE OF m`, date.Now(tx), job.DeliveryID)
 		if db.IsNotFound(err) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
+		if !row.Applies {
+			return skipMailDelivery(tx, job.DeliveryID, "Sonuçlar açıklandı, etkinlik arşivlendi veya jüri hesabı etkin değil.")
+		}
 		missing, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM (`+juryCellsSQL+`) cell
 			WHERE cell.judge_user_id = ? AND cell.status <> 'approved')`, row.EventID, row.RecipientUserID)
-		if err != nil || !missing {
+		if err != nil {
 			return err
+		}
+		if !missing {
+			return skipMailDelivery(tx, job.DeliveryID, "Jüri atandığı tüm değerlendirmeleri onayladı.")
 		}
 		link := strings.TrimRight(config.From(tx).App.URL, "/") + "/etkinlikler/" + row.EventSlug + "/juri/oyunlar"
 		custom, err := customEventMail(tx, row.EventID, models.MailKindJuryReminder, map[string]string{

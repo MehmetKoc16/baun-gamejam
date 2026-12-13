@@ -134,17 +134,22 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 			UserName        string
 			EventName       string
 			EventSlug       string
+			IsActive        bool
+			EventStatus     string
 		}](tx, `SELECT m.event_id, m.kind, m.recipient_user_id, m.announcement_id, m.training_id, m.schedule_version,
-			u.email, u.name AS user_name, e.name AS event_name, e.slug AS event_slug
+			u.email, u.name AS user_name, e.name AS event_name, e.slug AS event_slug, u.is_active, e.status AS event_status
 			FROM mail_deliveries m JOIN users u ON u.id = m.recipient_user_id JOIN events e ON e.id = m.event_id
 			WHERE m.id = ? AND m.kind IN ('duyuru', 'hatirlatma_egitim', 'hatirlatma_teslim')
-				AND m.status IN ('queued', 'failed') AND u.is_active AND e.status = 'published'
+				AND m.status IN ('queued', 'failed')
 			FOR UPDATE OF m SKIP LOCKED`, deliveryID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return err
+		}
+		if !row.IsActive || row.EventStatus != models.EventPublished {
+			return skipMailDelivery(tx, deliveryID, "Alıcı hesabı etkin değil veya etkinlik yayında değil.")
 		}
 		now := date.Now(tx)
 		base := strings.TrimRight(config.From(tx).App.URL, "/")
@@ -167,7 +172,7 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 				WHERE event_id = ? AND id = ? AND status = 'scheduled' AND schedule_version = ? AND starts_at > ?`,
 				row.EventID, row.TrainingID, row.ScheduleVersion, now)
 			if errors.Is(err, sql.ErrNoRows) {
-				return nil
+				return skipMailDelivery(tx, deliveryID, "Eğitim iptal edildi, programı değişti veya başladı.")
 			}
 			if err != nil {
 				return err
@@ -182,8 +187,14 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 			pending, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM team_members tm
 				WHERE tm.event_id = ? AND tm.user_id = ? AND tm.left_at IS NULL AND NOT `+teamSubmittedSQL+`)`,
 				row.EventID, row.RecipientUserID)
-			if err != nil || !pending || !now.Before(deadline) {
+			if err != nil {
 				return err
+			}
+			if !pending {
+				return skipMailDelivery(tx, deliveryID, "Takım oyununu teslim etti veya alıcı artık takımda değil.")
+			}
+			if !now.Before(deadline) {
+				return skipMailDelivery(tx, deliveryID, "Teslim süresi doldu.")
 			}
 			vars["son_tarih"], vars["baglanti"] = formatEventTime(deadline, eventLocation(tx, row.EventID)), eventBase+"/takim"
 		}
@@ -204,6 +215,15 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 		sendErr = laravelmail.To(laravelmail.Addr(recipient)).Send(ctx, message)
 	}
 	return finishMailDelivery(ctx, deliveryID, sendErr)
+}
+
+// skipMailDelivery konusu artık geçerli olmayan iletiyi gönderilmeden son duruma alır;
+// aksi hâlde satır hiçbir işin almayacağı bir 'queued' kayıt olarak kalırdı. Gerekçe
+// yönetim ekranındaki son not alanında görünür.
+func skipMailDelivery(tx context.Context, deliveryID int64, reason string) error {
+	_, err := db.Exec(tx, `UPDATE mail_deliveries SET status = 'skipped', last_error = ?, next_attempt_at = NULL
+		WHERE id = ? AND status IN ('queued', 'failed')`, reason, deliveryID)
+	return err
 }
 
 const teamSubmittedSQL = `EXISTS (SELECT 1 FROM games g JOIN game_versions gv ON gv.event_id = g.event_id AND gv.game_id = g.id

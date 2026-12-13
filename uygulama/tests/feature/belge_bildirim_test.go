@@ -6,10 +6,13 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mailtest"
+	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
 
 	"app/commands"
@@ -223,6 +226,75 @@ func TestSertifikaKosulSaglamayanaBelgeUretilmez(t *testing.T) {
 		env.evID, batchID, env.zayif.ID, env.org.ID)
 }
 
+func TestOdulVeJuriSertifikasiYalnizHakEdeneUretilir(t *testing.T) {
+	// NEDEN: Ödül belgesi yalnız hesaplanmış ödülü kazanan takımın etkin üyelerine ve yalnız sonuçlar açıklandıktan sonra düzenlenir (önce düzenlenirse sonucu sızdırır); jüri belgesi yalnız atandığı tüm değerlendirmeleri onaylamış jüriye çıkar, taslakta bırakan jüriye çıkmaz.
+	env := jamTeslimOrtamHazirla(t, "belge-odul")
+	now := date.Now(env.c.Context())
+	kazanan := jamJuriTestOyunuOlustur(t, env, env.team1ID, "kazanan", "Kazanan Oyun", "", true, now.Add(-2*time.Minute))
+	ikinci := jamJuriTestOyunuOlustur(t, env, env.team2ID, "ikinci", "İkinci Oyun", "", true, now.Add(-time.Minute))
+	taslakli := jamJuriTestOyunuOlustur(t, env, 0, "taslakli", "Taslaklı Oyun", "", true, now)
+	kriter := jamJuriKriterYayinla(t, env, tekJamKriteri)[0]
+	onaylayan, onaylayanB := jamRolTarayicisi(t, env, "onaylayan", models.EventJudge)
+	taslakci, taslakciB := jamRolTarayicisi(t, env, "taslakci", models.EventJudge)
+	kismi, kismiB := jamRolTarayicisi(t, env, "kismi", models.EventJudge)
+	jamJuriAtama(t, env, []int64{onaylayan.ID}, kazanan.ID, ikinci.ID)
+	jamJuriAtama(t, env, []int64{taslakci.ID}, taslakli.ID)
+	jamJuriAtama(t, env, []int64{kismi.ID}, kazanan.ID, taslakli.ID)
+	kazananYolu := jamDegerlendirmeYolu(env, kazanan.ID)
+	jamPuanGonder(kismiB, kazananYolu, true, services.JuryScoreInput{CriterionID: kriter, Score: "12", Feedback: "Yalnız bunu onayladım"}).
+		AssertRedirect(kazananYolu)
+	for game, score := range map[int64]string{kazanan.ID: "12", ikinci.ID: "4"} {
+		path := jamDegerlendirmeYolu(env, game)
+		jamPuanGonder(onaylayanB, path, true, services.JuryScoreInput{CriterionID: kriter, Score: score, Feedback: "Değerlendirildi"}).AssertRedirect(path)
+	}
+	taslakYolu := jamDegerlendirmeYolu(env, taslakli.ID)
+	jamPuanGonder(taslakciB, taslakYolu, false, services.JuryScoreInput{CriterionID: kriter, Score: "8", Feedback: "Taslak"}).AssertRedirect(taslakYolu)
+
+	jamAyarKaydet(env, "odul_kategorileri", `[{"key":"genel","title":"Genel","kaynak":"genel","adet":1}]`)
+	sonuclar := etkinlikYolu(env.evID) + "/sonuclar"
+	env.orgBrowser.Post(sonuclar, nil).AssertRedirect(sonuclar)
+	env.c.AssertDatabaseHas("awards", db.Values{"event_id": env.evID, "award_key": "genel", "game_id": kazanan.ID, "placement": 1})
+	env.c.AssertDatabaseCount("awards", 1)
+
+	uret := func(kind string) {
+		env.orgBrowser.Post(sertifikaYolu(env.evID)+"/uret", url.Values{"kind": {kind}}).AssertRedirect(sertifikaYolu(env.evID))
+	}
+
+	// Sonuçlar açıklanmadan ödül belgesi düzenlenmez.
+	uret(models.CertificateAward)
+	env.c.AssertDatabaseHas("certificate_batches", db.Values{"event_id": env.evID, "kind": models.CertificateAward,
+		"status": models.CertificateBatchCompleted, "issued_count": 0})
+	env.c.AssertDatabaseMissing("certificates", db.Values{"kind": models.CertificateAward})
+
+	uret(models.CertificateJudge)
+	env.c.AssertDatabaseHas("certificates", db.Values{"event_id": env.evID, "kind": models.CertificateJudge, "recipient_user_id": onaylayan.ID})
+	env.c.AssertDatabaseMissing("certificates", db.Values{"kind": models.CertificateJudge, "recipient_user_id": taslakci.ID})
+	env.c.AssertDatabaseMissing("certificates", db.Values{"kind": models.CertificateJudge, "recipient_user_id": kismi.ID})
+	env.c.AssertDatabaseCount("certificates", 1)
+
+	// "juri_tum_degerlendirmeler": false ile en az bir onaylı değerlendirme yeter; hiç onayı olmayan jüri yine belge almaz.
+	jamAyarKaydet(env, "sertifika_kosullari", `{"juri_tum_degerlendirmeler":false}`)
+	uret(models.CertificateJudge)
+	env.c.AssertDatabaseHas("certificates", db.Values{"kind": models.CertificateJudge, "recipient_user_id": kismi.ID})
+	env.c.AssertDatabaseMissing("certificates", db.Values{"kind": models.CertificateJudge, "recipient_user_id": taslakci.ID})
+	env.c.AssertDatabaseCount("certificates", 2)
+
+	zamanaGitVeGirisYap(t, env.c, "2027-03-16T12:00:00+03:00", map[*laraveltest.Client]string{
+		env.orgBrowser: env.org.Email, env.u1Browser: env.u1.Email, env.u2Browser: env.u2.Email,
+	})
+	uret(models.CertificateAward)
+	env.c.AssertDatabaseHas("certificates", db.Values{"event_id": env.evID, "kind": models.CertificateAward, "award_key": "genel",
+		"recipient_user_id": env.u1.ID, "achievement": "Genel · 1. sıra — Kazanan Oyun"})
+	env.c.AssertDatabaseMissing("certificates", db.Values{"kind": models.CertificateAward, "recipient_user_id": env.u2.ID})
+	env.c.AssertDatabaseCount("certificates", 3)
+	env.u1Browser.Get("/sertifikalarim").AssertOK().AssertProp("certificates.0.kind", models.CertificateAward)
+	env.u2Browser.Get("/sertifikalarim").AssertOK().AssertPropMissing("certificates.0")
+
+	// Tekrar üretim aynı ödül için ikinci belge düzenlemez.
+	uret(models.CertificateAward)
+	env.c.AssertDatabaseCount("certificates", 3)
+}
+
 func TestSertifikaTahminEdilenNumaraBulunamaz(t *testing.T) {
 	// NEDEN: Doğrulama sayfası herkese açıktır; biçimi doğru ama düzenlenmemiş, bozuk veya enjeksiyon içeren numaralar 404 döner ve hiçbir belge bilgisi sızdırmaz.
 	env := sertifikaOrtamiHazirla(t, "belge-tahmin")
@@ -429,6 +501,70 @@ func TestHatirlatmalarTekrarlanmaz(t *testing.T) {
 		VALUES (?, 'hatirlatma_egitim', ?, 1, ?, now())`, env.evID, yakin, env.iyi.ID)
 	veritabaniEtkinlikHatasi(t, env.c, "23505", `INSERT INTO notifications (user_id, event_id, kind, title, body, dedupe_key, created_at)
 		VALUES (?, ?, 'hatirlatma', 'x', 'y', ?, now())`, env.iyi.ID, env.evID, fmt.Sprintf("hatirlatma_egitim:%d:1", yakin))
+}
+
+func TestGecersizlesenHatirlatmaAtlanirVeKuyruktaKalmaz(t *testing.T) {
+	// NEDEN: Hatırlatma kuyruğa alındıktan sonra konusu geçersizleşebilir (eğitim iptal edildi, alıcı pasifleşti, takımda değil); bu ileti gönderilmemeli ama sonsuza dek 'queued' da kalmamalı, gerekçeli 'skipped' son durumuna geçmeli ve yeniden denenmemeli.
+	env := sertifikaOrtamiHazirla(t, "belge-atlanan")
+	env.c.From(etkinlikYolu(env.evID)).Post(etkinlikYolu(env.evID)+"/ayarlar", url.Values{
+		"key": {"hatirlatma_saatleri"}, "value": {`{"egitim":12,"teslim":0,"kabul":0}`},
+	}).AssertRedirect(etkinlikYolu(env.evID))
+	iptal := egitimOlustur(t, env.orgBrowser, env.evID, "İptal Edilecek Ders", "2027-03-08T19:00:00+03:00", "2027-03-08T20:00:00+03:00", "Salon C")
+	kalan := egitimOlustur(t, env.orgBrowser, env.evID, "Akşam Dersi", "2027-03-08T20:00:00+03:00", "2027-03-08T22:00:00+03:00", "Salon C")
+
+	kuyruk := queuetest.New(env.c, queuetest.Only(services.SendNotificationMail{}))
+	if err := commands.QueueReminders(env.c.Context()); err != nil {
+		t.Fatal(err)
+	}
+	// Kamp etkinliğinde takım yok; teslim hatırlatması doğrudan yazılır ve alıcının bekleyen teslimi olmadığı için geçersizdir.
+	teslim, err := db.SelectOne[int64](env.c.Context(), `INSERT INTO mail_deliveries (event_id, kind, recipient_user_id, created_at)
+		VALUES (?, 'hatirlatma_teslim', ?, now()) RETURNING id`, env.evID, env.iyi.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.c.AssertDatabaseCount("mail_deliveries", 5)
+	kuyruk.AssertPushedTimes[services.SendNotificationMail](4)
+
+	base := etkinlikYolu(env.evID) + "/egitimler"
+	env.orgBrowser.Post(fmt.Sprintf("%s/%d/iptal", base, iptal), url.Values{}).AssertRedirect(base)
+	if _, err := db.Exec(env.c.Context(), `UPDATE users SET is_active = false WHERE id = ?`, env.zayif.ID); err != nil {
+		t.Fatal(err)
+	}
+	onceki := len(env.epostalar.Sent[services.NotificationMail]())
+	for _, job := range kuyruk.Pushed[services.SendNotificationMail]() {
+		env.c.Attempt(job.Job).AssertSucceeded()
+	}
+	env.c.Attempt(services.SendNotificationMail{DeliveryID: teslim}).AssertSucceeded()
+
+	if got := len(env.epostalar.Sent[services.NotificationMail]()) - onceki; got != 1 {
+		t.Fatalf("yalnız geçerli tek hatırlatma gönderilmeliydi, gönderilen: %d", got)
+	}
+	env.c.AssertDatabaseHas("mail_deliveries", db.Values{"training_id": kalan, "recipient_user_id": env.iyi.ID,
+		"kind": models.MailKindTrainingReminder, "status": models.MailStatusSent})
+	env.c.AssertDatabaseHas("mail_deliveries", db.Values{"training_id": kalan, "recipient_user_id": env.zayif.ID,
+		"status": models.MailStatusSkipped, "last_error": "Alıcı hesabı etkin değil veya etkinlik yayında değil."})
+	env.c.AssertDatabaseHas("mail_deliveries", db.Values{"training_id": iptal, "recipient_user_id": env.iyi.ID,
+		"kind": models.MailKindTrainingReminder, "status": models.MailStatusSkipped, "next_attempt_at": nil})
+	env.c.AssertDatabaseHas("mail_deliveries", db.Values{"id": teslim, "status": models.MailStatusSkipped,
+		"last_error": "Takım oyununu teslim etti veya alıcı artık takımda değil."})
+	env.c.AssertDatabaseMissing("mail_deliveries", db.Values{"status": models.MailStatusQueued})
+
+	// Son durum kalıcıdır: aynı iş tekrar çalışsa, zamanlayıcı yeniden dense ya da hatırlatmalar tekrar kuyruğa alınsa ileti gitmez.
+	env.c.Attempt(services.SendNotificationMail{DeliveryID: teslim}).AssertSucceeded()
+	if _, err := services.From(env.c.Context()).Kabul.RetryDueMailDeliveries(env.c.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := commands.QueueReminders(env.c.Context()); err != nil {
+		t.Fatal(err)
+	}
+	// Beş hatırlatmaya ek olarak iptal bildirimi iki katılımcıya gitmiştir; yeni hatırlatma satırı oluşmaz.
+	env.c.AssertDatabaseCount("mail_deliveries", 7)
+	env.c.AssertDatabaseHas("mail_deliveries", db.Values{"id": teslim, "status": models.MailStatusSkipped})
+	if got := len(env.epostalar.Sent[services.NotificationMail]()) - onceki; got != 1 {
+		t.Fatalf("atlanan hatırlatma sonradan gönderilmemeli, gönderilen: %d", got)
+	}
+	veritabaniEtkinlikHatasi(t, env.c, "23514", `UPDATE mail_deliveries SET last_error = NULL WHERE id = ?`, teslim)
+	veritabaniEtkinlikHatasi(t, env.c, "23514", `UPDATE mail_deliveries SET status = 'iptal' WHERE id = ?`, teslim)
 }
 
 func TestOzelSablonMevcutEpostayaUygulanir(t *testing.T) {

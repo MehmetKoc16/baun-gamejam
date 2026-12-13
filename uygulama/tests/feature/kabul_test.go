@@ -342,6 +342,22 @@ func TestKabulKatilimOnayiReddiSahiplikVeSureKontrolu(t *testing.T) {
 		AssertRedirectBackWithErrors("invitation")
 	c.AssertDatabaseHas("invitations", db.Values{"application_id": app3, "status": models.InvitationPending})
 	c.AssertDatabaseHas("event_quotas", db.Values{"event_id": evID, "category": "programci", "accepted_count": 1})
+
+	// Yanıtlanmış davetin kuyruktaki hatırlatması gönderilmez, 'queued' kalmaz; gerekçeyle son duruma geçer.
+	onceki := len(epostalar.Sent[services.InvitationMail]())
+	for _, app := range []int64{app1, app2} {
+		id, err := db.SelectOne[int64](c.Context(), `INSERT INTO mail_deliveries (event_id, invitation_id, kind, recipient_user_id, created_at)
+			SELECT i.event_id, i.id, 'reminder', i.user_id, now() FROM invitations i WHERE i.application_id = ? RETURNING id`, app)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Attempt(services.SendInvitationMail{DeliveryID: id}).AssertSucceeded()
+		c.AssertDatabaseHas("mail_deliveries", db.Values{"id": id, "status": models.MailStatusSkipped,
+			"last_error": "Davet artık yanıt beklemiyor.", "attempts": 0})
+	}
+	if got := len(epostalar.Sent[services.InvitationMail]()); got != onceki {
+		t.Fatalf("yanıtlanmış davete hatırlatma gönderilmemeli: %d -> %d", onceki, got)
+	}
 }
 
 func TestKabulTriggerKontenjanDolumuVeTerminalDurumKorumasi(t *testing.T) {
