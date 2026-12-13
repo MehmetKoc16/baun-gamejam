@@ -14,6 +14,7 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
             <nav aria-label="Ana menü" className="flex flex-wrap items-center gap-4 border-b border-slate-300 pb-4 text-sm">
                 <Link href="/" className="font-semibold">Game Jam</Link>
                 <Link href="/etkinlikler">Etkinlikler</Link>
+                <Link href="/arsiv">Arşiv</Link>
                 {user ? (
                     <>
                         <Link href="/bildirimler">
@@ -22,6 +23,7 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
                         <Link href="/sertifikalarim">Sertifikalarım</Link>
                         <Link href="/oturumlar">Oturumlar</Link>
                         {user.can_manage_events && <Link href="/yonetim/etkinlikler">Etkinlik yönetimi</Link>}
+                        {user.can_manage_events && <Link href="/yonetim/istatistik">İstatistik</Link>}
                         <Link href="/parola-degistir">Parola değiştir</Link>
                         {user.is_system_admin && (
                             <>

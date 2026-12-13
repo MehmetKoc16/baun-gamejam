@@ -182,7 +182,13 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={base + '/sertifikalar'}>Sertifikalar</Link>
                 <Link className="underline" href={base + '/duyurular'}>Duyurular</Link>
                 <Link className="underline" href={base + '/eposta-sablonlari'}>E-posta şablonları</Link>
+                <Link className="underline" href={base + '/butce'}>Bütçe ve sponsorlar</Link>
+                <Link className="underline" href={base + '/envanter'}>Envanter</Link>
+                <Link className="underline" href={base + '/gorevler'}>Organizatör görevleri</Link>
+                <Link className="underline" href={base + '/gorunum'}>Görsel tema</Link>
+                <Link className="underline" href={base + '/istatistik'}>İstatistik</Link>
                 <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
+                {readOnly && <Link className="underline" href={'/arsiv/' + event.slug}>Arşiv sayfası</Link>}
                 {event.status === 'published' && event.visibility === 'public' && (
                     <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>
                 )}

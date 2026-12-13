@@ -1,11 +1,14 @@
 import { Link } from '@inertiajs/react';
 import { dates, type PublicEvent, type StageDates } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
+import { themeStyle, type VisualTheme } from '../../components/Tema';
 
 type PublicEventWithJam = PublicEvent & {
     time_zone: string;
     effective_submission_deadline?: string;
     theme?: { title: string; description: string; reveal_at: string } | null;
+    visual_theme?: VisualTheme | null;
+    sponsors?: { id: number; name: string; level: string; website_url: string; has_logo: boolean }[] | null;
 };
 
 export default function Detay({ event, jam_links }: { event: PublicEventWithJam; jam_links: { results: boolean; jury: boolean } }) {
@@ -18,6 +21,14 @@ export default function Detay({ event, jam_links }: { event: PublicEventWithJam;
     }
     return (
         <Shell title={event.name}>
+            <div className="space-y-6 rounded p-4" style={themeStyle(event.visual_theme)}>
+            {event.visual_theme?.has_cover && (
+                <img src={`/etkinlikler/${event.slug}/gorunum/kapak`} alt=""
+                    className={event.visual_theme.layout === 'vitrin' ? 'h-64 w-full rounded object-cover' : 'h-40 w-full rounded object-cover'} />
+            )}
+            {event.visual_theme?.has_logo && (
+                <img src={`/etkinlikler/${event.slug}/gorunum/logo`} alt={`${event.name} logosu`} className="h-16" />
+            )}
             <div className="flex flex-wrap items-center gap-4">
                 <Link className="underline" href="/etkinlikler">Tüm etkinlikler</Link>
                 <Link className="underline" href={`/etkinlikler/${event.slug}/duvar`}>Paylaşım duvarı</Link>
@@ -65,6 +76,22 @@ export default function Detay({ event, jam_links }: { event: PublicEventWithJam;
                     <p className="whitespace-pre-wrap">{event.rules}</p>
                 </section>
             )}
+            {Boolean(event.sponsors?.length) && (
+                <section className="space-y-2">
+                    <h2 className="text-lg font-semibold">Sponsorlar</h2>
+                    <ul className="flex flex-wrap gap-4">
+                        {event.sponsors?.map((sponsor) => (
+                            <li key={sponsor.id} className="space-y-1 text-center">
+                                {sponsor.has_logo && <img src={`/etkinlikler/${event.slug}/sponsorlar/${sponsor.id}/logo`} alt={`${sponsor.name} logosu`} className="h-12" />}
+                                {sponsor.website_url
+                                    ? <a className="underline" href={sponsor.website_url} rel="noopener noreferrer nofollow">{sponsor.name}</a>
+                                    : <span>{sponsor.name}</span>}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            </div>
         </Shell>
     );
 }
