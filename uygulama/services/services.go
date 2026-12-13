@@ -21,6 +21,12 @@ type Services struct {
 	Sosyal          Sosyal
 	Sertifika       Sertifika
 	Bildirim        Bildirim
+	Butce           Butce
+	Envanter        Envanter
+	Gorev           Gorev
+	GorselTema      GorselTema
+	Arsiv           Arsiv
+	Istatistik      Istatistik
 	GitHubToken     string
 	GameSandboxHost string
 	// CanliYayin, duvar yenileme sinyallerinin yayın bağlantısına (Reverb veya log)

@@ -85,6 +85,18 @@ type AuditState struct {
 	BatchID                 *int64   `json:"batch_id,omitempty"`
 	TargetRoles             []string `json:"target_roles,omitempty"`
 	SendEmail               *bool    `json:"send_email,omitempty"`
+	Amount                  string   `json:"amount,omitempty"`
+	Currency                string   `json:"currency,omitempty"`
+	FinanceKind             string   `json:"finance_kind,omitempty"`
+	BudgetLineID            *int64   `json:"budget_line_id,omitempty"`
+	SponsorID               *int64   `json:"sponsor_id,omitempty"`
+	IsPublic                *bool    `json:"is_public,omitempty"`
+	InventoryItemID         *int64   `json:"inventory_item_id,omitempty"`
+	AssignmentID            *int64   `json:"assignment_id,omitempty"`
+	Quantity                *int     `json:"quantity,omitempty"`
+	TaskStatus              string   `json:"task_status,omitempty"`
+	ExportFormat            string   `json:"export_format,omitempty"`
+	ExportScope             string   `json:"export_scope,omitempty"`
 }
 
 func audit(ctx context.Context, info IstekBilgisi, actor, target *int64, action, resource string, before, after *AuditState) error {

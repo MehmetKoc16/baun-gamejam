@@ -40,12 +40,14 @@ type PublicSummary struct {
 
 type PublicEvent struct {
 	PublicSummary
-	Description                 string             `json:"description"`
-	Location                    string             `json:"location"`
-	Rules                       string             `json:"rules"`
-	TimeZone                    string             `json:"time_zone"`
-	EffectiveSubmissionDeadline time.Time          `json:"effective_submission_deadline"`
-	Theme                       *RevealedThemeView `json:"theme"`
+	Description                 string              `json:"description"`
+	Location                    string              `json:"location"`
+	Rules                       string              `json:"rules"`
+	TimeZone                    string              `json:"time_zone"`
+	EffectiveSubmissionDeadline time.Time           `json:"effective_submission_deadline"`
+	Theme                       *RevealedThemeView  `json:"theme"`
+	VisualTheme                 *VisualThemeView    `json:"visual_theme"`
+	Sponsors                    []PublicSponsorView `json:"sponsors"`
 	models.EventDates
 }
 
@@ -96,6 +98,12 @@ func (Etkinlik) Public(ctx context.Context, slug string) (PublicEvent, error) {
 		return PublicEvent{}, err
 	}
 	ev.Theme = theme
+	if ev.VisualTheme, err = activeVisualTheme(ctx, row.ID); err != nil {
+		return PublicEvent{}, err
+	}
+	if ev.Sponsors, err = publicSponsors(ctx, row.ID); err != nil {
+		return PublicEvent{}, err
+	}
 	return ev, nil
 }
 
@@ -210,6 +218,14 @@ func (Etkinlik) Transition(ctx context.Context, id int64, status string) error {
 		if _, err := db.Exec(tx, "UPDATE events SET status = ? WHERE id = ?", status, id); err != nil {
 			return err
 		}
+		// Arşiv anlık görüntüsü durum değişikliğiyle aynı işlemde yazılır: tema sürümü ve kamuya
+		// açık içerik bu anda dondurulur, sonraki değişiklikler arşivi etkilemez.
+		if status == models.EventArchived {
+			event.Status = status
+			if err := writeArchiveSnapshot(tx, event, models.CurrentUser(tx).ID); err != nil {
+				return err
+			}
+		}
 		return eventAudit(tx, id, id, "etkinlik_durumu_degisti", "event",
 			&AuditState{EventStatus: event.Status}, &AuditState{EventStatus: status})
 	})
@@ -238,6 +254,9 @@ func (Etkinlik) Copy(ctx context.Context, sourceID int64, slug string, year int,
 			return 0, err
 		}
 		actor := models.CurrentUser(tx)
+		if err := copyVisualTheme(tx, sourceID, id, actor.ID); err != nil {
+			return 0, err
+		}
 		if !actor.IsSystemAdmin {
 			if err := grantEventRole(tx, id, actor.ID, actor.Name, models.EventOrganizer); err != nil {
 				return 0, err
