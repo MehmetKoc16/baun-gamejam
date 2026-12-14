@@ -37,9 +37,9 @@ services:
       # Render 32 baytlık base64 değer üretir; baslat.sh eksik "base64:" önekini ekler.
       - key: APP_KEY
         generateValue: true
-      # Sonda "/" olmadan. Render farklı bir ad verirse panelden düzeltin.
+      # Sonda "/" olmadan. Render "game-jam" adı dolu olduğu için "-wlzu" ekini verdi. Production yalnız bu adrese gelen istekleri kabul eder (başka adrese 400).
       - key: APP_URL
-        value: https://game-jam.onrender.com
+        value: https://game-jam-wlzu.onrender.com
       # Oturum çerezi yalnız HTTPS üzerinden gönderilir (ASVS V3.4.1).
       - key: SESSION_SECURE_COOKIE
         value: "true"
