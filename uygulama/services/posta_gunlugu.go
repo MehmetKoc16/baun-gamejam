@@ -35,12 +35,23 @@ func (PrivateMailLog) Send(ctx context.Context, email *mail.Email) error {
 		return errors.New("özel posta dosyası yazılamadı")
 	}
 	// Ücretsiz gösterim ortamında (Render, kabuk erişimi yok) dosyaya ulaşılamaz; açıkça
-	// istenirse e-posta metni sunucu günlüğüne de yazılır ki tek kullanımlık bağlantılar
-	// yalnız günlüğü görebilen hesap sahibi tarafından açılabilsin. Varsayılan kapalı.
-	if os.Getenv("POSTA_GUNLUGE_YAZ") == "true" {
+	// istenirse YALNIZ başvuru erişim e-postasının metni sunucu günlüğüne de yazılır ki başvuru
+	// bağlantısı günlüğü görebilen hesap sahibince açılabilsin. Parola sıfırlama, aktivasyon,
+	// davet ve bildirim e-postaları günlüğe düşmez. Varsayılan kapalı.
+	if os.Getenv("POSTA_GUNLUGE_YAZ") == "true" && DemoGunlugeYazilir(email) {
 		DemoPostaYaz(os.Stderr, email)
 	}
 	return nil
+}
+
+// DemoGunlugeYazilir, e-postanın başvuru erişim e-postası olup olmadığını türünden anlar
+// (konu metnine bakılmaz). Kuyruktan gelen e-postada Mailable boş olur; tür adı korunur.
+func DemoGunlugeYazilir(email *mail.Email) bool {
+	switch email.Mailable.(type) {
+	case ApplicantAccessMail, *ApplicantAccessMail:
+		return true
+	}
+	return strings.TrimPrefix(email.MailableName, "*") == "services.ApplicantAccessMail"
 }
 
 // DemoPostaYaz, e-postanın alıcı, konu ve düz metin gövdesini tek blok halinde yazar.

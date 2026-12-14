@@ -23,3 +23,26 @@ func TestDemoPostaAliciKonuVeMetniYazar(t *testing.T) {
 		}
 	}
 }
+
+// NEDEN: Gösterim günlüğüne yalnız başvuru bağlantısı düşmeli; parola sıfırlama/aktivasyon
+// (IdentityMail) ve davet gibi e-postaların bağlantıları günlükte görünmemeli.
+func TestDemoGunlugeYalnizBasvuruErisimEpostasiYazilir(t *testing.T) {
+	durumlar := []struct {
+		ad       string
+		email    *mail.Email
+		beklenen bool
+	}{
+		{"başvuru (değer)", &mail.Email{Mailable: ApplicantAccessMail{}}, true},
+		{"başvuru (kuyruktan, yalnız ad)", &mail.Email{MailableName: "services.ApplicantAccessMail"}, true},
+		{"başvuru (işaretçi adı)", &mail.Email{MailableName: "*services.ApplicantAccessMail"}, true},
+		{"kimlik (parola/aktivasyon)", &mail.Email{MailableName: "services.IdentityMail"}, false},
+		{"davet", &mail.Email{MailableName: "services.InvitationMail"}, false},
+		{"başvuru onayı", &mail.Email{MailableName: "services.ApplicantConfirmationMail"}, false},
+		{"adsız", &mail.Email{}, false},
+	}
+	for _, d := range durumlar {
+		if got := DemoGunlugeYazilir(d.email); got != d.beklenen {
+			t.Errorf("%s: %v bekleniyordu, %v geldi", d.ad, d.beklenen, got)
+		}
+	}
+}

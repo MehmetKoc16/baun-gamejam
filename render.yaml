@@ -51,7 +51,7 @@ services:
         value: discard
       - key: MAIL_MAILER
         value: log
-      # E-posta gönderilmez; metni (tek kullanımlık bağlantılar dahil) Render > Logs'a yazılır.
+      # E-posta gönderilmez; yalnız başvuru erişim e-postasının metni (bağlantı dahil) Render > Logs'a yazılır.
       # Yalnız gösterim içindir: gerçek e-posta sağlayıcısına geçince kaldırın.
       - key: POSTA_GUNLUGE_YAZ
         value: "true"
