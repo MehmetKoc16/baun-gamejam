@@ -2824,6 +2824,25 @@ html.hareket-azalt .karaya-cik-btn {
   --bolum-rozet: #8a5f00;
 }
 
+/* Gece temasında alt bölümler de koyu kalır (açık zeminler yalnız gündüz temasında);
+   gece→alacakaranlık→şafak sırası koyu tonlarda sürer. */
+html:not([data-tema="gunduz"]) .bolum-gun,
+html:not([data-tema="gunduz"]) .bolum-aydinlik {
+  --bolum-yuzey: rgba(240, 236, 227, 0.06);
+  --bolum-murekkep: #f0ece3;
+  --bolum-ikincil: rgba(240, 236, 227, 0.78);
+  --bolum-cizgi: rgba(240, 236, 227, 0.16);
+  --bolum-rozet: #f4c95d;
+}
+
+html:not([data-tema="gunduz"]) .bolum-gun {
+  --bolum-zemin: #1a2a3b;
+}
+
+html:not([data-tema="gunduz"]) .bolum-aydinlik {
+  --bolum-zemin: #1e3042;
+}
+
 [data-tema="gunduz"] .icerik-bolum {
   --bolum-murekkep: #101622;
   --bolum-ikincil: rgba(16, 22, 34, 0.78);
@@ -2860,8 +2879,8 @@ html.sahne-aktif:not(.statik):not(.mod-oyun) .icerik-bolum {
   background-color: color-mix(in srgb, var(--bolum-zemin) 74%, transparent);
 }
 
-html.sahne-aktif:not(.statik):not(.mod-oyun) .bolum-gun,
-html.sahne-aktif:not(.statik):not(.mod-oyun) .bolum-aydinlik {
+[data-tema="gunduz"].sahne-aktif:not(.statik):not(.mod-oyun) .bolum-gun,
+[data-tema="gunduz"].sahne-aktif:not(.statik):not(.mod-oyun) .bolum-aydinlik {
   background-color: color-mix(in srgb, var(--bolum-zemin) 88%, transparent);
 }
 
