@@ -1,3 +1,5 @@
+import { useKamusal } from './Arayuz';
+
 export type GrafikSatiri = { label: string; count: number };
 
 // Çubuk grafik bağımlılıksız SVG'dir; tek koyu renk (açık zeminde ≥ 4.5:1 kontrast) kullanır ve
@@ -52,7 +54,24 @@ export function CubukGrafik({ title, rows, unit = 'kişi' }: { title: string; ro
     );
 }
 
-export function Sayac({ label, value }: { label: string; value: string | number }) {
+export function Sayac({ label, value, inheritTheme = false }: { label: string; value: string | number; inheritTheme?: boolean }) {
+    const kamusal = useKamusal();
+    if (inheritTheme) {
+        return (
+            <div className="rounded-lg border border-current/20 bg-current/[0.04] p-4">
+                <dt className="text-xs font-medium opacity-75">{label}</dt>
+                <dd className="mt-1 font-mono text-2xl font-semibold">{value}</dd>
+            </div>
+        );
+    }
+    if (kamusal) {
+        return (
+            <div className="rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-yuzey/80 p-4">
+                <dt className="text-xs font-medium text-[rgba(240,236,227,0.74)]">{label}</dt>
+                <dd className="mt-1 font-mono text-2xl font-semibold text-gece-murekkep">{value}</dd>
+            </div>
+        );
+    }
     return (
         <div className="rounded-lg border border-cizgi bg-kart p-4">
             <dt className="text-xs font-medium text-ikincil">{label}</dt>

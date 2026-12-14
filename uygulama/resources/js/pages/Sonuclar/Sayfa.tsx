@@ -16,30 +16,53 @@ export default function Sayfa({
     const base = `/etkinlikler/${page.event.slug}`;
     return (
         <Shell
+            variant="kamusal"
+            zone="kale"
+            zoneLabel="Kale · Sonuçlar"
             title={`Sonuçlar · ${page.event.name}`}
+            description="Etkinlikte ödül kazanan yapımlar ve yayınlanan tüm oyunlar."
             meta={
-                <Link className="text-gece-ikincil underline hover:text-white" href={base}>
+                <Link className="text-altin underline hover:text-white" href={base}>
                     ← {page.event.name}
                 </Link>
             }
         >
-            <Kart className="space-y-4">
-                <h2 className="font-baslik text-lg font-bold">Ödüller</h2>
+            <Kart className="space-y-5" padding="lg">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="font-baslik text-2xl font-bold text-gece-murekkep">Ödüller</h2>
+                    {page.awards.length > 0 && (
+                        <span className="font-mono text-xs text-[rgba(240,236,227,0.74)]">{page.awards.length} ödül</span>
+                    )}
+                </div>
                 {page.awards.length ? (
-                    <ul className="divide-y divide-cizgi">
+                    <ul className="grid gap-3.5 sm:grid-cols-2">
                         {page.awards.map((award) => (
-                            <li
-                                key={`${award.award_key}:${award.placement}`}
-                                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                            >
-                                <div className="flex flex-wrap items-center gap-2.5">
-                                    <DurumRozeti ton={award.placement === 1 ? 'altin' : 'vurgu'} className="font-mono">
-                                        {award.placement}. sıra
-                                    </DurumRozeti>
-                                    <span className="font-semibold text-murekkep">{award.title}</span>
-                                </div>
-                                <Link className="font-semibold underline" href={`${base}/oyunlar/${award.game_slug}`}>
-                                    {award.game_title} →
+                            <li key={`${award.award_key}:${award.placement}`} className="min-w-0">
+                                <Link
+                                    href={`${base}/oyunlar/${award.game_slug}`}
+                                    className={`group flex h-full flex-col justify-between gap-4 rounded-xl border p-5 no-underline transition hover:-translate-y-0.5 ${
+                                        award.placement === 1
+                                            ? 'border-altin/45 bg-altin/[0.07] text-gece-murekkep hover:border-altin'
+                                            : 'border-[rgba(240,236,227,0.16)] bg-gece-yuzey/70 text-gece-murekkep hover:border-vurgu/60'
+                                    }`}
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <DurumRozeti ton={award.placement === 1 ? 'altin' : 'vurgu'} className="font-mono">
+                                            {award.placement}. sıra
+                                        </DurumRozeti>
+                                        <span className="text-xs font-medium text-[rgba(240,236,227,0.74)]">{award.title}</span>
+                                    </div>
+                                    <div className="flex items-end justify-between gap-3">
+                                        <span className="font-baslik text-xl font-bold text-gece-murekkep group-hover:text-white">
+                                            {award.game_title}
+                                        </span>
+                                        <span
+                                            aria-hidden="true"
+                                            className="text-base font-semibold text-altin transition-transform group-hover:translate-x-1"
+                                        >
+                                            →
+                                        </span>
+                                    </div>
                                 </Link>
                             </li>
                         ))}
@@ -49,18 +72,33 @@ export default function Sayfa({
                 )}
             </Kart>
 
-            <Kart className="space-y-4">
-                <h2 className="font-baslik text-lg font-bold">Yayınlanan oyunlar</h2>
+            <Kart className="space-y-5" padding="lg">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="font-baslik text-2xl font-bold text-gece-murekkep">Yayınlanan oyunlar</h2>
+                    {page.games.length > 0 && (
+                        <span className="font-mono text-xs text-[rgba(240,236,227,0.74)]">{page.games.length} oyun</span>
+                    )}
+                </div>
                 {page.games.length ? (
-                    <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-                        {page.games.map((game) => (
-                            <li key={game.slug}>
+                    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {page.games.map((game, index) => (
+                            <li key={game.slug} className="min-w-0">
                                 <Link
-                                    className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-cizgi bg-zemin/40 px-4 py-3 font-medium text-murekkep transition hover:border-vurgu-koyu/50 hover:bg-vurgu-acik hover:text-vurgu-koyu"
+                                    className="group flex min-h-20 items-center justify-between gap-3 rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-yuzey/70 px-5 py-4 text-gece-murekkep no-underline transition hover:-translate-y-0.5 hover:border-vurgu/60 hover:bg-gece-yuzey-acik hover:text-white"
                                     href={`${base}/oyunlar/${game.slug}`}
                                 >
-                                    <span>{game.title}</span>
-                                    <span aria-hidden="true">→</span>
+                                    <div className="min-w-0 space-y-1">
+                                        <span className="block font-mono text-[11px] uppercase tracking-wider text-altin/90">
+                                            Oyun {String(index + 1).padStart(2, '0')}
+                                        </span>
+                                        <span className="block truncate font-baslik text-lg font-bold">{game.title}</span>
+                                    </div>
+                                    <span
+                                        aria-hidden="true"
+                                        className="shrink-0 font-semibold text-vurgu transition-transform group-hover:translate-x-1"
+                                    >
+                                        →
+                                    </span>
                                 </Link>
                             </li>
                         ))}

@@ -1,6 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { DurumRozeti, Kart, Uyari } from '../../components/Arayuz';
-import { buttonClass, Errors, Shell } from '../../components/Kimlik';
+import { Errors, kamusalButtonClass, Shell } from '../../components/Kimlik';
 
 type GameCredit = {
     user_id: number;
@@ -55,12 +55,14 @@ export default function Sayfa({
 
     return (
         <Shell
+            variant="kamusal"
+            zone="volkan"
+            zoneLabel="Volkan · Oyun"
             title={`${game.version.title} — ${game.event.name}`}
-            wide
             meta={
                 <>
-                    <Link className="text-gece-ikincil underline hover:text-white" href={`/etkinlikler/${game.event.slug}`}>
-                        {game.event.name}
+                    <Link className="text-altin underline hover:text-white" href={`/etkinlikler/${game.event.slug}`}>
+                        ← {game.event.name}
                     </Link>
                     <span>·</span>
                     <span>Takım: {game.team_name}</span>
@@ -73,7 +75,7 @@ export default function Sayfa({
                     {game.version.engine && (
                         <>
                             <span>·</span>
-                            <span className="font-mono">{game.version.engine}</span>
+                            <span className="font-mono text-altin">{game.version.engine}</span>
                         </>
                     )}
                 </>
@@ -84,7 +86,7 @@ export default function Sayfa({
                         {({ errors, processing }) => (
                             <div className="space-y-2">
                                 <Errors errors={errors} />
-                                <button className={buttonClass} disabled={processing}>
+                                <button className={kamusalButtonClass} disabled={processing}>
                                     Halkın favorisi olarak oy ver
                                 </button>
                             </div>
@@ -96,26 +98,32 @@ export default function Sayfa({
             <div className="flex flex-wrap items-center gap-2 text-sm">
                 <DurumRozeti ton="bilgi">Takım: {game.team_name}</DurumRozeti>
                 {game.version.genre && <DurumRozeti ton="notr">Tür: {game.version.genre}</DurumRozeti>}
-                {game.version.engine && <DurumRozeti ton="notr" className="font-mono">Motor: {game.version.engine}</DurumRozeti>}
+                {game.version.engine && (
+                    <DurumRozeti ton="altin" className="font-mono">
+                        Motor: {game.version.engine}
+                    </DurumRozeti>
+                )}
             </div>
 
             {vote.already_voted && <Uyari ton="bilgi">Bu etkinlikte zaten oy verdiniz.</Uyari>}
 
             {cover && (
-                <div className="overflow-hidden rounded-lg border border-cizgi bg-kart">
+                <div className="overflow-hidden rounded-2xl border border-[rgba(240,236,227,0.16)] bg-gece-kart">
                     <img
                         src={cover.url}
                         alt={`${game.version.title} kapak görseli`}
-                        className="max-h-96 w-full object-cover"
+                        className="max-h-[26rem] w-full object-cover"
                     />
                 </div>
             )}
 
             {game.version.has_html5 && game.version.html5_play_url && (
-                <section className="overflow-hidden rounded-lg border border-gece-cizgi bg-gece">
-                    <div className="flex items-center justify-between border-b border-gece-cizgi px-4 py-2.5">
+                <section className="overflow-hidden rounded-2xl border border-[rgba(240,236,227,0.2)] bg-black shadow-2xl">
+                    <div className="flex items-center justify-between border-b border-[rgba(240,236,227,0.14)] bg-gece-kart px-5 py-3">
                         <h2 className="font-baslik text-base font-bold text-gece-murekkep">Tarayıcıda oyna</h2>
-                        <span className="font-mono text-xs text-gece-ikincil">HTML5</span>
+                        <span className="rounded-full border border-vurgu/40 bg-vurgu/15 px-2.5 py-0.5 font-mono text-xs font-medium text-vurgu">
+                            HTML5
+                        </span>
                     </div>
                     <iframe
                         src={game.version.html5_play_url}
@@ -130,29 +138,33 @@ export default function Sayfa({
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="space-y-6 lg:col-span-2">
                     {game.version.description && (
-                        <Kart className="space-y-2.5">
-                            <h2 className="font-baslik text-lg font-bold">Oyun hakkında</h2>
-                            <p className="whitespace-pre-wrap leading-relaxed text-murekkep">{game.version.description}</p>
+                        <Kart className="space-y-3" padding="lg">
+                            <h2 className="font-baslik text-xl font-bold text-gece-murekkep">Oyun hakkında</h2>
+                            <p className="whitespace-pre-wrap leading-relaxed text-[rgba(240,236,227,0.88)]">
+                                {game.version.description}
+                            </p>
                         </Kart>
                     )}
 
                     {game.version.play_instructions && (
-                        <Kart className="space-y-2.5">
-                            <h2 className="font-baslik text-lg font-bold">Oynanış talimatları</h2>
-                            <p className="whitespace-pre-wrap text-sm leading-relaxed text-murekkep">{game.version.play_instructions}</p>
+                        <Kart className="space-y-3" padding="lg">
+                            <h2 className="font-baslik text-xl font-bold text-gece-murekkep">Oynanış talimatları</h2>
+                            <p className="whitespace-pre-wrap text-sm leading-relaxed text-[rgba(240,236,227,0.86)]">
+                                {game.version.play_instructions}
+                            </p>
                         </Kart>
                     )}
 
                     {screenshots.length > 0 && (
-                        <Kart className="space-y-3">
-                            <h2 className="font-baslik text-lg font-bold">Ekran görüntüleri</h2>
-                            <div className="grid gap-3 sm:grid-cols-2">
+                        <Kart className="space-y-4" padding="lg">
+                            <h2 className="font-baslik text-xl font-bold text-gece-murekkep">Ekran görüntüleri</h2>
+                            <div className="grid gap-3.5 sm:grid-cols-2">
                                 {screenshots.map((shot) => (
                                     <img
                                         key={shot.id}
                                         src={shot.url}
                                         alt={`${game.version.title} ekran görüntüsü ${shot.position}`}
-                                        className="w-full rounded-md border border-cizgi object-cover"
+                                        className="w-full rounded-lg border border-[rgba(240,236,227,0.14)] object-cover"
                                     />
                                 ))}
                             </div>
@@ -163,12 +175,12 @@ export default function Sayfa({
                 <div className="space-y-6">
                     {game.version.technologies.length > 0 && (
                         <Kart className="space-y-3">
-                            <h2 className="font-baslik text-base font-bold">Teknolojiler</h2>
-                            <div className="flex flex-wrap gap-1.5">
+                            <h2 className="font-baslik text-base font-bold text-gece-murekkep">Teknolojiler</h2>
+                            <div className="flex flex-wrap gap-2">
                                 {game.version.technologies.map((tech) => (
                                     <span
                                         key={tech}
-                                        className="rounded-md border border-cizgi bg-zemin px-2.5 py-1 font-mono text-xs text-murekkep"
+                                        className="rounded-md border border-[rgba(240,236,227,0.16)] bg-gece-yuzey px-2.5 py-1 font-mono text-xs text-gece-murekkep"
                                     >
                                         {tech}
                                     </span>
@@ -179,35 +191,50 @@ export default function Sayfa({
 
                     {(game.version.repository_url || game.version.download_url || game.version.video_url || downloads.length > 0) && (
                         <Kart className="space-y-3">
-                            <h2 className="font-baslik text-base font-bold">Bağlantılar ve indirmeler</h2>
-                            <ul className="space-y-2 text-sm">
+                            <h2 className="font-baslik text-base font-bold text-gece-murekkep">Bağlantılar ve indirmeler</h2>
+                            <ul className="space-y-3 text-sm">
                                 {game.version.repository_url && (
                                     <li className="break-all">
-                                        <span className="block text-xs text-ikincil">GitHub deposu</span>
-                                        <a className="font-medium underline" href={game.version.repository_url} target="_blank" rel="noreferrer">
+                                        <span className="block text-xs text-[rgba(240,236,227,0.72)]">GitHub deposu</span>
+                                        <a
+                                            className="font-medium text-altin underline hover:text-white"
+                                            href={game.version.repository_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
                                             {game.version.repository_url}
                                         </a>
                                     </li>
                                 )}
                                 {game.version.download_url && (
                                     <li className="break-all">
-                                        <span className="block text-xs text-ikincil">İndirme bağlantısı</span>
-                                        <a className="font-medium underline" href={game.version.download_url} target="_blank" rel="noreferrer">
+                                        <span className="block text-xs text-[rgba(240,236,227,0.72)]">İndirme bağlantısı</span>
+                                        <a
+                                            className="font-medium text-altin underline hover:text-white"
+                                            href={game.version.download_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
                                             {game.version.download_url}
                                         </a>
                                     </li>
                                 )}
                                 {game.version.video_url && (
                                     <li className="break-all">
-                                        <span className="block text-xs text-ikincil">Tanıtım videosu</span>
-                                        <a className="font-medium underline" href={game.version.video_url} target="_blank" rel="noreferrer">
+                                        <span className="block text-xs text-[rgba(240,236,227,0.72)]">Tanıtım videosu</span>
+                                        <a
+                                            className="font-medium text-altin underline hover:text-white"
+                                            href={game.version.video_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
                                             {game.version.video_url}
                                         </a>
                                     </li>
                                 )}
                                 {downloads.map((d) => (
                                     <li key={d.id}>
-                                        <a className="font-medium underline" href={d.url}>
+                                        <a className="font-medium text-altin underline hover:text-white" href={d.url}>
                                             {d.asset_type === 'source' ? 'Kaynak kod arşivi' : 'Oyun paketi'} ({d.original_filename || 'indir'})
                                         </a>
                                     </li>
@@ -218,12 +245,12 @@ export default function Sayfa({
 
                     {game.version.credits.length > 0 && (
                         <Kart className="space-y-3">
-                            <h2 className="font-baslik text-base font-bold">Geliştirici ekip</h2>
-                            <ul className="divide-y divide-cizgi text-sm">
+                            <h2 className="font-baslik text-base font-bold text-gece-murekkep">Geliştirici ekip</h2>
+                            <ul className="divide-y divide-[rgba(240,236,227,0.12)] text-sm">
                                 {game.version.credits.map((c) => (
-                                    <li key={c.user_id} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-                                        <span className="font-medium text-murekkep">{c.public_name}</span>
-                                        <span className="text-xs text-ikincil">{c.role || 'Takım üyesi'}</span>
+                                    <li key={c.user_id} className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                                        <span className="font-medium text-gece-murekkep">{c.public_name}</span>
+                                        <span className="text-xs text-[rgba(240,236,227,0.74)]">{c.role || 'Takım üyesi'}</span>
                                     </li>
                                 ))}
                             </ul>

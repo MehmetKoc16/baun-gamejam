@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { DurumRozeti, Kart, Uyari } from '../../components/Arayuz';
-import { buttonClass, inputClass, Shell } from '../../components/Kimlik';
+import { kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
 import { formatDate } from '../../components/Sosyal';
 
 type Verification = {
@@ -18,17 +18,22 @@ type Verification = {
 export default function Dogrula({ verification }: { verification: Verification | null }) {
     return (
         <Shell
+            variant="kamusal"
+            zone="kale"
+            zoneLabel="Kale · Doğrulama"
             title="Sertifika doğrulama"
-            description="Belge numarasını girerek sertifikanın geçerliliğini doğrulayabilirsiniz."
+            description="Belge numarasını girerek sertifikanın geçerliliğini ve düzenlenme bilgilerini doğrulayabilirsiniz."
         >
-            <Kart>
-                <Form action="/sertifika-dogrula" method="get" className="flex flex-wrap items-end gap-3">
+            <Kart padding="lg">
+                <Form action="/sertifika-dogrula" method="get" className="flex flex-wrap items-end gap-3.5">
                     {({ processing }) => (
                         <>
-                            <label className="block w-full space-y-1.5 sm:max-w-md sm:flex-1">
-                                <span>Belge numarası</span>
+                            <label className="block w-full space-y-1.5 sm:max-w-lg sm:flex-1">
+                                <span className="text-xs font-medium uppercase tracking-wider text-[rgba(240,236,227,0.74)]">
+                                    Belge numarası
+                                </span>
                                 <input
-                                    className={`${inputClass} font-mono`}
+                                    className={`${kamusalInputClass} font-mono`}
                                     name="no"
                                     defaultValue={verification?.number}
                                     placeholder="BGJ-XXXX-XXXX-XXXX-XXXX-XXXX"
@@ -37,7 +42,7 @@ export default function Dogrula({ verification }: { verification: Verification |
                                     required
                                 />
                             </label>
-                            <button className={buttonClass} disabled={processing}>
+                            <button className={kamusalButtonClass} disabled={processing}>
                                 Doğrula
                             </button>
                         </>
@@ -46,10 +51,10 @@ export default function Dogrula({ verification }: { verification: Verification |
             </Kart>
 
             {verification && (
-                <Kart className="space-y-4" padding="lg">
-                    <div aria-live="polite" className="space-y-4">
+                <Kart className="space-y-5" padding="lg">
+                    <div aria-live="polite" className="space-y-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="font-baslik text-lg font-bold">Doğrulama sonucu</h2>
+                            <h2 className="font-baslik text-xl font-bold text-gece-murekkep">Doğrulama sonucu</h2>
                             <DurumRozeti ton={verification.status === 'gecerli' ? 'basari' : 'hata'}>
                                 {verification.status === 'gecerli' ? 'Geçerli belge' : 'İptal edildi'}
                             </DurumRozeti>
@@ -67,32 +72,32 @@ export default function Dogrula({ verification }: { verification: Verification |
                             </Uyari>
                         )}
 
-                        <dl className="divide-y divide-cizgi rounded-md border border-cizgi text-sm">
-                            <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-ikincil">Belge no</dt>
-                                <dd className="font-mono font-semibold text-murekkep">{verification.number}</dd>
+                        <dl className="divide-y divide-[rgba(240,236,227,0.12)] rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-yuzey/60 text-sm">
+                            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
+                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Belge no</dt>
+                                <dd className="font-mono font-semibold text-altin">{verification.number}</dd>
                             </div>
-                            <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-ikincil">Tür</dt>
-                                <dd className="text-murekkep">{verification.kind_label}</dd>
+                            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
+                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Tür</dt>
+                                <dd className="text-gece-murekkep">{verification.kind_label}</dd>
                             </div>
-                            <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-ikincil">Başlık</dt>
-                                <dd className="font-medium text-murekkep">{verification.title}</dd>
+                            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
+                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Başlık</dt>
+                                <dd className="font-medium text-gece-murekkep">{verification.title}</dd>
                             </div>
-                            <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-ikincil">Etkinlik</dt>
-                                <dd className="text-murekkep">
+                            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
+                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Etkinlik</dt>
+                                <dd className="text-gece-murekkep">
                                     {verification.event_name} ({verification.event_year})
                                 </dd>
                             </div>
-                            <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-ikincil">Alıcı</dt>
-                                <dd className="font-semibold text-murekkep">{verification.recipient_name}</dd>
+                            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
+                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Alıcı</dt>
+                                <dd className="font-semibold text-gece-murekkep">{verification.recipient_name}</dd>
                             </div>
-                            <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-ikincil">Düzenlenme</dt>
-                                <dd className="font-mono text-murekkep">{formatDate(verification.issued_at)}</dd>
+                            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
+                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Düzenlenme</dt>
+                                <dd className="font-mono text-gece-murekkep">{formatDate(verification.issued_at)}</dd>
                             </div>
                         </dl>
                     </div>

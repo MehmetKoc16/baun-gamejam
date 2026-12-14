@@ -10,12 +10,12 @@ const messages: Record<number, string> = {
 
 export default function Error({ error }: { error: { status: number } }) {
     return (
-        <div className="min-h-screen bg-zemin text-murekkep">
-            <header className="border-b border-gece-cizgi bg-gece text-gece-murekkep">
-                <div className="mx-auto flex min-h-16 max-w-5xl items-center px-4 sm:px-6">
+        <div className="kamusal flex min-h-screen flex-col text-gece-murekkep">
+            <header className="border-b border-[rgba(240,236,227,0.12)] bg-gece/80 backdrop-blur-md">
+                <div className="mx-auto flex min-h-[4.25rem] max-w-[72rem] items-center px-[clamp(1.25rem,5vw,4.5rem)]">
                     <a
                         href="/"
-                        className="inline-flex min-h-10 items-center gap-2.5 font-baslik text-base font-bold text-gece-murekkep hover:text-white"
+                        className="inline-flex min-h-10 items-center gap-2.5 font-baslik text-base font-bold text-gece-murekkep no-underline hover:text-white"
                     >
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <polygon points="12,3 21,19 3,19" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
@@ -25,16 +25,16 @@ export default function Error({ error }: { error: { status: number } }) {
                     </a>
                 </div>
             </header>
-            <main className="mx-auto max-w-xl px-4 py-14 sm:px-6">
-                <section className="space-y-4 rounded-lg border border-cizgi bg-kart p-6 sm:p-8">
-                    <p className="inline-flex rounded-full border border-hata-cizgi bg-hata-zemin px-3 py-0.5 font-mono text-xs font-semibold text-hata">
+            <main className="mx-auto flex w-full max-w-[72rem] flex-1 items-center px-[clamp(1.25rem,5vw,4.5rem)] py-14">
+                <section className="w-full max-w-xl space-y-5 rounded-2xl border border-[rgba(240,236,227,0.16)] bg-gece-kart p-7 sm:p-9">
+                    <p className="inline-flex rounded-full border border-red-400/40 bg-red-500/15 px-3 py-0.5 font-mono text-xs font-semibold text-red-200">
                         HTTP {error.status}
                     </p>
-                    <h1 className="font-baslik text-2xl font-bold text-murekkep">
+                    <h1 className="font-baslik text-[clamp(1.6rem,3.5vw,2.25rem)] font-extrabold leading-tight text-gece-murekkep">
                         {messages[error.status] ?? 'İşlem tamamlanamadı.'}
                     </h1>
                     <div className="pt-2">
-                        <a href="/" className={dugmeSiniflari('birincil')}>
+                        <a href="/" className={dugmeSiniflari('birincil', 'md', 'no-underline', true)}>
                             Ana sayfaya dön
                         </a>
                     </div>

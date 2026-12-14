@@ -1,6 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { Kart, Uyari } from '../../components/Arayuz';
-import { buttonClass, Errors, PasswordInput, Shell } from '../../components/Kimlik';
+import { Errors, kamusalButtonClass, PasswordInput, Shell } from '../../components/Kimlik';
 import { clearIdentityToken, readIdentityToken } from '../../kimlikBaglantisi';
 import { useEffect, useState } from 'react';
 
@@ -11,6 +11,9 @@ export default function Baglanti({ purpose }: { purpose: 'activation' | 'passwor
 
     return (
         <Shell
+            variant="kamusal"
+            zone="liman"
+            zoneLabel="Liman · Hesap"
             title={activation ? 'Hesabı etkinleştir' : 'Parolayı sıfırla'}
             description={
                 activation
@@ -19,18 +22,18 @@ export default function Baglanti({ purpose }: { purpose: 'activation' | 'passwor
             }
         >
             {!token ? (
-                <Kart className="max-w-md space-y-4" padding="lg">
+                <Kart className="max-w-lg space-y-4" padding="lg">
                     <Uyari ton="uyari">Devam etmek için e-postanızdaki bağlantıyı açın.</Uyari>
                     {!activation && (
                         <div>
-                            <Link href="/parolami-unuttum" className="text-sm font-medium underline">
+                            <Link href="/parolami-unuttum" className="text-sm font-medium text-altin underline hover:text-white">
                                 Yeni bağlantı iste
                             </Link>
                         </div>
                     )}
                 </Kart>
             ) : (
-                <Kart className="max-w-md" padding="lg">
+                <Kart className="max-w-lg" padding="lg">
                     <Form
                         action={activation ? '/aktivasyon' : '/parola-sifirla'}
                         method="post"
@@ -43,7 +46,7 @@ export default function Baglanti({ purpose }: { purpose: 'activation' | 'passwor
                             <>
                                 <Errors errors={errors} />
                                 <PasswordInput />
-                                <button className={`${buttonClass} w-full`} type="submit" disabled={processing}>
+                                <button className={`${kamusalButtonClass} w-full`} type="submit" disabled={processing}>
                                     {activation ? 'Hesabı etkinleştir' : 'Yeni parolayı kaydet'}
                                 </button>
                             </>

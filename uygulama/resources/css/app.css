@@ -11,11 +11,15 @@
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     --font-serif: ui-serif, Georgia, serif;
 
-    /* Gece şeridi (üst menü ve sayfa başlığı) */
+    /* Gece şeridi ve kamusal gece teması */
     --color-gece: #080d17;
+    --color-gece-kart: #0e1626;
     --color-gece-yuzey: #11192b;
+    --color-gece-yuzey-acik: #162238;
+    --color-gece-su: #113946;
+    --color-gece-kara: #1d362c;
     --color-gece-murekkep: #f0ece3;
-    --color-gece-ikincil: #b8b3a8;
+    --color-gece-ikincil: #c7c2b8;
     --color-gece-cizgi: #232d42;
 
     /* Açık içerik zemini ve kartlar */
@@ -277,5 +281,122 @@
     /* Etkinliğin kendi temasını kullanan arşiv/etkinlik kapsayıcıları */
     .etkinlik-tema a {
         color: var(--tema-vurgu, currentColor);
+    }
+
+    /* Kamusal gece teması — yalnız <Shell variant="kamusal"> veya .kamusal kapsayıcısında etkin */
+    .kamusal {
+        background-color: var(--color-gece);
+        color: var(--color-gece-murekkep);
+        background-image:
+            radial-gradient(64rem 32rem at 12% -6%, rgba(17, 57, 70, 0.36), transparent 62%),
+            radial-gradient(44rem 24rem at 92% 4%, rgba(255, 107, 53, 0.08), transparent 60%);
+    }
+
+    .kamusal :where(a) {
+        color: var(--color-altin);
+    }
+
+    .kamusal :where(a:hover) {
+        color: var(--color-gece-murekkep);
+    }
+
+    .kamusal :where(label) {
+        color: var(--color-gece-murekkep);
+    }
+
+    .kamusal :where(
+            input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+            select,
+            textarea
+        ) {
+        border-color: rgba(240, 236, 227, 0.2);
+        background-color: var(--color-gece-yuzey);
+        color: var(--color-gece-murekkep);
+    }
+
+    .kamusal :where(select option) {
+        background-color: var(--color-gece-yuzey);
+        color: var(--color-gece-murekkep);
+    }
+
+    .kamusal :where(input, select, textarea)::placeholder {
+        color: rgba(240, 236, 227, 0.52);
+    }
+
+    .kamusal :where(
+            input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']):focus,
+            select:focus,
+            textarea:focus
+        ) {
+        border-color: var(--color-vurgu);
+        outline: 2px solid var(--color-vurgu);
+        outline-offset: 1px;
+    }
+
+    .kamusal :where(input[type='checkbox'], input[type='radio']) {
+        accent-color: var(--color-vurgu);
+    }
+
+    .kamusal :where(input[type='file']) {
+        color: rgba(240, 236, 227, 0.78);
+    }
+
+    .kamusal :where(details) {
+        border-color: rgba(240, 236, 227, 0.16);
+        background-color: var(--color-gece-kart);
+        color: var(--color-gece-murekkep);
+    }
+
+    .kamusal :where(summary) {
+        color: var(--color-gece-murekkep);
+    }
+
+    .kamusal :where(hr) {
+        border-top-color: rgba(240, 236, 227, 0.16);
+    }
+
+    .kamusal :where(code) {
+        background-color: var(--color-gece-yuzey);
+        color: var(--color-altin);
+    }
+
+    .kamusal :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid var(--color-altin);
+        outline-offset: 2px;
+    }
+
+    .kamusal .tablo-kapsayici {
+        border-color: rgba(240, 236, 227, 0.16);
+        background-color: var(--color-gece-kart);
+    }
+
+    .kamusal :where(thead th) {
+        background-color: var(--color-gece-yuzey);
+        color: var(--color-gece-murekkep);
+        border-bottom-color: rgba(240, 236, 227, 0.18);
+    }
+
+    .kamusal :where(tbody td, tbody th) {
+        border-bottom-color: rgba(240, 236, 227, 0.12);
+    }
+
+    .kamusal :where(tbody tr:hover) {
+        background-color: rgba(240, 236, 227, 0.04);
+    }
+
+    .bolge-rozet {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.28rem 0.7rem;
+        border-radius: 999px;
+        border: 1px solid rgba(244, 201, 93, 0.32);
+        background-color: rgba(244, 201, 93, 0.09);
+        color: var(--color-altin);
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
     }
 }
