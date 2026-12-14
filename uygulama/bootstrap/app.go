@@ -61,6 +61,7 @@ func Options() laravel.Options {
 				m.Proxies = trustedProxies
 			}
 
+			m.Web.Append(GuvenlikBasliklari{})
 			m.Web.Append(auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{

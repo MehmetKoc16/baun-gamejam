@@ -3,14 +3,13 @@ package feature_test
 import (
 	"testing"
 
-	laravel "go.laravel.com"
-
 	"app/tests"
 )
 
-func TestAPISurumBilgisiniDondurur(t *testing.T) {
-	// NEDEN: Kimlik değişiklikleri mevcut sürüm uç noktasını etkilememeli.
+func TestAPISurumBilgisiKamuyaAcikDegil(t *testing.T) {
+	// NEDEN: Çerçeve sürümünü açıklamak saldırgana bilinen açıkları hedefleme kolaylığı verir
+	// (ASVS V14.3.3); şablondan gelen /api/version ucu kaldırıldı.
 	client := tests.New(t)
 
-	client.GetJSON("/api/version").AssertOK().AssertJSON(map[string]string{"laravel": laravel.Version})
+	client.GetJSON("/api/version").AssertNotFound()
 }
