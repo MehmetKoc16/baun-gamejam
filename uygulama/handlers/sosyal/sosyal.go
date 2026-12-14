@@ -207,13 +207,17 @@ func ImageShow(r *web.Request) *web.Response { return image(r, false) }
 
 func ThumbShow(r *web.Request) *web.Response { return image(r, true) }
 
-func LikeStore(r *web.Request) *web.Response {
+func LikeStore(r *web.Request) *web.Response { return setLike(r, true) }
+
+func LikeDestroy(r *web.Request) *web.Response { return setLike(r, false) }
+
+func setLike(r *web.Request, liked bool) *web.Response {
 	id, ok := postID(r)
 	if !ok {
 		return web.Abort(http.StatusNotFound)
 	}
 	slug := r.PathValue("slug")
-	if _, err := services.From(r).Sosyal.ToggleLike(r, slug, id); err != nil {
+	if err := services.From(r).Sosyal.SetLike(r, slug, id, liked); err != nil {
 		return respondError(err)
 	}
 	return web.Back()

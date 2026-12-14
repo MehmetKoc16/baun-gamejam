@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"go.laravel.com/config"
 	"net/url"
 	"strconv"
 	"strings"
@@ -373,7 +374,7 @@ func TestEpostaSablonuYerTutucuEnjeksiyonuKacislanir(t *testing.T) {
 				t.Fatalf("HTML gövdesinde %q bekleniyordu: %s", want, sent.HTML)
 			}
 		}
-		if strings.Count(sent.Text, "http://localhost/bildirimler") != 1 {
+		if strings.Count(sent.Text, strings.TrimRight(config.From(env.c.Context()).App.URL, "/")+"/bildirimler") != 1 {
 			t.Fatalf("değer içindeki yer tutucu yeniden genişletilmemeli: %s", sent.Text)
 		}
 		if sent.Subject != "Örnek Game Jam belge-sablon | <script>alert(1)</script> {{baglanti}} | Program" {

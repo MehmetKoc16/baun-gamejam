@@ -490,12 +490,7 @@ func (Kamp) UpdateTraining(ctx context.Context, eventID, trainingID int64, in Tr
 	if err != nil {
 		return 0, err
 	}
-	for _, id := range deliveryIDs {
-		if _, err := queue.Dispatch(ctx, SendScheduleChangeMail{DeliveryID: id}); err != nil {
-			return len(deliveryIDs), err
-		}
-	}
-	return len(deliveryIDs), nil
+	return len(deliveryIDs), dispatchMailIDs(ctx, deliveryIDs, models.MailKindScheduleChange)
 }
 
 func (Kamp) CancelTraining(ctx context.Context, eventID, trainingID int64, info IstekBilgisi) (int, error) {
@@ -541,12 +536,7 @@ func (Kamp) CancelTraining(ctx context.Context, eventID, trainingID int64, info 
 	if err != nil {
 		return 0, err
 	}
-	for _, id := range deliveryIDs {
-		if _, err := queue.Dispatch(ctx, SendScheduleChangeMail{DeliveryID: id}); err != nil {
-			return len(deliveryIDs), err
-		}
-	}
-	return len(deliveryIDs), nil
+	return len(deliveryIDs), dispatchMailIDs(ctx, deliveryIDs, models.MailKindScheduleChange)
 }
 
 func (Kamp) AssignInstructor(ctx context.Context, eventID, trainingID, userID int64, role string, info IstekBilgisi) (int64, error) {
@@ -625,9 +615,18 @@ func (k Kamp) ProcessScheduleChangeMail(ctx context.Context, deliveryID int64) e
 		recipientEmail string
 		mailable       ScheduleChangeMail
 		found          bool
+		lease          time.Time
 	)
 
 	err := db.Transaction(ctx, func(tx context.Context) error {
+		var err error
+		lease, err = claimMailDelivery(tx, deliveryID, models.MailKindScheduleChange)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
 		row, err := db.SelectOne[struct {
 			ID            int64
 			EventID       int64
@@ -647,8 +646,7 @@ func (k Kamp) ProcessScheduleChangeMail(ctx context.Context, deliveryID int64) e
 			JOIN users u ON u.id = m.recipient_user_id
 			JOIN events e ON e.id = m.event_id
 			JOIN trainings t ON t.id = m.training_id AND t.event_id = m.event_id
-			WHERE m.id = ? AND m.kind = ? AND m.status IN ('queued', 'failed')
-			FOR UPDATE OF m SKIP LOCKED`, deliveryID, models.MailKindScheduleChange)
+			WHERE m.id = ?`, deliveryID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -693,28 +691,7 @@ func (k Kamp) ProcessScheduleChangeMail(ctx context.Context, deliveryID int64) e
 		sendErr = laravelmail.To(laravelmail.Addr(recipientEmail)).Send(ctx, mailable)
 	}
 
-	now := date.Now(ctx)
-	return db.Transaction(ctx, func(tx context.Context) error {
-		if sendErr == nil {
-			_, err := db.Exec(tx, `UPDATE mail_deliveries
-				SET status = 'sent', attempts = attempts + 1, sent_at = ?, last_error = NULL, next_attempt_at = NULL
-				WHERE id = ?`, now, deliveryID)
-			return err
-		}
-		currentAttempts, err := db.SelectOne[int](tx, `SELECT attempts FROM mail_deliveries WHERE id = ? FOR UPDATE`, deliveryID)
-		if err != nil {
-			return err
-		}
-		nextAttempts := currentAttempts + 1
-		var nextAt any
-		if nextAttempts < maxMailAttempts {
-			nextAt = now.Add(mailRetryBackoff(nextAttempts))
-		}
-		_, err = db.Exec(tx, `UPDATE mail_deliveries
-			SET status = 'failed', attempts = ?, sent_at = NULL, last_error = ?, next_attempt_at = ?
-			WHERE id = ?`, nextAttempts, sanitizeMailError(sendErr), nextAt, deliveryID)
-		return err
-	})
+	return finishMailDelivery(ctx, deliveryID, lease, sendErr)
 }
 
 type campAccessContext struct {

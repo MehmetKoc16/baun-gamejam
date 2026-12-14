@@ -124,7 +124,18 @@ func (SendJuryReminderMail) JobOptions() queue.Options {
 }
 
 func (job SendJuryReminderMail) Handle(ctx context.Context) error {
-	return db.Transaction(ctx, func(tx context.Context) error {
+	var lease time.Time
+	var recipient string
+	var message JuryReminderMail
+	err := db.Transaction(ctx, func(tx context.Context) error {
+		var err error
+		lease, err = claimMailDelivery(tx, job.DeliveryID, models.MailKindJuryReminder)
+		if db.IsNotFound(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
 		row, err := db.SelectOne[struct {
 			EventID         int64
 			RecipientUserID int64
@@ -132,14 +143,12 @@ func (job SendJuryReminderMail) Handle(ctx context.Context) error {
 			EventName       string
 			EventSlug       string
 			RecipientName   string
-			Attempts        int
 			Applies         bool
 		}](tx, `SELECT m.event_id, m.recipient_user_id, u.email, e.name AS event_name, e.slug AS event_slug,
-			u.name AS recipient_name, m.attempts,
+			u.name AS recipient_name,
 			(e.results_publish_at > ? AND e.status <> 'archived' AND u.is_active) AS applies
 			FROM mail_deliveries m JOIN events e ON e.id = m.event_id JOIN users u ON u.id = m.recipient_user_id
-			WHERE m.id = ? AND m.kind = 'juri_hatirlatma' AND m.status IN ('queued','failed')
-			FOR UPDATE OF m`, date.Now(tx), job.DeliveryID)
+			WHERE m.id = ?`, date.Now(tx), job.DeliveryID)
 		if db.IsNotFound(err) {
 			return nil
 		}
@@ -163,21 +172,14 @@ func (job SendJuryReminderMail) Handle(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		sendErr := mail.To(mail.Addr(row.Email)).Send(tx, JuryReminderMail{EventName: row.EventName, Link: link, Ozel: custom})
-		now := date.Now(tx)
-		if sendErr == nil {
-			_, err = db.Exec(tx, `UPDATE mail_deliveries SET status = 'sent', attempts = attempts + 1,
-				sent_at = ?, last_error = NULL, next_attempt_at = NULL WHERE id = ?`, now, job.DeliveryID)
-			return err
-		}
-		var nextAt any
-		if row.Attempts+1 < maxMailAttempts {
-			nextAt = now.Add(mailRetryBackoff(row.Attempts + 1))
-		}
-		_, err = db.Exec(tx, `UPDATE mail_deliveries SET status = 'failed', attempts = attempts + 1,
-			last_error = ?, next_attempt_at = ? WHERE id = ?`, sanitizeMailError(sendErr), nextAt, job.DeliveryID)
-		return err
+		recipient = row.Email
+		message = JuryReminderMail{EventName: row.EventName, Link: link, Ozel: custom}
+		return nil
 	})
+	if err != nil || recipient == "" {
+		return err
+	}
+	return finishMailDelivery(ctx, job.DeliveryID, lease, mail.To(mail.Addr(recipient)).Send(ctx, message))
 }
 
 func (Jam) QueueJuryReminders(ctx context.Context, eventID int64) (int, error) {

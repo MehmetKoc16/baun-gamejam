@@ -182,6 +182,7 @@ func loadCertificateRules(ctx context.Context, eventID int64) (CertificateRulesV
 // --- Uygunluk: mevcut yoklama, takım teslimi, eğitim ve jüri verisinden hesaplanır ---
 
 type certificateCandidate struct {
+	Excluded       bool
 	UserID         int64
 	Name           string
 	AwardKey       string
@@ -293,6 +294,10 @@ func eligibleParticipants(ctx context.Context, eventID int64, rules CertificateR
 	out := []certificateCandidate{}
 	for _, p := range people {
 		metrics := computeAttendanceMetrics(closedIDs, byUser[p.UserID], rules.AttendancePercent, rules.AttendancePercent)
+		if rules.AttendancePercent > 0 && metrics.CountedSessions <= 0 {
+			out = append(out, certificateCandidate{UserID: p.UserID, Name: p.Name, Excluded: true})
+			continue
+		}
 		if !metrics.MeetsRequirement {
 			continue
 		}
@@ -404,18 +409,26 @@ func (j IssueCertificates) Handle(ctx context.Context) error {
 
 // QueueIssue üretim isteğini kaydedip kuyruğa alır; büyük etkinliklerde PDF ve
 // uygunluk hesabı isteği bekletmez. Aynı tür için tek bekleyen iş DB'de tekildir.
+func canIssueCertificates(status, kind string) bool {
+	return status == models.EventPublished || status == models.EventArchived && (kind == models.CertificateParticipant || kind == models.CertificateAward)
+}
+
 func (Sertifika) QueueIssue(ctx context.Context, eventID int64, kind string, info IstekBilgisi) (int64, error) {
 	if _, ok := models.CertificateKinds[kind]; !ok {
 		return 0, eventInput("kind", "Geçersiz belge türü.")
 	}
 	var batchID int64
-	err := writeEvent(ctx, eventID, func(tx context.Context, ev models.Event) error {
+	err := db.Transaction(ctx, func(tx context.Context) error {
+		ev, err := lockEvent(tx, eventID)
+		if err != nil {
+			return err
+		}
 		user, err := requireEventOrganizer(tx, eventID)
 		if err != nil {
 			return err
 		}
-		if ev.Status != models.EventPublished {
-			return eventInput("status", "Sertifika yalnız yayındaki etkinlikte üretilebilir.")
+		if !canIssueCertificates(ev.Status, kind) {
+			return eventInput("status", "Bu etkinlik durumunda seçilen belge türü üretilemez.")
 		}
 		batchID, err = db.SelectOne[int64](tx, `INSERT INTO certificate_batches (event_id, kind, requested_by, requested_at)
 			VALUES (?, ?, ?, ?) RETURNING id`, eventID, kind, user.ID, date.Now(tx))
@@ -464,9 +477,9 @@ func (Sertifika) ProcessBatch(ctx context.Context, batchID int64) error {
 		if err != nil {
 			return err
 		}
-		if ev.Status != models.EventPublished || !stillOrganizer {
+		if !canIssueCertificates(ev.Status, batch.Kind) || !stillOrganizer {
 			_, err := db.Exec(tx, `UPDATE certificate_batches SET status = 'failed', finished_at = ?, last_error = ? WHERE id = ?`,
-				date.Now(tx), "Etkinlik yayında değil veya isteyen organizatörün yetkisi kalmadı.", batchID)
+				date.Now(tx), "Etkinlik durumu belge üretimine uygun değil veya isteyen organizatörün yetkisi kalmadı.", batchID)
 			return err
 		}
 		rules, err := loadCertificateRules(tx, ev.ID)
@@ -487,7 +500,14 @@ func (Sertifika) ProcessBatch(ctx context.Context, batchID int64) error {
 		}
 		now := date.Now(tx)
 		issued, skipped := 0, 0
+		var pdfError *string
+		location := eventLocation(tx, ev.ID)
+		verifyBase := strings.TrimRight(config.From(tx).App.URL, "/") + "/sertifika-dogrula/"
 		for _, c := range candidates {
+			if c.Excluded {
+				skipped++
+				continue
+			}
 			number, err := newCertificateNumber()
 			if err != nil {
 				return err
@@ -498,7 +518,15 @@ func (Sertifika) ProcessBatch(ctx context.Context, batchID int64) error {
 			}
 			body := renderPlaceholders(tpl.Body, map[string]string{"ad_soyad": c.Name, "etkinlik": ev.Name,
 				"yil": strconv.Itoa(ev.EventYear), "basari": c.Achievement, "devam_orani": rate,
-				"tarih": now.In(eventLocation(tx, ev.ID)).Format("02.01.2006")}, plainText)
+				"tarih": now.In(location).Format("02.01.2006")}, plainText)
+			if _, err := RenderCertificatePDF(CertificateDocument{Number: number, KindLabel: certificateKindLabels[batch.Kind],
+				Title: tpl.Title, RecipientName: c.Name, Body: body, Achievement: c.Achievement, EventName: ev.Name, EventYear: ev.EventYear,
+				SignerName: tpl.SignerName, SignerTitle: tpl.SignerTitle, IssuedAt: now, VerifyURL: verifyBase + number}); err != nil {
+				skipped++
+				message := "Bazı belgeler PDF olarak üretilemedi."
+				pdfError = &message
+				continue
+			}
 			id, err := db.SelectOne[int64](tx, `INSERT INTO certificates (event_id, batch_id, template_id, template_version, kind,
 				award_key, recipient_user_id, certificate_no, recipient_name, event_name, event_year, title, body, achievement,
 				signer_name, signer_title, attendance_rate, issued_by, issued_at)
@@ -522,7 +550,7 @@ func (Sertifika) ProcessBatch(ctx context.Context, batchID int64) error {
 			issued++
 		}
 		if _, err := db.Exec(tx, `UPDATE certificate_batches SET status = 'completed', issued_count = ?, skipped_count = ?,
-			finished_at = ? WHERE id = ?`, issued, skipped, now, batchID); err != nil {
+			finished_at = ?, last_error = ? WHERE id = ?`, issued, skipped, now, pdfError, batchID); err != nil {
 			return err
 		}
 		return auditScoped(tx, IstekBilgisi{}, &batch.RequestedBy, &batchID, &ev.ID, "sertifikalar_duzenlendi", "certificate_batch",
@@ -539,6 +567,8 @@ func (Sertifika) ProcessBatch(ctx context.Context, batchID int64) error {
 // --- Yönetim görünümü ve iptal ---
 
 type CertificateKindView struct {
+	CanIssue      bool                    `json:"can_issue"`
+	NoAttendance  []string                `json:"no_attendance"`
 	Kind          string                  `json:"kind"`
 	Label         string                  `json:"label"`
 	Template      CertificateTemplateView `json:"template"`
@@ -616,7 +646,7 @@ func (Sertifika) Overview(ctx context.Context, eventID int64) (CertificatesView,
 			return view, err
 		}
 		item := CertificateKindView{Kind: kind, Label: certificateKindLabels[kind], Template: tpl.CertificateTemplateView,
-			Pending: slices.Contains(pending, kind)}
+			Pending: slices.Contains(pending, kind), CanIssue: canIssue && canIssueCertificates(ev.Status, kind), NoAttendance: []string{}}
 		var issuedUsers []int64
 		for _, c := range counts {
 			if c.Kind == kind {
@@ -628,6 +658,10 @@ func (Sertifika) Overview(ctx context.Context, eventID int64) (CertificatesView,
 			return view, err
 		}
 		for _, c := range candidates {
+			if c.Excluded {
+				item.NoAttendance = append(item.NoAttendance, c.Name)
+				continue
+			}
 			if kind == models.CertificateAward || !slices.Contains(issuedUsers, c.UserID) {
 				item.EligibleCount++
 			}
@@ -676,7 +710,7 @@ func (Sertifika) Revoke(ctx context.Context, eventID, certificateID int64, reaso
 		}
 		return auditScoped(tx, info, &actor, &certificateID, &eventID, "sertifika_iptal_edildi", "certificate",
 			&AuditState{CertificateKind: cert.Kind, CertificateStatus: "gecerli"},
-			&AuditState{CertificateKind: cert.Kind, CertificateStatus: "iptal", Reason: note})
+			&AuditState{CertificateKind: cert.Kind, CertificateStatus: "iptal", ReasonCode: "belge_iptali"})
 	})
 }
 

@@ -127,7 +127,7 @@ func taskAssignee(id int64) *int64 {
 
 func (Gorev) Create(ctx context.Context, eventID int64, in OrganizerTaskInput, info IstekBilgisi) (int64, error) {
 	return db.TransactionValue(ctx, func(tx context.Context) (int64, error) {
-		_, actor, err := lockFinanceEvent(tx, eventID)
+		_, actor, err := lockOrganizerWriteEvent(tx, eventID)
 		if err != nil {
 			return 0, err
 		}
@@ -150,7 +150,7 @@ func (Gorev) Create(ctx context.Context, eventID int64, in OrganizerTaskInput, i
 
 func (Gorev) Update(ctx context.Context, eventID, taskID int64, in OrganizerTaskInput, info IstekBilgisi) error {
 	return db.Transaction(ctx, func(tx context.Context) error {
-		_, actor, err := lockFinanceEvent(tx, eventID)
+		_, actor, err := lockOrganizerWriteEvent(tx, eventID)
 		if err != nil {
 			return err
 		}

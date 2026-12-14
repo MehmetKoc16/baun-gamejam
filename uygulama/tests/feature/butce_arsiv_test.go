@@ -112,6 +112,7 @@ func TestKabul20YeniTemaArsivlenmisEtkinliginTemasiniDegistirmez(t *testing.T) {
 	eskiLogo := e.org.Get("/etkinlikler/"+e.slug+"/gorunum/logo").AssertOK().
 		AssertHeader("Content-Type", "image/jpeg").AssertHeader("X-Content-Type-Options", "nosniff").Body
 
+	arsivIcinZamanaGit(t, e.c, map[*laraveltest.Client]string{e.org: e.orgUser.Email})
 	etkinlikDurum(e.c, e.evID, "archived")
 	e.c.AssertDatabaseHas("event_archives", db.Values{"event_id": e.evID, "visual_theme_id": eskiTema})
 
@@ -440,6 +441,7 @@ func TestArsivKisiselVeriGizlerVeYazimlariReddeder(t *testing.T) {
 	ziyaretci.Get(fmt.Sprintf("/etkinlikler/%s/sponsorlar/%d/logo", e.slug, gizli)).AssertNotFound()
 	ziyaretci.Get("/arsiv/" + e.slug).AssertNotFound()
 
+	arsivIcinZamanaGit(t, e.c, map[*laraveltest.Client]string{e.org: e.orgUser.Email})
 	etkinlikDurum(e.c, e.evID, "archived")
 	snapshot, err := db.SelectOne[string](e.c.Context(), "SELECT snapshot::text FROM event_archives WHERE event_id = ?", e.evID)
 	if err != nil {

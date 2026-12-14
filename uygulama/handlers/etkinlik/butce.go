@@ -37,6 +37,15 @@ func optionalID(raw string) (int64, error) {
 	return id, nil
 }
 
+type RequireFinance struct{}
+
+func (RequireFinance) Handle(r *web.Request, next web.Next) *web.Response {
+	if err := services.From(r).Butce.Authorize(r, eventID(r)); err != nil {
+		return payoutError(err)
+	}
+	return next(r)
+}
+
 func BudgetIndex(r *web.Request) *web.Response {
 	page, err := services.From(r).Butce.Page(r, eventID(r))
 	if err != nil {

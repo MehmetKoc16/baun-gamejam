@@ -90,7 +90,12 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
-	return eventPage("Etkinlik/Panel", inertia.Props{"event": event, "members": members, "settings": settings, "quotas": quotas})
+	canSeeFinance, err := services.From(r).Butce.CanAccess(r, event.ID)
+	if err != nil {
+		return respondError(err)
+	}
+	return eventPage("Etkinlik/Panel", inertia.Props{"event": event, "members": members, "settings": settings, "quotas": quotas,
+		"can_manage_finance": models.CurrentUser(r).IsSystemAdmin, "can_see_finance": canSeeFinance})
 }
 
 func Update(r *web.Request) *web.Response {

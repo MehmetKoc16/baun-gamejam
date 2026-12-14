@@ -10,6 +10,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
@@ -17,6 +18,7 @@ import (
 )
 
 type EventMembership struct {
+	UserID     *int64     `json:"user_id,omitempty"`
 	ID         int64      `json:"id"`
 	PublicName string     `json:"public_name"`
 	Role       string     `json:"role"`
@@ -40,8 +42,10 @@ func (Etkinlik) Panel(ctx context.Context, id int64) (models.Event, []EventMembe
 	if err != nil {
 		return event, nil, nil, nil, err
 	}
-	members, err := db.Select[EventMembership](ctx, `SELECT id, public_name, role, granted_at, revoked_at
-		FROM event_memberships WHERE event_id = ? ORDER BY revoked_at NULLS FIRST, id`, id)
+	admin := models.CurrentUser(ctx).IsSystemAdmin
+	members, err := db.Select[EventMembership](ctx, `SELECT id, public_name, role, granted_at, revoked_at,
+  CASE WHEN ? AND role = 'organizer' AND revoked_at IS NULL THEN user_id END AS user_id
+  FROM event_memberships WHERE event_id = ? ORDER BY revoked_at NULLS FIRST, id`, admin, id)
 	if err != nil {
 		return event, nil, nil, nil, err
 	}
@@ -130,6 +134,19 @@ func (Etkinlik) Revoke(ctx context.Context, eventID, membershipID int64) error {
 
 func validateEventSetting(key, value string) error {
 	switch key {
+	case financeUsersSetting:
+		var ids []int64
+		if json.Unmarshal([]byte(value), &ids) != nil || ids == nil {
+			return eventInput("value", "Mali yetkililer bir kullanıcı kimliği listesi olmalıdır.")
+		}
+		seen := make(map[int64]bool, len(ids))
+		for _, id := range ids {
+			if id <= 0 || seen[id] {
+				return eventInput("value", "Kullanıcı kimlikleri pozitif ve tekrarsız olmalıdır.")
+			}
+			seen[id] = true
+		}
+		return nil
 	case juryRubricSetting, "esitlik_kurallari", "odul_kategorileri", "halk_oyu_penceresi":
 		return validateJamJurySetting(key, value)
 	case "saat_dilimi":
@@ -298,6 +315,23 @@ func (Etkinlik) SaveSetting(ctx context.Context, eventID int64, key, value strin
 			}
 			if err := verifyJamJuryOpen(tx, event); err != nil {
 				return err
+			}
+		}
+		if key == financeUsersSetting {
+			user := models.CurrentUser(tx)
+			if user == nil || !user.IsActive || !user.IsSystemAdmin {
+				return auth.DenyAsNotFound()
+			}
+			valid, err := db.SelectOne[bool](tx, `SELECT NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements_text(CAST(? AS jsonb)) AS ids(user_id)
+    WHERE NOT EXISTS (SELECT 1 FROM event_memberships m JOIN users u ON u.id = m.user_id AND u.is_active
+       WHERE m.event_id = ? AND m.user_id = ids.user_id::bigint AND m.role = 'organizer' AND m.revoked_at IS NULL)
+   )`, value, eventID)
+			if err != nil {
+				return err
+			}
+			if !valid {
+				return eventInput("value", "Mali yetki yalnız etkinliğin aktif organizatörlerine verilebilir.")
 			}
 		}
 		if key == juryRubricSetting {

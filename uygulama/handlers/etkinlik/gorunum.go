@@ -145,6 +145,22 @@ func ArchiveShow(r *web.Request) *web.Response {
 	return eventPage("Arsiv/Sayfa", inertia.Props{"archive": page})
 }
 
+func ArchiveRemovalStore(r *web.Request) *web.Response {
+	form, err := r.Bind[struct {
+		Kind       string `json:"kind"`
+		ItemID     int64  `json:"item_id"`
+		ReasonCode string `json:"reason_code"`
+		Reason     string `json:"reason"`
+	}]()
+	if err != nil {
+		return respondError(err)
+	}
+	if err := services.From(r).Arsiv.Remove(r, eventID(r), form.Kind, form.ItemID, form.ReasonCode, form.Reason, services.Istekten(r)); err != nil {
+		return respondError(err)
+	}
+	return web.Back()
+}
+
 func ArchiveThemeImage(r *web.Request) *web.Response {
 	key, cacheable, err := services.From(r).Arsiv.ThemeImage(r, r.PathValue("slug"), r.PathValue("kind"))
 	if err != nil {

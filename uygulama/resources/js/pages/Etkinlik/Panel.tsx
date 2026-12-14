@@ -37,10 +37,10 @@ const settingFields = [
     { key: 'halk_oyu_penceresi', label: 'Halk oyu penceresi', hint: '{"baslangic":"2027-03-16T13:00:00+03:00","bitis":"2027-03-17T12:00:00+03:00"}' },
 ];
 
-type Member = { id: number; public_name: string; role: string; revoked_at: string | null };
+type Member = { id: number; user_id?: number; public_name: string; role: string; revoked_at: string | null };
 type Setting = { key: string; value: string };
 type Quota = { category: string; capacity: number; accepted_count: number };
-type Props = { event: ManagedEvent; members: Member[] | null; settings: Setting[] | null; quotas: Quota[] | null };
+type Props = { event: ManagedEvent; members: Member[] | null; settings: Setting[] | null; quotas: Quota[] | null; can_manage_finance: boolean; can_see_finance: boolean };
 
 const sectionClass = 'space-y-4 border-t border-slate-300 pt-5';
 const controlsClass = 'flex flex-wrap items-end gap-3';
@@ -70,7 +70,7 @@ function Members({ base, readOnly, members }: { base: string; readOnly: boolean;
             <ul className="divide-y divide-slate-200">
                 {members.map((member) => (
                     <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                        <span>{member.public_name} · {roles[member.role]}{member.revoked_at && ' · Geri alındı'}</span>
+                        <span>{member.public_name} · {roles[member.role]}{member.user_id && ` · Kullanıcı no ${member.user_id}`}{member.revoked_at && ' · Geri alındı'}</span>
                         {!readOnly && !member.revoked_at && (
                             <Form action={base + '/uyeler/' + member.id} method="delete">
                                 {({ processing }) => <Submit processing={processing}>Rolü geri al</Submit>}
@@ -83,12 +83,15 @@ function Members({ base, readOnly, members }: { base: string; readOnly: boolean;
     );
 }
 
-function Settings({ base, readOnly, settings }: { base: string; readOnly: boolean; settings: Setting[] }) {
+function Settings({ base, readOnly, settings, canManageFinance }: { base: string; readOnly: boolean; settings: Setting[]; canManageFinance: boolean }) {
+    const fields = canManageFinance
+        ? [...settingFields, { key: 'mali_yetkili_kullanicilar', label: 'Mali yetkili organizatörlerin kullanıcı numaraları (JSON listesi)', hint: '[1, 2]' }]
+        : settingFields;
     return (
         <section className={sectionClass}>
             <h2 className="text-lg font-semibold">Ayarlar</h2>
             <div className="space-y-4">
-                {settingFields.map(({ key, label, hint }) => {
+                {fields.map(({ key, label, hint }) => {
                     const value = settings.find((setting) => setting.key === key)?.value;
                     return (
                         <Form key={key + (value ?? '')} action={base + '/ayarlar'} method="post" className={controlsClass}>
@@ -155,7 +158,7 @@ function Quotas({ base, readOnly, quotas }: { base: string; readOnly: boolean; q
     );
 }
 
-export default function Panel({ event, members, settings, quotas }: Props) {
+export default function Panel({ event, members, settings, quotas, can_manage_finance, can_see_finance }: Props) {
     const base = management + '/' + event.id;
     const readOnly = event.status === 'archived';
     return (
@@ -182,7 +185,7 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 <Link className="underline" href={base + '/sertifikalar'}>Sertifikalar</Link>
                 <Link className="underline" href={base + '/duyurular'}>Duyurular</Link>
                 <Link className="underline" href={base + '/eposta-sablonlari'}>E-posta şablonları</Link>
-                <Link className="underline" href={base + '/butce'}>Bütçe ve sponsorlar</Link>
+                {can_see_finance && <Link className="underline" href={base + '/butce'}>Bütçe ve sponsorlar</Link>}
                 <Link className="underline" href={base + '/envanter'}>Envanter</Link>
                 <Link className="underline" href={base + '/gorevler'}>Organizatör görevleri</Link>
                 <Link className="underline" href={base + '/gorunum'}>Görsel tema</Link>
@@ -216,7 +219,7 @@ export default function Panel({ event, members, settings, quotas }: Props) {
                 </Form>
             </section>
             <Members base={base} readOnly={readOnly} members={members ?? []} />
-            <Settings base={base} readOnly={readOnly} settings={settings ?? []} />
+            <Settings base={base} readOnly={readOnly} settings={settings ?? []} canManageFinance={can_manage_finance} />
             <Quotas base={base} readOnly={readOnly} quotas={quotas ?? []} />
         </Shell>
     );

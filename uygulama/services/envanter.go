@@ -139,7 +139,7 @@ func (Envanter) CreateItem(ctx context.Context, eventID int64, name, category, u
 		return 0, eventInput("quantity", "Başlangıç stoku 0 ile 100000 arasında olmalıdır.")
 	}
 	return db.TransactionValue(ctx, func(tx context.Context) (int64, error) {
-		_, actor, err := lockFinanceEvent(tx, eventID)
+		_, actor, err := lockOrganizerWriteEvent(tx, eventID)
 		if err != nil {
 			return 0, err
 		}
@@ -175,7 +175,7 @@ func (Envanter) AddMovement(ctx context.Context, eventID, itemID int64, kind str
 		return err
 	}
 	return db.Transaction(ctx, func(tx context.Context) error {
-		_, actor, err := lockFinanceEvent(tx, eventID)
+		_, actor, err := lockOrganizerWriteEvent(tx, eventID)
 		if err != nil {
 			return err
 		}
@@ -216,7 +216,7 @@ func (Envanter) Assign(ctx context.Context, eventID, itemID int64, in InventoryA
 		return 0, err
 	}
 	return db.TransactionValue(ctx, func(tx context.Context) (int64, error) {
-		_, actor, err := lockFinanceEvent(tx, eventID)
+		_, actor, err := lockOrganizerWriteEvent(tx, eventID)
 		if err != nil {
 			return 0, err
 		}
@@ -270,7 +270,7 @@ func (Envanter) Return(ctx context.Context, eventID, assignmentID int64, note st
 		return err
 	}
 	return db.Transaction(ctx, func(tx context.Context) error {
-		_, actor, err := lockFinanceEvent(tx, eventID)
+		_, actor, err := lockOrganizerWriteEvent(tx, eventID)
 		if err != nil {
 			return err
 		}

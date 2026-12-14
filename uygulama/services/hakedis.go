@@ -221,7 +221,7 @@ func (Hakedis) AddAdjustment(ctx context.Context, eventID, payoutID, delta int64
 
 func (Hakedis) RecordPayment(ctx context.Context, eventID, payoutID, adjustmentID int64, paidAt time.Time, description string, info IstekBilgisi) error {
 	return db.Transaction(ctx, func(tx context.Context) error {
-		_, actor, err := lockEventForOrganizer(tx, eventID)
+		_, actor, err := lockFinanceEvent(tx, eventID)
 		if err != nil {
 			return err
 		}

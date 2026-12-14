@@ -190,7 +190,7 @@ func loadPayoutReport(ctx context.Context, event EventSummary, userID, payoutID 
 }
 
 func (Hakedis) Detail(ctx context.Context, eventID, payoutID int64) (PayoutView, error) {
-	if _, err := requireEventOrganizer(ctx, eventID); err != nil {
+	if _, err := requireFinanceAccess(ctx, eventID); err != nil {
 		return PayoutView{}, err
 	}
 	report, err := loadPayoutReport(ctx, EventSummary{ID: eventID}, nil, &payoutID)
@@ -204,7 +204,7 @@ func (Hakedis) Detail(ctx context.Context, eventID, payoutID int64) (PayoutView,
 }
 
 func (Hakedis) Report(ctx context.Context, eventID int64) (PayoutReport, error) {
-	if _, err := requireEventOrganizer(ctx, eventID); err != nil {
+	if _, err := requireFinanceAccess(ctx, eventID); err != nil {
 		return PayoutReport{}, err
 	}
 	event, err := payoutEvent(ctx, eventID)
@@ -225,7 +225,7 @@ func (Hakedis) Report(ctx context.Context, eventID int64) (PayoutReport, error) 
 }
 
 func (Hakedis) ExportCSV(ctx context.Context, eventID int64, info IstekBilgisi) (string, string, error) {
-	actor, err := requireEventOrganizer(ctx, eventID)
+	actor, err := requireFinanceAccess(ctx, eventID)
 	if err != nil {
 		return "", "", err
 	}

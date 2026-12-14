@@ -3,6 +3,7 @@ package feature_test
 import (
 	"encoding/json"
 	"fmt"
+	"go.laravel.com/config"
 	"net/url"
 	"strings"
 	"testing"
@@ -69,7 +70,8 @@ func TestOyunAlaniAyriAlanAdindaSunulurVeAnaAlanAdindaYanitVermez(t *testing.T) 
 	guest := env.c.NewBrowser()
 	res := guest.Get(playURL).AssertOK().AssertSee("AYRI-ALAN")
 	csp := res.Header.Get("Content-Security-Policy")
-	if !strings.HasSuffix(csp, "frame-ancestors 'self' http://localhost") {
+	appOrigin := strings.TrimRight(config.From(env.c.Context()).App.URL, "/")
+	if !strings.HasSuffix(csp, "frame-ancestors 'self' "+appOrigin) {
 		t.Fatalf("frame-ancestors APP_URL kökenine izin vermeli: %q", csp)
 	}
 	res.AssertHeaderMissing("Set-Cookie")

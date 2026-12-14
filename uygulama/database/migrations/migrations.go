@@ -24,4 +24,5 @@ var All = []db.Migration{
 	{Name: "2026_12_12_000016_create_belge_bildirim_tables", Run: createBelgeBildirimTables},
 	{Name: "2026_12_12_000017_create_butce_arsiv_tables", Run: createButceArsivTables},
 	{Name: "2026_12_13_000018_add_mail_delivery_skipped_status", Run: addMailDeliverySkippedStatus},
+	{Name: "2026_12_14_000019_harden_phase_five", Run: hardenPhaseFive},
 }

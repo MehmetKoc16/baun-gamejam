@@ -215,6 +215,16 @@ func (Etkinlik) Transition(ctx context.Context, id int64, status string) error {
 		if !valid {
 			return eventInput("status", "Bu durum geçişine izin verilmiyor.")
 		}
+		previous := event.Status
+		if status == models.EventArchived {
+			end := event.ResultsPublishAt
+			if end.IsZero() {
+				end = event.SubmissionClosesAt
+			}
+			if date.Now(tx).Before(end) {
+				return eventInput("status", "Etkinlik tamamlanmadan arşivlenemez.")
+			}
+		}
 		if _, err := db.Exec(tx, "UPDATE events SET status = ? WHERE id = ?", status, id); err != nil {
 			return err
 		}
@@ -227,7 +237,7 @@ func (Etkinlik) Transition(ctx context.Context, id int64, status string) error {
 			}
 		}
 		return eventAudit(tx, id, id, "etkinlik_durumu_degisti", "event",
-			&AuditState{EventStatus: event.Status}, &AuditState{EventStatus: status})
+			&AuditState{EventStatus: previous}, &AuditState{EventStatus: status})
 	})
 }
 
@@ -243,7 +253,7 @@ func (Etkinlik) Copy(ctx context.Context, sourceID int64, slug string, year int,
 			return 0, err
 		}
 		if _, err := db.Exec(tx, `INSERT INTO event_settings (event_id, setting_key, value, updated_at)
-			SELECT ?, setting_key, value, ? FROM event_settings WHERE event_id = ?`, id, date.Now(tx), sourceID); err != nil {
+			SELECT ?, setting_key, value, ? FROM event_settings WHERE event_id = ? AND setting_key <> ?`, id, date.Now(tx), sourceID, financeUsersSetting); err != nil {
 			return 0, err
 		}
 		if _, err := db.Exec(tx, `INSERT INTO event_quotas (event_id, category, capacity)

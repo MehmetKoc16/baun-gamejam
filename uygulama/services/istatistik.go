@@ -211,8 +211,7 @@ func (Istatistik) Event(ctx context.Context, eventID int64, f StatsFilter) (Even
 	if out.Jam, err = jamStats(ctx, eventID); err != nil {
 		return out, err
 	}
-	// Bütçe ve hakediş toplamları yalnız mali yetkili (etkinliğin aktif organizatörü) için eklenir.
-	out.CanSeeFinance, err = models.IsEventOrganizer(ctx, models.CurrentUser(ctx), eventID)
+	out.CanSeeFinance, err = hasFinanceAccess(ctx, models.CurrentUser(ctx), eventID)
 	if err != nil {
 		return out, err
 	}

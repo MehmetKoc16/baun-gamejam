@@ -4,7 +4,7 @@ import { inputClass, Shell } from '../../components/Kimlik';
 import { formatDate } from '../../components/Sosyal';
 
 type Template = { version: number; title: string; body: string; signer_name: string; signer_title: string; created_at: string | null };
-type Kind = { kind: string; label: string; template: Template; eligible_count: number; issued_count: number; revoked_count: number; pending: boolean };
+type Kind = { kind: string; label: string; template: Template; eligible_count: number; issued_count: number; revoked_count: number; pending: boolean; can_issue: boolean; no_attendance: string[] };
 type Certificate = {
     id: number; number: string; kind: string; recipient_name: string; achievement: string; issued_at: string;
     revoked_at: string | null; revoke_reason: string | null;
@@ -71,7 +71,8 @@ export default function Sertifikalar({ page }: { page: Page }) {
                         düzenlenen {kind.issued_count} · iptal {kind.revoked_count}
                     </p>
                     <TemplateForm base={base} kind={kind} disabled={!canEdit} />
-                    {canEdit && (
+                    {kind.no_attendance.length > 0 && <ul className="text-sm">{kind.no_attendance.map((name, i) => <li key={i}>{name} · Yoklama yok</li>)}</ul>}
+                    {kind.can_issue && (
                         <Form action={base + '/uret'} method="post">
                             {({ processing }) => (
                                 <>

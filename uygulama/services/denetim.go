@@ -29,6 +29,7 @@ func Istekten(r *web.Request) IstekBilgisi {
 
 // Denetim anlık görüntüleri yalnız bu açık alan listesinden oluşur.
 type AuditState struct {
+	ReasonCode              string   `json:"reason_code,omitempty"`
 	Active                  *bool    `json:"is_active,omitempty"`
 	SystemAdmin             *bool    `json:"is_system_admin,omitempty"`
 	RevokedSessions         *int64   `json:"revoked_sessions,omitempty"`

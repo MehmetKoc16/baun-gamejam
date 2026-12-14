@@ -404,7 +404,7 @@ func TestMedyaBegeniYorumVeUygunsuzIcerikBildirimi(t *testing.T) {
 
 	env.u1Browser.From(wall).Post(post+"/begeni", url.Values{}).AssertRedirect(wall)
 	env.u1Browser.Get(wall).AssertProp("posts.0.like_count", 1).AssertProp("posts.0.liked", true)
-	env.u1Browser.From(wall).Post(post+"/begeni", url.Values{}).AssertRedirect(wall)
+	env.u1Browser.From(wall).Delete(post + "/begeni").AssertRedirect(wall)
 	env.u1Browser.Get(wall).AssertProp("posts.0.like_count", 0)
 	env.c.NewBrowser().Post(post+"/begeni", url.Values{}).AssertRedirect("/giris")
 	_, visitor := rolluTarayici(t, env, "medya-etkilesim-ziyaretci", "visitor")
@@ -434,6 +434,7 @@ func TestMedyaBegeniYorumVeUygunsuzIcerikBildirimi(t *testing.T) {
 	}
 	env.u2Browser.Post(post+"/yorumlar", url.Values{"body": {"Hâlâ burada mı?"}}).AssertNotFound()
 
+	arsivIcinZamanaGit(t, env.c, map[*laraveltest.Client]string{env.u1Browser: env.u1.Email})
 	etkinlikDurum(env.c, env.evID, "archived")
 	veritabaniEtkinlikHatasi(t, env.c, "23514", `INSERT INTO media_likes (event_id, post_id, user_id, created_at) VALUES (?, ?, ?, now())`,
 		env.evID, postID, env.u2.ID)

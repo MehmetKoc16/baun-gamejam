@@ -54,7 +54,7 @@ export default function Gonderi({ page }: { page: DetailPage }) {
                 )}
                 <div className="flex flex-wrap gap-3 text-sm">
                     {page.can_interact && (
-                        <Form action={`${base}/begeni`} method="post" options={{ preserveScroll: true }}>
+                        <Form action={`${base}/begeni`} method={post.liked ? "delete" : "post"} options={{ preserveScroll: true }}>
                             {({ processing }) => (
                                 <button type="submit" disabled={processing} className="underline">
                                     {post.liked ? 'Beğeniyi geri al' : 'Beğen'} ({post.like_count})

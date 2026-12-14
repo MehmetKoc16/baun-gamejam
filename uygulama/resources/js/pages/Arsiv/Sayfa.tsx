@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import { dates } from '../../components/Etkinlik';
 import { Sayac } from '../../components/Grafik';
 import { Shell } from '../../components/Kimlik';
@@ -21,7 +21,36 @@ type Snapshot = {
     sponsors: Sponsor[] | null;
     stats: { applications: number; participants: number; teams: number; games: number; trainings: number; training_hours: string; attendance_rate: string | null };
 };
-type ArchivePage = { slug: string; archived_at: string; snapshot: Snapshot };
+type ArchivePage = { slug: string; archived_at: string; snapshot: Snapshot; removal_path?: string };
+
+function RemovalForm({ action, kind, id }: { action: string; kind: 'media' | 'sponsor'; id: number }) {
+    return (
+        <details className="text-sm">
+            <summary className="cursor-pointer underline">Arşivden kaldır</summary>
+            <Form action={action} method="post" className="mt-2 space-y-2">
+                {({ processing, errors }) => (
+                    <>
+                        <input type="hidden" name="kind" value={kind} />
+                        <input type="hidden" name="item_id" value={id} />
+                        <label className="block">Gerekçe kodu
+                            <select className="block w-full rounded border" name="reason_code" required defaultValue="">
+                                <option value="" disabled>Seçin</option>
+                                <option value="kisisel_veri">Kişisel veri</option>
+                                <option value="yayin_izni">Yayın izni</option>
+                                <option value="diger">Diğer</option>
+                            </select>
+                        </label>
+                        <label className="block">Gerekçe
+                            <textarea className="block w-full rounded border" name="reason" required maxLength={500} />
+                        </label>
+                        {Object.values(errors).map((error, i) => <p key={i} role="alert">{error}</p>)}
+                        <button type="submit" className="rounded border px-2 py-1" disabled={processing}>Kaldır</button>
+                    </>
+                )}
+            </Form>
+        </details>
+    );
+}
 
 function Names({ title, names }: { title: string; names: string[] | null }) {
     if (!names?.length) return null;
@@ -48,7 +77,7 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
     return (
         <Shell title={`${s.event.name} (Arşiv)`}>
             <div className="space-y-6 rounded p-5" style={themeStyle(theme)}>
-                <p className="text-sm">Bu sayfa etkinlik arşivlendiği andaki kaydı gösterir ve değiştirilemez. <Link className="underline" href="/arsiv">Tüm arşiv</Link></p>
+                <p className="text-sm"><Link className="underline" href="/arsiv">Tüm arşiv</Link></p>
                 {theme?.has_cover && (
                     <img src={`${base}/gorsel/kapak`} alt="" className={theme.layout === 'vitrin' ? 'h-64 w-full rounded object-cover' : 'h-40 w-full rounded object-cover'} />
                 )}
@@ -113,6 +142,7 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
                                         <img src={`/etkinlikler/${s.event.slug}/medya/${m.post_id}/kucuk`} alt={m.caption || 'Etkinlik fotoğrafı'} className="w-full rounded" loading="lazy" />
                                     ) : m.link_url && <a className="underline" href={m.link_url} rel="noopener noreferrer nofollow">Bağlantı</a>}
                                     {m.caption && <p className="text-sm">{m.caption}</p>}
+                                    {archive.removal_path && <RemovalForm action={archive.removal_path} kind="media" id={m.post_id} />}
                                 </li>
                             ))}
                         </ul>
@@ -126,6 +156,7 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
                                 <li key={sp.id} className="space-y-1 text-center">
                                     {sp.has_logo && <img src={`${base}/sponsorlar/${sp.id}/logo`} alt={`${sp.name} logosu`} className="h-12" />}
                                     {sp.website_url ? <a className="underline" href={sp.website_url} rel="noopener noreferrer nofollow">{sp.name}</a> : <span>{sp.name}</span>}
+                                    {archive.removal_path && <RemovalForm action={archive.removal_path} kind="sponsor" id={sp.id} />}
                                 </li>
                             ))}
                         </ul>

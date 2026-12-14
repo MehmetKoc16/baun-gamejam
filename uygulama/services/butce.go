@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/storage"
@@ -33,10 +34,53 @@ var (
 	moneyDeltaPattern  = regexp.MustCompile(`^-?[0-9]{1,12}(\.[0-9]{1,2})?$`)
 )
 
-// lockFinanceEvent etkinliği kilitler, kullanıcının etkinliğin aktif organizatörü (mali yetki)
-// olduğunu doğrular ve arşivlenmiş etkinlikte yazımı reddeder.
-func lockFinanceEvent(tx context.Context, eventID int64) (models.Event, models.User, error) {
+const financeUsersSetting = "mali_yetkili_kullanicilar"
+
+func hasFinanceAccess(ctx context.Context, user *models.User, eventID int64) (bool, error) {
+	organizer, err := models.IsEventOrganizer(ctx, user, eventID)
+	if err != nil || !organizer {
+		return false, err
+	}
+	return db.SelectOne[bool](ctx, `SELECT COALESCE(
+  (SELECT value @> jsonb_build_array(?::bigint) FROM event_settings WHERE event_id = ? AND setting_key = ?),
+  (SELECT user_id = ? FROM event_memberships WHERE event_id = ? AND role = 'organizer' ORDER BY id LIMIT 1),
+  false)`, user.ID, eventID, financeUsersSetting, user.ID, eventID)
+}
+
+func (Butce) CanAccess(ctx context.Context, eventID int64) (bool, error) {
+	return hasFinanceAccess(ctx, models.CurrentUser(ctx), eventID)
+}
+
+func (Butce) Authorize(ctx context.Context, eventID int64) error {
+	_, err := requireFinanceAccess(ctx, eventID)
+	return err
+}
+
+func requireFinanceAccess(ctx context.Context, eventID int64) (models.User, error) {
+	user := models.CurrentUser(ctx)
+	allowed, err := hasFinanceAccess(ctx, user, eventID)
+	if err != nil {
+		return models.User{}, err
+	}
+	if !allowed {
+		return models.User{}, auth.DenyAsNotFound()
+	}
+	return *user, nil
+}
+func lockOrganizerWriteEvent(tx context.Context, eventID int64) (models.Event, models.User, error) {
 	event, actor, err := lockEventForOrganizer(tx, eventID)
+	if err == nil && event.Status == models.EventArchived {
+		return event, actor, eventInput("status", "Arşivlenmiş etkinlik değiştirilemez.")
+	}
+	return event, actor, err
+}
+
+func lockFinanceEvent(tx context.Context, eventID int64) (models.Event, models.User, error) {
+	event, err := lockEvent(tx, eventID)
+	if err != nil {
+		return event, models.User{}, err
+	}
+	actor, err := requireFinanceAccess(tx, eventID)
 	if err != nil {
 		return event, actor, err
 	}
@@ -239,7 +283,7 @@ func validateSponsor(in *SponsorInput) error {
 }
 
 func (Butce) SaveSponsor(ctx context.Context, eventID, sponsorID int64, in SponsorInput, info IstekBilgisi) (int64, error) {
-	if _, err := requireEventOrganizer(ctx, eventID); err != nil {
+	if _, err := requireFinanceAccess(ctx, eventID); err != nil {
 		return 0, err
 	}
 	if err := validateSponsor(&in); err != nil {
@@ -371,8 +415,17 @@ func (Butce) SaveBudgetLine(ctx context.Context, eventID, lineID int64, in Budge
 		if err != nil {
 			return 0, err
 		}
-		if in.Category == "egitmen" && before.Kind != models.FinanceExpense {
-			return 0, eventInput("category", "Eğitmen kategorisi yalnız gider kalemlerinde kullanılır.")
+		if in.Category == "egitmen" {
+			if before.Kind != models.FinanceExpense {
+				return 0, eventInput("category", "Eğitmen kategorisi yalnız gider kalemlerinde kullanılır.")
+			}
+			exists, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM finance_entries WHERE event_id = ? AND budget_line_id = ?)`, eventID, lineID)
+			if err != nil {
+				return 0, err
+			}
+			if exists {
+				return 0, eventInput("category", "Manuel gider kaydı olan kalem eğitmen kategorisine taşınamaz.")
+			}
 		}
 		_, err = db.Exec(tx, `UPDATE budget_lines SET category = ?, title = ?, planned_amount = CAST(? AS numeric), updated_at = ?
 			WHERE event_id = ? AND id = ?`, in.Category, in.Title, in.PlannedAmount, now, eventID, lineID)
@@ -425,7 +478,10 @@ func storeReceipt(ctx context.Context, eventID int64, upload *web.Upload) (store
 	}
 	var mime string
 	switch {
-	case ext == ".pdf" && bytes.HasPrefix(data, []byte("%PDF-")):
+	case ext == ".pdf":
+		if !validReceiptPDF(data) {
+			return storedReceipt{}, eventInput("receipt", "PDF yapısı geçersiz veya etkin içerik barındırıyor.")
+		}
 		mime = "application/pdf"
 	case (ext == ".jpg" || ext == ".jpeg") && bytes.HasPrefix(data, jpegMagicHeader):
 		mime, ext = "image/jpeg", ".jpg"
@@ -433,6 +489,16 @@ func storeReceipt(ctx context.Context, eventID int64, upload *web.Upload) (store
 		mime = "image/png"
 	default:
 		return storedReceipt{}, eventInput("receipt", "Makbuz yalnız PDF, JPEG veya PNG olabilir; uzantı ve içerik uyuşmalıdır.")
+	}
+	if mime != "application/pdf" {
+		image, err := gorseliIsle(data)
+		if err != nil {
+			return storedReceipt{}, eventInput("receipt", "Makbuz görseli bozuk veya çözünürlük sınırını aşıyor.")
+		}
+		data, mime, ext = image.Tam, "image/jpeg", ".jpg"
+		if len(data) > models.MaxReceiptBytes {
+			return storedReceipt{}, eventInput("receipt", "İşlenen makbuz dosyası en fazla 10 MB olabilir.")
+		}
 	}
 	var rnd [32]byte
 	if _, err := rand.Read(rnd[:]); err != nil {
@@ -443,12 +509,30 @@ func storeReceipt(ctx context.Context, eventID int64, upload *web.Upload) (store
 		Mime:     mime,
 		Size:     int64(len(data)),
 		Sum:      sha256.Sum256(data),
-		Filename: sanitizeDownloadFilename(upload.Name, "makbuz"+ext),
+		Filename: sanitizeDownloadFilename(strings.TrimSuffix(upload.Name, filepath.Ext(upload.Name))+ext, "makbuz"+ext),
 	}
 	if err := storage.From(ctx).Put(ctx, out.Key, data); err != nil {
 		return storedReceipt{}, err
 	}
 	return out, nil
+}
+
+var escapedPDFNameByte = regexp.MustCompile(`#[0-9a-fA-F]{2}`)
+
+func validReceiptPDF(data []byte) bool {
+	if !bytes.HasPrefix(data, []byte("%PDF-")) || !bytes.HasSuffix(bytes.TrimSpace(data), []byte("%%EOF")) {
+		return false
+	}
+	decoded := escapedPDFNameByte.ReplaceAllFunc(data, func(token []byte) []byte {
+		b, _ := hex.DecodeString(string(token[1:]))
+		return b
+	})
+	for _, name := range []string{"/JavaScript", "/JS", "/OpenAction", "/Launch", "/EmbeddedFile"} {
+		if bytes.Contains(decoded, []byte(name)) {
+			return false
+		}
+	}
+	return true
 }
 
 func insertReceipt(tx context.Context, eventID, entryID, actorID int64, r storedReceipt) (int64, error) {
@@ -465,7 +549,7 @@ func insertReceipt(tx context.Context, eventID, entryID, actorID int64, r stored
 }
 
 func (Butce) CreateEntry(ctx context.Context, eventID int64, in FinanceEntryInput, info IstekBilgisi) (int64, error) {
-	if _, err := requireEventOrganizer(ctx, eventID); err != nil {
+	if _, err := requireFinanceAccess(ctx, eventID); err != nil {
 		return 0, err
 	}
 	amount, ok := normalizeMoney(in.Amount, false)
@@ -579,7 +663,7 @@ func (Butce) AddCorrection(ctx context.Context, eventID, entryID int64, rawDelta
 }
 
 func (Butce) AddReceipt(ctx context.Context, eventID, entryID int64, upload *web.Upload, info IstekBilgisi) error {
-	if _, err := requireEventOrganizer(ctx, eventID); err != nil {
+	if _, err := requireFinanceAccess(ctx, eventID); err != nil {
 		return err
 	}
 	if upload == nil {
@@ -611,7 +695,7 @@ func (Butce) AddReceipt(ctx context.Context, eventID, entryID int64, upload *web
 
 // Receipt makbuzu yalnız etkinliğin organizatörüne verir ve her indirmeyi denetime yazar.
 func (Butce) Receipt(ctx context.Context, eventID, receiptID int64, info IstekBilgisi) (key, filename, mime string, err error) {
-	actor, err := requireEventOrganizer(ctx, eventID)
+	actor, err := requireFinanceAccess(ctx, eventID)
 	if err != nil {
 		return "", "", "", err
 	}
@@ -662,7 +746,7 @@ func loadBudgetSummary(ctx context.Context, eventID int64) (BudgetSummary, error
 				COALESCE((SELECT sum(planned_amount) FROM line WHERE currency = c.currency AND kind = 'gelir'), 0) AS planned_income,
 				COALESCE((SELECT sum(actual) FROM line WHERE currency = c.currency AND kind = 'gelir'), 0) AS actual_income,
 				COALESCE((SELECT sum(planned_amount) FROM line WHERE currency = c.currency AND kind = 'gider'), 0) AS planned_expense,
-				COALESCE((SELECT sum(actual) FROM line WHERE currency = c.currency AND kind = 'gider'), 0) AS actual_expense,
+				COALESCE((SELECT sum(actual) FROM line WHERE currency = c.currency AND kind = 'gider' AND category <> 'egitmen'), 0) AS actual_expense,
 				COALESCE((SELECT sum(planned_amount) FROM line WHERE currency = c.currency AND category = 'egitmen'), 0) AS planned_instructor,
 				COALESCE((SELECT cost FROM pay WHERE currency = c.currency), 0) AS instructor_cost
 			FROM cur c
@@ -693,7 +777,7 @@ const financeEntrySelect = `SELECT e.id, e.kind, e.budget_line_id AS line_id, l.
 	WHERE e.event_id = ?`
 
 func (Butce) Page(ctx context.Context, eventID int64) (BudgetPage, error) {
-	if _, err := requireEventOrganizer(ctx, eventID); err != nil {
+	if _, err := requireFinanceAccess(ctx, eventID); err != nil {
 		return BudgetPage{}, err
 	}
 	event, err := payoutEvent(ctx, eventID)
@@ -730,7 +814,7 @@ func (Butce) Page(ctx context.Context, eventID int64) (BudgetPage, error) {
 
 // Export bütçe raporunu dışa aktarır. Sponsor iletişim bilgileri ve makbuzlar rapora girmez.
 func (Butce) Export(ctx context.Context, eventID int64, bicim string, info IstekBilgisi) (DisaAktarim, error) {
-	actor, err := requireEventOrganizer(ctx, eventID)
+	actor, err := requireFinanceAccess(ctx, eventID)
 	if err != nil {
 		return DisaAktarim{}, err
 	}

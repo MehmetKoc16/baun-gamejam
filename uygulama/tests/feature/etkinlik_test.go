@@ -201,6 +201,8 @@ func TestEtkinlikDurumGecisleriVeArsivKorunur(t *testing.T) {
 	etkinlikDurum(c, id, "published")
 	c.PostJSON(path+"/durum", map[string]string{"status": "published"}).AssertUnprocessable().AssertInvalid("status")
 	c.PostJSON(path+"/durum", map[string]string{"status": "draft"}).AssertUnprocessable().AssertInvalid("status")
+	c.PostJSON(path+"/durum", map[string]string{"status": "archived"}).AssertUnprocessable().AssertInvalid("status")
+	arsivIcinZamanaGit(t, c, nil)
 	etkinlikDurum(c, id, "archived")
 	c.PostJSON(path+"/durum", map[string]string{"status": "published"}).AssertUnprocessable().AssertInvalid("status")
 	c.From(path).Put(path, etkinlikFormu("arsivlenecek", "public")).AssertRedirectBackWithErrors("status")
@@ -243,6 +245,7 @@ func TestEtkinlikKopyasiAyarlariKotalariVeYeniTarihleriAlir(t *testing.T) {
 		t.Fatal(err)
 	}
 	etkinlikDurum(c, a, "published")
+	arsivIcinZamanaGit(t, c, nil)
 	etkinlikDurum(c, a, "archived")
 	browser := c.NewBrowser()
 	girisYap(browser, u.Email, eskiParola)
@@ -325,6 +328,7 @@ func TestMisafirYalnizYayindaVeAcikEtkinligiGorur(t *testing.T) {
 	etkinlikRolVer(c, y, u.Email, "participant")
 	etkinlikDurum(c, p, "published")
 	etkinlikDurum(c, a, "published")
+	arsivIcinZamanaGit(t, c, nil)
 	etkinlikDurum(c, a, "archived")
 	etkinlikDurum(c, y, "published")
 	guest := c.NewBrowser()
@@ -359,6 +363,7 @@ func TestEtkinlikDegisiklikleriEtkinlikKimlikliDenetimBirakir(t *testing.T) {
 	c.Post(path+"/ayarlar", url.Values{"key": {"saat_dilimi"}, "value": {`"UTC"`}}).AssertRedirect(path)
 	c.Post(path+"/kontenjanlar", url.Values{"category": {"programci"}, "capacity": {"3"}}).AssertRedirect(path)
 	etkinlikDurum(c, id, "published")
+	arsivIcinZamanaGit(t, c, nil)
 	etkinlikDurum(c, id, "archived")
 	for _, action := range []string{"etkinlik_olusturuldu", "etkinlik_duzenlendi", "etkinlik_rolu_verildi",
 		"etkinlik_rolu_geri_alindi", "etkinlik_ayari_kaydedildi", "etkinlik_kontenjani_kaydedildi", "etkinlik_durumu_degisti"} {

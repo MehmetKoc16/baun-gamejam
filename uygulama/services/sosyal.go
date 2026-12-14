@@ -167,8 +167,9 @@ const mediaPostSelect = `SELECT p.id, p.kind, p.caption, coalesce(p.link_url, ''
 	(SELECT count(*) FROM media_likes l WHERE l.post_id = p.id)::int AS like_count,
 	(SELECT count(*) FROM media_comments c WHERE c.post_id = p.id AND c.hidden_at IS NULL)::int AS comment_count,
 	EXISTS (SELECT 1 FROM media_likes l WHERE l.post_id = p.id AND l.user_id = ?) AS liked
-	FROM media_posts p
-	LEFT JOIN teams t ON t.event_id = p.event_id AND t.id = p.team_id
+	FROM (SELECT mp.* FROM media_posts mp WHERE NOT EXISTS (SELECT 1 FROM archive_removals ar
+  WHERE ar.event_id = mp.event_id AND ar.item_kind = 'media' AND ar.item_id = mp.id)) p
+ LEFT JOIN teams t ON t.event_id = p.event_id AND t.id = p.team_id
 	LEFT JOIN LATERAL (SELECT m.public_name FROM event_memberships m
 		WHERE m.event_id = p.event_id AND m.user_id = p.author_user_id
 		ORDER BY (m.revoked_at IS NULL) DESC, m.id DESC LIMIT 1) author ON true `
@@ -180,6 +181,9 @@ const visibleMediaCondition = `p.status = 'approved' AND (p.visibility = 'public
 func mediaURLs(slug string, posts []MediaPostView) {
 	for i := range posts {
 		posts[i].Tags = []MediaTagView{}
+		if posts[i].Status == models.MediaStatusApproved {
+			posts[i].StatusReason = ""
+		}
 		if posts[i].Kind == models.MediaKindImage {
 			base := fmt.Sprintf("/etkinlikler/%s/medya/%d", slug, posts[i].ID)
 			posts[i].ImageURL = base + "/gorsel"
@@ -545,6 +549,9 @@ func (Sosyal) CreatePost(ctx context.Context, slug string, in MediaPostInput, in
 	var postID int64
 	var status string
 	err = db.Transaction(ctx, func(tx context.Context) error {
+		if err := lockSocialEvent(tx, access.Event.ID); err != nil {
+			return err
+		}
 		recheck, err := resolveSosyalErisim(tx, slug)
 		if err != nil {
 			return err
@@ -821,8 +828,18 @@ func (Sosyal) MediaImage(ctx context.Context, slug string, postID int64, thumb b
 		JOIN files f ON f.event_id = p.event_id AND f.id = p.`+column+`
 		WHERE p.event_id = ? AND p.id = ?`, access.Event.ID, postID)
 	cacheable = post.Status == models.MediaStatusApproved && post.Visibility == models.MediaVisibilityPublic &&
-		access.Event.Visibility == models.EventPublic
+		access.Event.Visibility == models.EventPublic && access.Event.Status != models.EventArchived
 	return key, cacheable, err
+}
+
+func lockSocialEvent(tx context.Context, eventID int64) error {
+	_, err := db.SelectOne[int64](tx, `SELECT id FROM events WHERE id = ? AND status = 'published' FOR SHARE`, eventID)
+	return err
+}
+
+func lockSocialPost(tx context.Context, eventID, postID int64) error {
+	_, err := db.SelectOne[int64](tx, `SELECT id FROM media_posts WHERE event_id = ? AND id = ? FOR SHARE`, eventID, postID)
+	return err
 }
 
 func lockInteractablePost(tx context.Context, slug string, postID int64) (sosyalErisim, MediaPostView, error) {
@@ -830,8 +847,10 @@ func lockInteractablePost(tx context.Context, slug string, postID int64) (sosyal
 	if err != nil {
 		return access, MediaPostView{}, err
 	}
-	if _, err := db.SelectOne[int64](tx, `SELECT id FROM media_posts WHERE event_id = ? AND id = ? FOR SHARE`,
-		access.Event.ID, postID); err != nil {
+	if err := lockSocialEvent(tx, access.Event.ID); err != nil {
+		return access, MediaPostView{}, err
+	}
+	if err := lockSocialPost(tx, access.Event.ID, postID); err != nil {
 		return access, MediaPostView{}, err
 	}
 	post, err := loadVisiblePost(tx, access, postID)
@@ -844,9 +863,8 @@ func lockInteractablePost(tx context.Context, slug string, postID int64) (sosyal
 	return access, post, nil
 }
 
-func (Sosyal) ToggleLike(ctx context.Context, slug string, postID int64) (bool, error) {
-	var liked bool
-	err := db.Transaction(ctx, func(tx context.Context) error {
+func (Sosyal) SetLike(ctx context.Context, slug string, postID int64, liked bool) error {
+	return db.Transaction(ctx, func(tx context.Context) error {
 		access, _, err := lockInteractablePost(tx, slug, postID)
 		if err != nil {
 			return err
@@ -854,19 +872,14 @@ func (Sosyal) ToggleLike(ctx context.Context, slug string, postID int64) (bool, 
 		if err := requireMediaMember(access); err != nil {
 			return err
 		}
-		res, err := db.Exec(tx, `DELETE FROM media_likes WHERE post_id = ? AND user_id = ?`, postID, access.User.ID)
-		if err != nil {
+		if !liked {
+			_, err := db.Exec(tx, `DELETE FROM media_likes WHERE post_id = ? AND user_id = ?`, postID, access.User.ID)
 			return err
 		}
-		if n, _ := res.RowsAffected(); n > 0 {
-			return nil
-		}
-		liked = true
 		_, err = db.Exec(tx, `INSERT INTO media_likes (event_id, post_id, user_id, created_at) VALUES (?, ?, ?, ?)
 			ON CONFLICT (post_id, user_id) DO NOTHING`, access.Event.ID, postID, access.User.ID, date.Now(tx))
 		return err
 	})
-	return liked, err
 }
 
 func (Sosyal) AddComment(ctx context.Context, slug string, postID int64, body string, info IstekBilgisi) error {
@@ -927,6 +940,12 @@ func (Sosyal) RemoveOwnTag(ctx context.Context, slug string, postID int64, info 
 		}
 		if access.User == nil {
 			return sql.ErrNoRows
+		}
+		if err := lockSocialEvent(tx, access.Event.ID); err != nil {
+			return err
+		}
+		if err := lockSocialPost(tx, access.Event.ID, postID); err != nil {
+			return err
 		}
 		res, err := db.Exec(tx, `DELETE FROM media_person_tags WHERE event_id = ? AND post_id = ? AND user_id = ?`,
 			access.Event.ID, postID, access.User.ID)
@@ -1108,12 +1127,8 @@ func moderatePostTx(tx context.Context, ev models.Event, postID int64, target st
 			return err
 		}
 	}
-	reasonText := ""
-	if note != nil {
-		reasonText = *note
-	}
 	if err := auditScoped(tx, info, &actor, &postID, &ev.ID, "medya_moderasyonu", "media_post",
-		&AuditState{MediaStatus: post.Status}, &AuditState{MediaStatus: target, Reason: reasonText}); err != nil {
+		&AuditState{MediaStatus: post.Status}, &AuditState{MediaStatus: target, ReasonCode: target}); err != nil {
 		return err
 	}
 	if target == models.MediaStatusRejected {
@@ -1131,6 +1146,11 @@ func (Sosyal) ResolveReport(ctx context.Context, eventID, reportID int64, action
 		return err
 	}
 	return writeEvent(ctx, eventID, func(tx context.Context, ev models.Event) error {
+		_, err := db.SelectOne[int64](tx, `SELECT p.id FROM media_posts p JOIN media_reports r ON r.event_id = p.event_id AND r.post_id = p.id
+  WHERE r.event_id = ? AND r.id = ? FOR UPDATE OF p`, eventID, reportID)
+		if err != nil {
+			return err
+		}
 		report, err := db.SelectOne[struct {
 			PostID     int64
 			ResolvedAt *time.Time
@@ -1145,12 +1165,12 @@ func (Sosyal) ResolveReport(ctx context.Context, eventID, reportID int64, action
 			return moderatePostTx(tx, ev, report.PostID, models.MediaStatusRemoved, note, info)
 		}
 		actor := models.CurrentUser(tx).ID
-		if _, err := db.Exec(tx, `UPDATE media_reports SET resolved_at = ?, resolved_by = ?, resolution = 'reddedildi'
-			WHERE event_id = ? AND id = ?`, date.Now(tx), actor, eventID, reportID); err != nil {
+		if _, err := db.Exec(tx, `UPDATE media_reports SET resolved_at = ?, resolved_by = ?, resolution = 'reddedildi', resolution_reason = ?
+ WHERE event_id = ? AND id = ?`, date.Now(tx), actor, note, eventID, reportID); err != nil {
 			return err
 		}
 		return auditScoped(tx, info, &actor, &reportID, &eventID, "medya_bildirimi_reddedildi", "media_report",
-			nil, &AuditState{MediaPostID: &report.PostID})
+			nil, &AuditState{MediaPostID: &report.PostID, ReasonCode: "bildirim_reddi"})
 	})
 }
 
@@ -1160,6 +1180,11 @@ func (Sosyal) HideComment(ctx context.Context, eventID, commentID int64, reason 
 		return err
 	}
 	return writeEvent(ctx, eventID, func(tx context.Context, _ models.Event) error {
+		_, err := db.SelectOne[int64](tx, `SELECT p.id FROM media_posts p JOIN media_comments c ON c.event_id = p.event_id AND c.post_id = p.id
+  WHERE c.event_id = ? AND c.id = ? FOR SHARE OF p`, eventID, commentID)
+		if err != nil {
+			return err
+		}
 		actor := models.CurrentUser(tx).ID
 		postID, err := db.SelectOne[int64](tx, `UPDATE media_comments SET hidden_at = ?, hidden_by = ?, hidden_reason = ?
 			WHERE event_id = ? AND id = ? AND hidden_at IS NULL RETURNING post_id`, date.Now(tx), actor, *note, eventID, commentID)
@@ -1167,7 +1192,7 @@ func (Sosyal) HideComment(ctx context.Context, eventID, commentID int64, reason 
 			return err
 		}
 		return auditScoped(tx, info, &actor, &commentID, &eventID, "medya_yorumu_gizlendi", "media_comment",
-			nil, &AuditState{MediaPostID: &postID, Reason: *note})
+			nil, &AuditState{MediaPostID: &postID, ReasonCode: "yorum_gizleme"})
 	})
 }
 
@@ -1329,6 +1354,9 @@ func (Sosyal) AddAlbumItem(ctx context.Context, eventID, albumID, postID int64, 
 
 func (Sosyal) RemoveAlbumItem(ctx context.Context, eventID, albumID, postID int64, info IstekBilgisi) error {
 	return writeEvent(ctx, eventID, func(tx context.Context, _ models.Event) error {
+		if err := lockSocialPost(tx, eventID, postID); err != nil {
+			return err
+		}
 		res, err := db.Exec(tx, `DELETE FROM media_album_items WHERE event_id = ? AND album_id = ? AND post_id = ?`,
 			eventID, albumID, postID)
 		if err != nil {

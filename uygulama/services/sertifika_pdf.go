@@ -87,6 +87,9 @@ func RenderCertificatePDF(doc CertificateDocument) ([]byte, error) {
 		if err := pdf.SetFont("dejavu", style, size); err != nil {
 			return err
 		}
+		if err := checkCertificateWidth(pdf, text, pageW-160); err != nil {
+			return err
+		}
 		pdf.SetXY(80, y)
 		return pdf.CellWithOption(&gopdf.Rect{W: pageW - 160, H: size * 1.3}, text, gopdf.CellOption{Align: gopdf.Center | gopdf.Middle})
 	}
@@ -116,7 +119,10 @@ func RenderCertificatePDF(doc CertificateDocument) ([]byte, error) {
 	for _, paragraph := range strings.Split(doc.Body, "\n") {
 		for _, line := range wrapWords(pdf, paragraph, pageW-200) {
 			if y > 380 {
-				break
+				return nil, errors.New("sertifika gövdesi sayfaya sığmıyor")
+			}
+			if err := checkCertificateWidth(pdf, line, pageW-200); err != nil {
+				return nil, err
 			}
 			pdf.SetXY(100, y)
 			if err := pdf.CellWithOption(&gopdf.Rect{W: pageW - 200, H: 18}, line, gopdf.CellOption{Align: gopdf.Center | gopdf.Middle}); err != nil {
@@ -134,12 +140,18 @@ func RenderCertificatePDF(doc CertificateDocument) ([]byte, error) {
 	if err := pdf.SetFont("dejavu", "B", 12); err != nil {
 		return nil, err
 	}
+	if err := checkCertificateWidth(pdf, doc.SignerName, 360); err != nil {
+		return nil, err
+	}
 	pdf.SetXY(80, 455)
 	if err := pdf.Cell(nil, doc.SignerName); err != nil {
 		return nil, err
 	}
 	pdf.Line(80, 452, 300, 452)
 	if err := pdf.SetFont("dejavu", "", 10); err != nil {
+		return nil, err
+	}
+	if err := checkCertificateWidth(pdf, doc.SignerTitle, 360); err != nil {
 		return nil, err
 	}
 	pdf.SetXY(80, 472)
@@ -183,6 +195,20 @@ func RenderCertificatePDF(doc CertificateDocument) ([]byte, error) {
 		return nil, fmt.Errorf("sertifika metninde yazı tipinde bulunmayan karakter var: %q", string(missing))
 	}
 	return pdf.GetBytesPdfReturnErr()
+}
+
+func checkCertificateWidth(pdf *gopdf.GoPdf, text string, limit float64) error {
+	if strings.ContainsAny(text, "\r\n") {
+		return errors.New("sertifika alanı birden çok satır içeriyor")
+	}
+	width, err := pdf.MeasureTextWidth(text)
+	if err != nil {
+		return err
+	}
+	if width > limit {
+		return errors.New("sertifika satırı ayrılan alana sığmıyor")
+	}
+	return nil
 }
 
 // wrapWords satırı sözcük sınırından böler; gopdf'in SplitText'i sözcük ortasından kırar.

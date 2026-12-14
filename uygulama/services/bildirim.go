@@ -64,6 +64,14 @@ type queuedMail struct {
 	Kind string
 }
 
+func dispatchMailIDs(ctx context.Context, ids []int64, kind string) error {
+	mails := make([]queuedMail, 0, len(ids))
+	for _, id := range ids {
+		mails = append(mails, queuedMail{ID: id, Kind: kind})
+	}
+	return dispatchQueuedMails(ctx, mails)
+}
+
 // dispatchQueuedMails outbox satırları kaydedildikten sonra işleri kuyruğa alır; kuyruğa
 // alınamayan satır tekrar deneme zamanlayıcısının bulacağı biçimde başarısız işaretlenir.
 func dispatchQueuedMails(ctx context.Context, mails []queuedMail) error {
@@ -78,16 +86,30 @@ func dispatchQueuedMails(ctx context.Context, mails []queuedMail) error {
 	return nil
 }
 
-func finishMailDelivery(ctx context.Context, deliveryID int64, sendErr error) error {
+const mailDeliveryLease = 2 * time.Minute
+
+func claimMailDelivery(tx context.Context, id int64, kind string) (time.Time, error) {
+	now := date.Now(tx)
+	return db.SelectOne[time.Time](tx, `UPDATE mail_deliveries SET status = 'sending', lease_until = ?, next_attempt_at = NULL
+  WHERE id = ? AND (status = 'queued' OR (status = 'failed' AND attempts < ? AND next_attempt_at <= ?))
+  AND (kind = ? OR (? = 'invitation' AND kind = 'reminder') OR
+   (? = 'duyuru' AND kind IN ('hatirlatma_egitim','hatirlatma_teslim')))
+  RETURNING lease_until`, now.Add(mailDeliveryLease), id, maxMailAttempts, now, kind, kind, kind)
+}
+
+func finishMailDelivery(ctx context.Context, deliveryID int64, lease time.Time, sendErr error) error {
 	now := date.Now(ctx)
 	return db.Transaction(ctx, func(tx context.Context) error {
 		if sendErr == nil {
 			_, err := db.Exec(tx, `UPDATE mail_deliveries
-				SET status = 'sent', attempts = attempts + 1, sent_at = ?, last_error = NULL, next_attempt_at = NULL
-				WHERE id = ?`, now, deliveryID)
+				SET status = 'sent', attempts = attempts + 1, sent_at = ?, last_error = NULL, next_attempt_at = NULL, lease_until = NULL
+ WHERE id = ? AND status = 'sending' AND lease_until = ?`, now, deliveryID, lease)
 			return err
 		}
-		attempts, err := db.SelectOne[int](tx, `SELECT attempts FROM mail_deliveries WHERE id = ? FOR UPDATE`, deliveryID)
+		attempts, err := db.SelectOne[int](tx, `SELECT attempts FROM mail_deliveries WHERE id = ? AND status = 'sending' AND lease_until = ? FOR UPDATE`, deliveryID, lease)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -96,8 +118,8 @@ func finishMailDelivery(ctx context.Context, deliveryID int64, sendErr error) er
 			nextAt = now.Add(mailRetryBackoff(attempts + 1))
 		}
 		_, err = db.Exec(tx, `UPDATE mail_deliveries
-			SET status = 'failed', attempts = ?, sent_at = NULL, last_error = ?, next_attempt_at = ?
-			WHERE id = ?`, attempts+1, sanitizeMailError(sendErr), nextAt, deliveryID)
+			SET status = 'failed', attempts = ?, sent_at = NULL, last_error = ?, next_attempt_at = ?, lease_until = NULL
+ WHERE id = ? AND status = 'sending' AND lease_until = ?`, attempts+1, sanitizeMailError(sendErr), nextAt, deliveryID, lease)
 		return err
 	})
 }
@@ -121,8 +143,25 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 		recipient string
 		message   NotificationMail
 		found     bool
+		lease     time.Time
 	)
 	err := db.Transaction(ctx, func(tx context.Context) error {
+		var err error
+		_, err = db.SelectOne[int64](tx, `SELECT e.id FROM events e JOIN mail_deliveries d ON d.event_id = e.id
+  WHERE d.id = ? FOR SHARE OF e`, deliveryID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		lease, err = claimMailDelivery(tx, deliveryID, models.MailKindAnnouncement)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
 		row, err := db.SelectOne[struct {
 			EventID         int64
 			Kind            string
@@ -139,9 +178,7 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 		}](tx, `SELECT m.event_id, m.kind, m.recipient_user_id, m.announcement_id, m.training_id, m.schedule_version,
 			u.email, u.name AS user_name, e.name AS event_name, e.slug AS event_slug, u.is_active, e.status AS event_status
 			FROM mail_deliveries m JOIN users u ON u.id = m.recipient_user_id JOIN events e ON e.id = m.event_id
-			WHERE m.id = ? AND m.kind IN ('duyuru', 'hatirlatma_egitim', 'hatirlatma_teslim')
-				AND m.status IN ('queued', 'failed')
-			FOR UPDATE OF m SKIP LOCKED`, deliveryID)
+			WHERE m.id = ?`, deliveryID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -157,8 +194,13 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 		vars := map[string]string{"etkinlik": row.EventName, "ad_soyad": row.UserName}
 		switch row.Kind {
 		case models.MailKindAnnouncement:
-			a, err := db.SelectOne[struct{ Title, Body string }](tx, `SELECT title, body FROM announcements
-				WHERE event_id = ? AND id = ? AND published_at IS NOT NULL`, row.EventID, row.AnnouncementID)
+			a, err := db.SelectOne[struct{ Title, Body string }](tx, `SELECT a.title, a.body FROM announcements a
+    WHERE a.event_id = ? AND a.id = ? AND a.published_at IS NOT NULL
+      AND EXISTS (SELECT 1 FROM event_memberships m WHERE m.event_id = a.event_id AND m.user_id = ?
+       AND m.revoked_at IS NULL AND m.role = ANY(a.target_roles))`, row.EventID, row.AnnouncementID, row.RecipientUserID)
+			if errors.Is(err, sql.ErrNoRows) {
+				return skipMailDelivery(tx, deliveryID, "Alıcının duyuruya erişim yetkisi kalmadı.")
+			}
 			if err != nil {
 				return err
 			}
@@ -169,10 +211,13 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 				Location string
 				StartsAt time.Time
 			}](tx, `SELECT title, coalesce(location, '') AS location, starts_at FROM trainings
-				WHERE event_id = ? AND id = ? AND status = 'scheduled' AND schedule_version = ? AND starts_at > ?`,
-				row.EventID, row.TrainingID, row.ScheduleVersion, now)
+				WHERE event_id = ? AND id = ? AND status = 'scheduled' AND schedule_version = ? AND starts_at > ?
+ AND EXISTS (SELECT 1 FROM event_memberships m WHERE m.event_id = trainings.event_id AND m.user_id = ? AND m.revoked_at IS NULL
+  AND (m.role = 'participant' OR EXISTS (SELECT 1 FROM training_instructors ti WHERE ti.event_id = m.event_id
+    AND ti.training_id = trainings.id AND ti.user_id = m.user_id AND ti.role = m.role)))`,
+				row.EventID, row.TrainingID, row.ScheduleVersion, now, row.RecipientUserID)
 			if errors.Is(err, sql.ErrNoRows) {
-				return skipMailDelivery(tx, deliveryID, "Eğitim iptal edildi, programı değişti veya başladı.")
+				return skipMailDelivery(tx, deliveryID, "Eğitim programı değişti veya alıcının eğitim erişimi kalmadı.")
 			}
 			if err != nil {
 				return err
@@ -185,7 +230,9 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 				return err
 			}
 			pending, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM team_members tm
-				WHERE tm.event_id = ? AND tm.user_id = ? AND tm.left_at IS NULL AND NOT `+teamSubmittedSQL+`)`,
+				JOIN teams t ON t.event_id = tm.event_id AND t.id = tm.team_id AND t.archived_at IS NULL
+ JOIN event_memberships m ON m.event_id = tm.event_id AND m.user_id = tm.user_id AND m.role = 'participant' AND m.revoked_at IS NULL
+ WHERE tm.event_id = ? AND tm.user_id = ? AND tm.left_at IS NULL AND NOT `+teamSubmittedSQL+`)`,
 				row.EventID, row.RecipientUserID)
 			if err != nil {
 				return err
@@ -214,15 +261,15 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 	} else {
 		sendErr = laravelmail.To(laravelmail.Addr(recipient)).Send(ctx, message)
 	}
-	return finishMailDelivery(ctx, deliveryID, sendErr)
+	return finishMailDelivery(ctx, deliveryID, lease, sendErr)
 }
 
 // skipMailDelivery konusu artık geçerli olmayan iletiyi gönderilmeden son duruma alır;
 // aksi hâlde satır hiçbir işin almayacağı bir 'queued' kayıt olarak kalırdı. Gerekçe
 // yönetim ekranındaki son not alanında görünür.
 func skipMailDelivery(tx context.Context, deliveryID int64, reason string) error {
-	_, err := db.Exec(tx, `UPDATE mail_deliveries SET status = 'skipped', last_error = ?, next_attempt_at = NULL
-		WHERE id = ? AND status IN ('queued', 'failed')`, reason, deliveryID)
+	_, err := db.Exec(tx, `UPDATE mail_deliveries SET status = 'skipped', last_error = ?, next_attempt_at = NULL, lease_until = NULL
+ WHERE id = ? AND status IN ('queued', 'failed', 'sending')`, reason, deliveryID)
 	return err
 }
 
@@ -255,8 +302,13 @@ func currentActiveUser(ctx context.Context) (*models.User, error) {
 	return user, nil
 }
 
+const visibleNotificationSQL = `(n.kind <> 'duyuru' OR EXISTS (
+ SELECT 1 FROM announcements a JOIN event_memberships m ON m.event_id = a.event_id AND m.role = ANY(a.target_roles)
+ WHERE a.id = n.announcement_id AND a.event_id = n.event_id AND a.published_at IS NOT NULL
+ AND m.user_id = n.user_id AND m.revoked_at IS NULL))`
+
 func UnreadNotificationCount(ctx context.Context, userID int64) (int, error) {
-	return db.SelectOne[int](ctx, `SELECT count(*)::int FROM notifications WHERE user_id = ? AND read_at IS NULL`, userID)
+	return db.SelectOne[int](ctx, `SELECT count(*)::int FROM notifications n WHERE n.user_id = ? AND n.read_at IS NULL AND `+visibleNotificationSQL, userID)
 }
 
 func (Bildirim) Mine(ctx context.Context) (NotificationsView, error) {
@@ -267,7 +319,7 @@ func (Bildirim) Mine(ctx context.Context) (NotificationsView, error) {
 	rows, err := db.Select[NotificationView](ctx, `SELECT n.id, n.kind, n.title, n.body, n.link, e.name AS event_name,
 		n.created_at, n.read_at
 		FROM notifications n LEFT JOIN events e ON e.id = n.event_id
-		WHERE n.user_id = ? ORDER BY n.id DESC LIMIT ?`, user.ID, models.NotificationPageSize)
+		WHERE n.user_id = ? AND `+visibleNotificationSQL+` ORDER BY n.id DESC LIMIT ?`, user.ID, models.NotificationPageSize)
 	if err != nil {
 		return NotificationsView{}, err
 	}
@@ -282,15 +334,11 @@ func (Bildirim) MarkRead(ctx context.Context, notificationID int64) error {
 	if err != nil {
 		return err
 	}
-	owned, err := db.SelectOne[bool](ctx, `SELECT EXISTS (SELECT 1 FROM notifications WHERE id = ? AND user_id = ?)`, notificationID, user.ID)
-	if err != nil {
-		return err
-	}
-	if !owned {
-		return sql.ErrNoRows
-	}
-	_, err = db.Exec(ctx, `UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL`,
-		date.Now(ctx), notificationID, user.ID)
+	_, err = db.SelectOne[int64](ctx, `WITH visible AS (
+  SELECT n.id FROM notifications n WHERE n.id = ? AND n.user_id = ? AND `+visibleNotificationSQL+`
+ ), marked AS (
+  UPDATE notifications n SET read_at = ? FROM visible v WHERE n.id = v.id AND n.read_at IS NULL
+ ) SELECT id FROM visible`, notificationID, user.ID, date.Now(ctx))
 	return err
 }
 
@@ -299,7 +347,7 @@ func (Bildirim) MarkAllRead(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = db.Exec(ctx, `UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL`, date.Now(ctx), user.ID)
+	_, err = db.Exec(ctx, `UPDATE notifications n SET read_at = ? WHERE n.user_id = ? AND n.read_at IS NULL AND `+visibleNotificationSQL, date.Now(ctx), user.ID)
 	return err
 }
 

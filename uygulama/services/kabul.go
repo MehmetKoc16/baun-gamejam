@@ -530,12 +530,7 @@ func (Kabul) SendInvitations(ctx context.Context, eventID int64, info IstekBilgi
 		return 0, err
 	}
 
-	for _, id := range deliveryIDs {
-		if _, err := queue.Dispatch(ctx, SendInvitationMail{DeliveryID: id}); err != nil {
-			return len(deliveryIDs), err
-		}
-	}
-	return len(deliveryIDs), nil
+	return len(deliveryIDs), dispatchMailIDs(ctx, deliveryIDs, models.MailKindInvitation)
 }
 
 func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error {
@@ -543,9 +538,18 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 		recipientEmail string
 		mailable       InvitationMail
 		found          bool
+		lease          time.Time
 	)
 
 	err := db.Transaction(ctx, func(tx context.Context) error {
+		var err error
+		lease, err = claimMailDelivery(tx, deliveryID, models.MailKindInvitation)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
 		row, err := db.SelectOne[struct {
 			ID              int64
 			EventID         int64
@@ -565,16 +569,10 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 			JOIN users u ON u.id = m.recipient_user_id
 			JOIN events e ON e.id = m.event_id
 			LEFT JOIN invitations i ON i.id = m.invitation_id
-			WHERE m.id = ? AND m.kind IN ('invitation', 'reminder') AND m.status IN ('queued', 'failed')
-				AND (m.kind = 'invitation' OR i.status = 'pending')
-			FOR UPDATE OF m SKIP LOCKED`, deliveryID)
+			WHERE m.id = ? AND (m.kind = 'invitation' OR i.status = 'pending')`, deliveryID)
 		if errors.Is(err, sql.ErrNoRows) {
 			// Davet yanıtlandıysa, geri çekildiyse veya süresi dolduysa hatırlatma artık geçersizdir.
-			_, err := db.Exec(tx, `UPDATE mail_deliveries m SET status = 'skipped', next_attempt_at = NULL,
-				last_error = 'Davet artık yanıt beklemiyor.'
-				FROM invitations i WHERE m.id = ? AND m.kind = 'reminder' AND m.status IN ('queued', 'failed')
-					AND i.id = m.invitation_id AND i.status <> 'pending'`, deliveryID)
-			return err
+			return skipMailDelivery(tx, deliveryID, "Davet artık yanıt beklemiyor.")
 		}
 		if err != nil {
 			return err
@@ -622,51 +620,25 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 		sendErr = laravelmail.To(laravelmail.Addr(recipientEmail)).Send(ctx, mailable)
 	}
 
-	now := date.Now(ctx)
-	return db.Transaction(ctx, func(tx context.Context) error {
-		if sendErr == nil {
-			_, err := db.Exec(tx, `UPDATE mail_deliveries
-				SET status = 'sent', attempts = attempts + 1, sent_at = ?, last_error = NULL, next_attempt_at = NULL
-				WHERE id = ?`, now, deliveryID)
-			return err
-		}
-
-		currentAttempts, err := db.SelectOne[int](tx, `SELECT attempts FROM mail_deliveries WHERE id = ? FOR UPDATE`, deliveryID)
-		if err != nil {
-			return err
-		}
-		nextAttempts := currentAttempts + 1
-		var nextAt any
-		if nextAttempts < maxMailAttempts {
-			nextAt = now.Add(mailRetryBackoff(nextAttempts))
-		}
-		_, err = db.Exec(tx, `UPDATE mail_deliveries
-			SET status = 'failed', attempts = ?, sent_at = NULL, last_error = ?, next_attempt_at = ?
-			WHERE id = ?`, nextAttempts, sanitizeMailError(sendErr), nextAt, deliveryID)
-		return err
-	})
+	return finishMailDelivery(ctx, deliveryID, lease, sendErr)
 }
 
 func (Kabul) RetryDueMailDeliveries(ctx context.Context) (int, error) {
-	type dueDelivery struct {
-		ID   int64
-		Kind string
-	}
-	var due []dueDelivery
+	var due []queuedMail
 	err := db.Transaction(ctx, func(tx context.Context) error {
 		now := date.Now(tx)
-		rows, err := db.Select[dueDelivery](tx, `SELECT id, kind FROM mail_deliveries
-			WHERE status = 'failed' AND attempts < ? AND next_attempt_at IS NOT NULL AND next_attempt_at <= ?
-			ORDER BY next_attempt_at ASC, id ASC
+		rows, err := db.Select[queuedMail](tx, `SELECT id, kind FROM mail_deliveries
+ WHERE (status = 'failed' AND attempts < ? AND next_attempt_at <= ?) OR (status = 'sending' AND lease_until <= ?)
+ ORDER BY COALESCE(next_attempt_at, lease_until), id
 			LIMIT 100
-			FOR UPDATE SKIP LOCKED`, maxMailAttempts, now)
+			FOR UPDATE SKIP LOCKED`, maxMailAttempts, now, now)
 		if err != nil {
 			return err
 		}
 		for _, row := range rows {
 			if _, err := db.Exec(tx, `UPDATE mail_deliveries
-				SET status = 'queued', next_attempt_at = NULL
-				WHERE id = ?`, row.ID); err != nil {
+				SET status = 'queued', next_attempt_at = NULL, lease_until = NULL
+ WHERE id = ?`, row.ID); err != nil {
 				return err
 			}
 			due = append(due, row)
@@ -676,12 +648,7 @@ func (Kabul) RetryDueMailDeliveries(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	for _, row := range due {
-		if _, err := queue.Dispatch(ctx, mailJobFor(row.Kind, row.ID)); err != nil {
-			return len(due), err
-		}
-	}
-	return len(due), nil
+	return len(due), dispatchQueuedMails(ctx, due)
 }
 
 func (Kabul) ResendMail(ctx context.Context, eventID, deliveryID int64, info IstekBilgisi) error {
@@ -714,8 +681,7 @@ func (Kabul) ResendMail(ctx context.Context, eventID, deliveryID int64, info Ist
 	if err != nil {
 		return err
 	}
-	_, err = queue.Dispatch(ctx, SendInvitationMail{DeliveryID: deliveryID})
-	return err
+	return dispatchQueuedMails(ctx, []queuedMail{{ID: deliveryID, Kind: models.MailKindInvitation}})
 }
 
 func (Kabul) ExpireOverdueInvitations(ctx context.Context, eventID int64, info IstekBilgisi) (int, error) {
@@ -859,12 +825,7 @@ func (Kabul) InviteWaitlisted(ctx context.Context, eventID int64, info IstekBilg
 		return 0, err
 	}
 
-	for _, id := range deliveryIDs {
-		if _, err := queue.Dispatch(ctx, SendInvitationMail{DeliveryID: id}); err != nil {
-			return len(deliveryIDs), err
-		}
-	}
-	return len(deliveryIDs), nil
+	return len(deliveryIDs), dispatchMailIDs(ctx, deliveryIDs, models.MailKindInvitation)
 }
 
 func (Kabul) ParticipantInvitation(ctx context.Context, slug string) (ParticipantInvitationView, error) {

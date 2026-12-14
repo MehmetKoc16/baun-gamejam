@@ -4,9 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
@@ -85,6 +89,141 @@ type ArchiveSnapshot struct {
 	Media            []ArchiveMedia      `json:"media"`
 	Sponsors         []PublicSponsorView `json:"sponsors"`
 	Stats            ArchiveStats        `json:"stats"`
+}
+
+var archivePersonalData = regexp.MustCompile(`(?i)[\pL\pN.!#$%&'*+/=?^_\x60{|}~-]+@[\pL\pN-]+(?:\.[\pL\pN-]+)+|(?:^|[^0-9])(?:(?:(?:\+|00)90[ .-]*|0[ .-]*)?\(?[2-589][0-9]{2}\)?[ .-]*[0-9]{3}[ .-]*[0-9]{2}[ .-]*[0-9]{2}|[0-9]{9,11})(?:$|[^0-9])`)
+
+func archiveText(value string) string {
+	if archivePersonalData.MatchString(value) {
+		return "[Gizlendi]"
+	}
+	return value
+}
+
+func redactArchiveSnapshot(s *ArchiveSnapshot) {
+	s.Event.Name = archiveText(s.Event.Name)
+	s.Event.Description = archiveText(s.Event.Description)
+	s.Event.Location = archiveText(s.Event.Location)
+	s.Event.Rules = archiveText(s.Event.Rules)
+	if s.JamTheme != nil {
+		s.JamTheme.Title = archiveText(s.JamTheme.Title)
+		s.JamTheme.Description = archiveText(s.JamTheme.Description)
+	}
+	for _, names := range [][]string{s.Organizers, s.Instructors, s.Judges} {
+		for i := range names {
+			names[i] = archiveText(names[i])
+		}
+	}
+	for i := range s.Program {
+		s.Program[i].Title = archiveText(s.Program[i].Title)
+		s.Program[i].Location = archiveText(s.Program[i].Location)
+	}
+	for i := range s.Teams {
+		team := &s.Teams[i]
+		team.Name = archiveText(team.Name)
+		if team.GameTitle != nil {
+			title := archiveText(*team.GameTitle)
+			team.GameTitle = &title
+		}
+	}
+	for i := range s.Awards {
+		s.Awards[i].Title = archiveText(s.Awards[i].Title)
+		s.Awards[i].GameTitle = archiveText(s.Awards[i].GameTitle)
+	}
+	for i := range s.Media {
+		media := &s.Media[i]
+		media.Caption = archiveText(media.Caption)
+		if media.LinkURL != nil && archivePersonalData.MatchString(*media.LinkURL) {
+			media.LinkURL = nil
+		}
+	}
+	for i := range s.Sponsors {
+		sponsor := &s.Sponsors[i]
+		sponsor.Name = archiveText(sponsor.Name)
+		sponsor.Category = archiveText(sponsor.Category)
+		if archivePersonalData.MatchString(sponsor.WebsiteURL) {
+			sponsor.WebsiteURL = ""
+		}
+	}
+}
+
+func (Arsiv) Remove(ctx context.Context, eventID int64, kind string, itemID int64, code, reason string, info IstekBilgisi) error {
+	reason, err := cleanText("reason", reason, 500, true, "Kaldırma gerekçesi")
+	if err != nil {
+		return err
+	}
+	if kind != "media" && kind != "sponsor" {
+		return eventInput("kind", "Geçersiz arşiv öğesi türü.")
+	}
+	if code != "kisisel_veri" && code != "yayin_izni" && code != "diger" {
+		return eventInput("reason_code", "Geçersiz arşiv kaldırma gerekçesi.")
+	}
+	return db.Transaction(ctx, func(tx context.Context) error {
+		if err := auth.Authorize(tx, models.ManageEvent(eventID)); err != nil {
+			return err
+		}
+		row, err := db.SelectOne[db.JSON[ArchiveSnapshot]](tx, `SELECT snapshot FROM event_archives WHERE event_id = ?`, eventID)
+		if err != nil {
+			return err
+		}
+		found := false
+		if kind == "media" {
+			found = slices.ContainsFunc(row.V.Media, func(item ArchiveMedia) bool { return item.PostID == itemID })
+		} else {
+			found = slices.ContainsFunc(row.V.Sponsors, func(item PublicSponsorView) bool { return item.ID == itemID })
+		}
+		if !found {
+			return sql.ErrNoRows
+		}
+		actor := models.CurrentUser(tx).ID
+		res, err := db.Exec(tx, `INSERT INTO archive_removals (event_id, item_kind, item_id, reason_code, reason, removed_by, removed_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`, eventID, kind, itemID, code, reason, actor, date.Now(tx))
+		if err != nil {
+			return err
+		}
+		count, err := res.RowsAffected()
+		if err != nil || count == 0 {
+			return err
+		}
+		return auditScoped(tx, info, &actor, &itemID, &eventID, "arsiv_ogesi_kaldirildi", kind, nil, &AuditState{ReasonCode: code})
+	})
+}
+
+func (Arsiv) Backfill(ctx context.Context, actorID int64) (int, error) {
+	actor, err := db.SelectOne[models.User](ctx, `SELECT id, is_system_admin, is_active FROM users WHERE id = ? AND is_system_admin AND is_active`, actorID)
+	if err != nil {
+		return 0, err
+	}
+	ctx = auth.WithUser(ctx, &actor)
+	ids, err := db.Select[int64](ctx, `SELECT e.id FROM events e WHERE e.status = 'archived'
+  AND NOT EXISTS (SELECT 1 FROM event_archives a WHERE a.event_id = e.id) ORDER BY e.id`)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, id := range ids {
+		created, err := db.TransactionValue(ctx, func(tx context.Context) (bool, error) {
+			event, err := lockEvent(tx, id)
+			if err != nil {
+				return false, err
+			}
+			exists, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM event_archives WHERE event_id = ?)`, id)
+			if err != nil || exists || event.Status != models.EventArchived {
+				return false, err
+			}
+			if err := writeArchiveSnapshot(tx, event, actorID); err != nil {
+				return false, err
+			}
+			return true, auditScoped(tx, IstekBilgisi{}, &actorID, &id, &id, "arsiv_anlik_goruntusu_dolduruldu", "event", nil, nil)
+		})
+		if err != nil {
+			return count, err
+		}
+		if created {
+			count++
+		}
+	}
+	return count, nil
 }
 
 func publicNames(ctx context.Context, eventID int64, role string) ([]string, error) {
@@ -173,6 +312,7 @@ func buildArchiveSnapshot(tx context.Context, event models.Event) (ArchiveSnapsh
 	}
 	s.Stats = ArchiveStats{Applications: apps.Submitted, Participants: att.Participants, Teams: jam.Teams,
 		Games: jam.PublishedGames, Trainings: att.TrainingCount, TrainingHours: att.TrainingHours, AttendanceRate: att.AverageRate}
+	redactArchiveSnapshot(&s)
 	return s, themeID, nil
 }
 
@@ -210,14 +350,20 @@ func (Arsiv) List(ctx context.Context, query string, year int) (ArchiveList, err
 	if len([]rune(query)) > 100 {
 		query = string([]rune(query)[:100])
 	}
-	like := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(query) + "%"
-	rows, err := db.Select[ArchiveListRow](ctx, `SELECT e.slug, e.name, e.event_year, a.archived_at
+	rows, err := db.Select[ArchiveListRow](ctx, `SELECT e.slug, a.snapshot #>> '{event,name}' AS name, e.event_year, a.archived_at
 		FROM event_archives a JOIN events e ON e.id = a.event_id
 		WHERE e.status = 'archived' AND e.visibility = 'public' AND (?::int = 0 OR e.event_year = ?)
-			AND (? = '' OR e.name ILIKE ?)
-		ORDER BY e.event_year DESC, e.name`, year, year, query, like)
+			ORDER BY e.event_year DESC, name`, year, year)
 	if err != nil {
 		return ArchiveList{}, err
+	}
+	for i := range rows {
+		rows[i].Name = archiveText(rows[i].Name)
+	}
+	if query != "" {
+		rows = slices.DeleteFunc(rows, func(row ArchiveListRow) bool {
+			return !strings.Contains(strings.ToLower(row.Name), strings.ToLower(query))
+		})
 	}
 	years, err := db.Select[int](ctx, `SELECT DISTINCT e.event_year FROM event_archives a JOIN events e ON e.id = a.event_id
 		WHERE e.status = 'archived' AND e.visibility = 'public' ORDER BY 1 DESC`)
@@ -225,9 +371,10 @@ func (Arsiv) List(ctx context.Context, query string, year int) (ArchiveList, err
 }
 
 type ArchivePage struct {
-	Slug       string                   `json:"slug"`
-	ArchivedAt time.Time                `json:"archived_at"`
-	Snapshot   db.JSON[ArchiveSnapshot] `json:"snapshot"`
+	RemovalPath string                   `json:"removal_path,omitempty"`
+	Slug        string                   `json:"slug"`
+	ArchivedAt  time.Time                `json:"archived_at"`
+	Snapshot    db.JSON[ArchiveSnapshot] `json:"snapshot"`
 }
 
 type archiveRow struct {
@@ -269,7 +416,36 @@ func (Arsiv) Show(ctx context.Context, slug string) (ArchivePage, error) {
 	if err != nil {
 		return ArchivePage{}, err
 	}
-	return ArchivePage{Slug: slug, ArchivedAt: row.ArchivedAt, Snapshot: row.Snapshot}, nil
+	redactArchiveSnapshot(&row.Snapshot.V)
+	removals, err := db.Select[struct {
+		ItemKind string
+		ItemID   int64
+	}](ctx,
+		`SELECT item_kind, item_id FROM archive_removals WHERE event_id = ?`, row.EventID)
+	if err != nil {
+		return ArchivePage{}, err
+	}
+	media, sponsors := map[int64]bool{}, map[int64]bool{}
+	for _, item := range removals {
+		if item.ItemKind == "media" {
+			media[item.ItemID] = true
+		} else {
+			sponsors[item.ItemID] = true
+		}
+	}
+	row.Snapshot.V.Media = slices.DeleteFunc(row.Snapshot.V.Media, func(item ArchiveMedia) bool { return media[item.PostID] })
+	row.Snapshot.V.Sponsors = slices.DeleteFunc(row.Snapshot.V.Sponsors, func(item PublicSponsorView) bool { return sponsors[item.ID] })
+	page := ArchivePage{Slug: slug, ArchivedAt: row.ArchivedAt, Snapshot: row.Snapshot}
+	if user := models.CurrentUser(ctx); user != nil && user.IsActive {
+		organizer, err := models.IsEventOrganizer(ctx, user, row.EventID)
+		if err != nil {
+			return ArchivePage{}, err
+		}
+		if organizer || user.IsSystemAdmin {
+			page.RemovalPath = "/yonetim/etkinlikler/" + strconv.FormatInt(row.EventID, 10) + "/arsivden-kaldirmalar"
+		}
+	}
+	return page, nil
 }
 
 // ThemeImage arşivin bağlı olduğu tema sürümünün görselini verir; etkinliğe sonradan eklenen
@@ -292,6 +468,13 @@ func (Arsiv) SponsorLogo(ctx context.Context, slug string, sponsorID int64) (str
 	if err != nil {
 		return "", false, err
 	}
+	removed, err := db.SelectOne[bool](ctx, `SELECT EXISTS(SELECT 1 FROM archive_removals WHERE event_id = ? AND item_kind = 'sponsor' AND item_id = ?)`, row.EventID, sponsorID)
+	if err != nil {
+		return "", false, err
+	}
+	if removed {
+		return "", false, sql.ErrNoRows
+	}
 	listed := false
 	for _, s := range row.Snapshot.V.Sponsors {
 		if s.ID == sponsorID && s.HasLogo {
@@ -304,5 +487,5 @@ func (Arsiv) SponsorLogo(ctx context.Context, slug string, sponsorID int64) (str
 	key, err := db.SelectOne[string](ctx, `SELECT f.storage_key FROM sponsors s
 		JOIN files f ON f.event_id = s.event_id AND f.id = s.logo_file_id AND f.visibility = 'public'
 		WHERE s.event_id = ? AND s.id = ?`, row.EventID, sponsorID)
-	return key, row.Visibility == models.EventPublic, err
+	return key, false, err
 }
