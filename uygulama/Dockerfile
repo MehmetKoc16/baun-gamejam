@@ -7,6 +7,13 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# Vite yalnız VITE_ önekli değişkenleri pakete gömer. Render ortam değişkenlerini Docker
+# derlemesine build argümanı olarak verir; Reverb anahtarı yoksa Echo kurulmaz ve duvar
+# yoklamaya düşer (resources/js/canliYayin.ts).
+ARG VITE_REVERB_APP_KEY=""
+ARG VITE_REVERB_HOST=""
+ARG VITE_REVERB_PORT=""
+ARG VITE_REVERB_SCHEME=""
 RUN npm run build
 
 FROM golang:1.27-bookworm AS backend
@@ -30,6 +37,7 @@ WORKDIR /app
 
 COPY --from=backend /out/app /app/app
 COPY --from=frontend /app/public /app/public
+COPY --chmod=0755 baslat.sh /app/baslat
 
 RUN mkdir -p /app/storage/app/private /app/storage/framework/cache /app/storage/framework/sessions /app/storage/logs \
     && chown -R app:app /app
@@ -41,7 +49,9 @@ ENV SERVER_HOST=0.0.0.0 \
 
 EXPOSE 8000
 
-# Render PORT değişkenini verir; Laravel Go SERVER_PORT okur.
-# exec ile ./app PID 1 olur ve SIGTERM sinyalini doğrudan alır.
-# Migrasyon her açılışta çalışır (tek örnek; ileri yönlü migrasyonlar zaten uygulananları atlar).
-CMD ["sh", "-c", "./app migrate --force && SERVER_PORT=${PORT:-${SERVER_PORT:-8000}} exec ./app"]
+# Tek imaj, rol seçimi baslat.sh ile: web (varsayılan), kuyruk, zamanlayici, reverb, migrate.
+# Render servisleri dockerCommand ile rolü verir (render.yaml). ENTRYPOINT kullanılmadı:
+# dockerCommand CMD'yi değiştirse de tüm komutu değiştirse de "/app/baslat <rol>" aynı çalışır.
+# Migrasyon artık her açılışta değil, web servisinin preDeployCommand'ında bir kez çalışır.
+# exec zinciri sayesinde ./app PID 1 olur ve SIGTERM sinyalini doğrudan alır.
+CMD ["/app/baslat", "web"]

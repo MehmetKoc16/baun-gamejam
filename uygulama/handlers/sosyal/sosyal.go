@@ -92,7 +92,7 @@ func WallShow(r *web.Request) *web.Response {
 	}).WithHeader("Cache-Control", "no-store")
 }
 
-// WallVersion canlı yayın yokken istemcinin kısa yoklaması içindir: değişiklik yoksa
+// WallVersion istemcinin yoklaması içindir (canlı yayın yokken 15 sn, varken 60 sn yedek): değişiklik yoksa
 // 304 döner, böylece duvar yalnız görünür içerik değişince yeniden yüklenir.
 func WallVersion(r *web.Request) *web.Response {
 	version, err := services.From(r).Sosyal.WallVersion(r, r.PathValue("slug"))

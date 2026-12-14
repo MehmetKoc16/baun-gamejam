@@ -28,12 +28,14 @@ type Props = {
 };
 
 const pollInterval = 15000;
+// Canlı yayın açıkken de seyrek yoklama sürer: Reverb uyuyorsa ya da bağlantı koptuysa
+// duvar en geç bu sürede güncellenir (Render ücretsiz örneği boşta uyur).
+const realtimeSafetyInterval = 60000;
 
-// Reverb yoksa duvar, yalnız görünür içerik değişince yanıtı değişen sürüm ucunu yoklar;
+// Duvar, yalnız görünür içerik değişince yanıtı değişen sürüm ucunu yoklar (Reverb yoksa 15 sn, varsa 60 sn);
 // tarayıcı ETag ile koşullu istek atar, değişmeyen duvar 304 alır.
-function useWallPolling(url: string, enabled: boolean) {
+function useWallPolling(url: string, interval: number) {
     useEffect(() => {
-        if (!enabled) return;
         let last: string | null = null;
         let stopped = false;
         const tick = async () => {
@@ -51,12 +53,12 @@ function useWallPolling(url: string, enabled: boolean) {
             }
         };
         void tick();
-        const timer = window.setInterval(() => void tick(), pollInterval);
+        const timer = window.setInterval(() => void tick(), interval);
         return () => {
             stopped = true;
             window.clearInterval(timer);
         };
-    }, [url, enabled]);
+    }, [url, interval]);
 }
 
 function Filters({ page, filters, base }: { page: WallPage; filters: Props['filters']; base: string }) {
@@ -187,7 +189,7 @@ export default function Duvar({ page, posts, filters, live }: Props) {
     const { errors } = usePage<{ errors: Partial<Record<string, string | string[]>> }>().props;
     const base = `/etkinlikler/${page.event.slug}/duvar`;
     const realtime = live && canliYayinHazir;
-    useWallPolling(`${base}/surum`, !realtime);
+    useWallPolling(`${base}/surum`, realtime ? realtimeSafetyInterval : pollInterval);
 
     return (
         <Shell title={`${page.event.name} — Paylaşım Duvarı`}>
