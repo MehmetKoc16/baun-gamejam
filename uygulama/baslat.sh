@@ -13,6 +13,14 @@ set -eu
 
 cd /app
 
+# Root olarak açıldıysa (Dockerfile'da USER yok): kalıcı diskin bağlandığı klasörü hazırla,
+# sahipliğini app kullanıcısına ver ve aynı betiği yetkisiz kullanıcıyla yeniden çalıştır.
+if [ "$(id -u)" = "0" ]; then
+    mkdir -p /app/storage/app/private /app/storage/framework/cache /app/storage/framework/sessions /app/storage/logs
+    chown -R app:app /app/storage
+    exec gosu app /app/baslat "$@"
+fi
+
 # Render generateValue çıktısı "base64:" öneksiz 32 baytlık base64 değeridir; Laravel Go
 # önek olmadan değeri ham bayt sayar. Yalnız 32 bayta çözülen öneksiz değer düzeltilir;
 # başka her biçim olduğu gibi kalır ve uygulama açılışta anlaşılır hata verir.

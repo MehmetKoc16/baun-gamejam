@@ -27,7 +27,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/app .
 
 FROM debian:bookworm-slim
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates tzdata \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata gosu \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system app \
@@ -42,7 +42,9 @@ COPY --chmod=0755 baslat.sh /app/baslat
 RUN mkdir -p /app/storage/app/private /app/storage/framework/cache /app/storage/framework/sessions /app/storage/logs \
     && chown -R app:app /app
 
-USER app
+# USER app yok: baslat root olarak açılır, kalıcı diskin (Render, /app/storage/app) sahibini
+# app kullanıcısına verir ve uygulamayı gosu ile app kullanıcısına düşerek çalıştırır.
+# Render disk bağlama noktasının sahipliğini belgelemiyor; bu adım yazma iznini garanti eder.
 
 ENV SERVER_HOST=0.0.0.0 \
     SERVER_PORT=8000

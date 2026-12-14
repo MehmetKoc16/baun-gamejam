@@ -98,6 +98,14 @@ services:
     healthCheckPath: /up
     # Dağıtım başına bir kez, yeni sürüm trafik almadan önce. Kuyruk ve zamanlayıcı migrasyon çalıştırmaz.
     preDeployCommand: /app/baslat migrate
+    # Yüklenen dosyalar (medya, logolar, oyun paketleri, makbuzlar, transkriptler) kalıcı
+    # diskte durur; disk yalnız çalışan web örneğine bağlanır (dağıtım öncesi komut ve
+    # işçi erişemez; dosya yazan bütün kod web isteklerinde çalışır). Diskli serviste
+    # kesintisiz dağıtım yoktur: yeni sürüm açılırken birkaç saniye erişilemez.
+    disk:
+      name: game-jam-dosyalar
+      mountPath: /app/storage/app
+      sizeGB: 1
     # HTML5 oyun izolasyonu için ayrı alan adı (YAYIN.md "Oyun alanı alan adı"). Alan adını
     # hem buraya hem GAME_SANDBOX_HOST'a yazın; aynı servis iki adı da sunar, oyun rotaları
     # yalnız GAME_SANDBOX_HOST adında eşleşir.

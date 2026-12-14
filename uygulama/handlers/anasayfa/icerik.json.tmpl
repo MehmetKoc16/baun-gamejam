@@ -4,8 +4,8 @@
       "ad": "Liman",
       "karakter": "Liman Defterdarı",
       "diyalog": [
-        "Bu yıl 16 programcı, 8 tasarımcı alıyoruz. Kimler başvurabilir, deftere tek tek yazdım.",
-        "Defter 10 Şubat'ta açılır, 28 Şubat'ta kapanır. Geç kalanı gemi beklemez.",
+        {{json (print .QuotaText " Kimler başvurabilir, deftere tek tek yazdım.")}},
+        {{json (print "Defterdeki tarihler — açılış: " .OpenTime ", kapanış: " .CloseTime ". Geç kalanı gemi beklemez.")}},
         "Adını deftere yaz, gerisini biz hallederiz. Tüm koşullar ve takvim panelde hazır."
       ],
       "panel": {
@@ -14,7 +14,7 @@
           {
             "baslik": "Kontenjan ve öncelik",
             "liste": [
-              "Toplam 24 katılımcı: 16 programcı ve 8 tasarımcı ayrı değerlendirilir.",
+              {{json .QuotaText}},
               "Öncelik 2. ve 3. sınıf öğrencilerine verilir; kontenjan kalırsa diğer sınıflar değerlendirilir.",
               "Başvuru sırasında güncel transkript yüklenir (PDF, en fazla 10 MB)."
             ]
@@ -22,19 +22,19 @@
           {
             "baslik": "Başvuru takvimi",
             "liste": [
-              "Başvuru açılışı: 10 Şubat 2027",
-              "Başvuru kapanışı: 28 Şubat 2027 23:59",
-              "Kabul ve katılım onayı: Mart ilk haftası"
+              {{json (print "Başvuru açılışı: " .OpenTime)}},
+              {{json (print "Başvuru kapanışı: " .CloseTime)}},
+              "Kabul ve katılım onayı için etkinlik sayfasını incele."
             ]
           },
           {
             "baslik": "Kayıt defteri",
-            "metin": "Başvurular bireysel alınır. Kabul edilen katılımcılar kamp öncesinde 2 programcı ve 1 tasarımcıdan oluşan 8 dengeli takıma yerleştirilir."
+            "metin": {{json (print "Başvurular bireysel alınır. " .TeamText)}}
           }
         ],
         "eylem": {
-          "metin": "Başvuru formunu aç",
-          "hedef": "#kapanis"
+          "metin": {{json .ApplyLabel}},
+          "hedef": {{json .ApplyURL}}
         }
       }
     },
@@ -42,7 +42,7 @@
       "ad": "Kamp",
       "karakter": "Kamp Mentorları",
       "diyalog": [
-        "Üç hafta, altı uygulamalı atölye. Her akşam kamp ateşinde prototipler gösterilir.",
+        {{json (print "Kamp takvimi: " (index .PhaseDates 1) ". Altı uygulamalı atölye ve kamp ateşinde prototipler bizi bekliyor.")}},
         "Oyun döngüsü, shader temelleri ve ses tasarımını birlikte kuruyoruz. Her çadırda ayrı bir beceri işlenir.",
         "Yoklama direğine her gün uğra. Devam şartı %80; sertifika ve jam bileti buna bağlı."
       ],
@@ -51,7 +51,7 @@
         "bolumler": [
           {
             "baslik": "Kamp takvimi",
-            "metin": "8 – 26 Mart 2027 tarihleri arasında üç hafta sürer. Haftada iki uygulamalı oturum ve akşam prototip paylaşımları yapılır."
+            "metin": {{json (print "Kamp takvimi: " (index .PhaseDates 1) ". Uygulamalı oturumlar ve akşam prototip paylaşımları yapılır.")}}
           },
           {
             "baslik": "Altı atölye",
@@ -76,8 +76,8 @@
       "karakter": "Volkan Gözcüsü",
       "diyalog": [
         "Kurallar taşa yazıldı. Okumadan krater yanına gelme.",
-        "Sekiz takım, her birinde 2 programcı ve 1 tasarımcı. Takımları ada kurar.",
-        "Tema 2 Nisan 18:00'de kraterden yükselecek. Ondan sonra 48 saat kesintisiz geri sayım başlar."
+        {{json (print .TeamText " Takımları ada kurar.")}},
+        {{json (print .ThemeSentence " Ondan sonra kesintisiz geri sayım başlar.")}}
       ],
       "panel": {
         "baslik": "03 · Volkan: Game Jam",
@@ -85,18 +85,18 @@
           {
             "baslik": "Jam kuralları ve teslim",
             "liste": [
-              "Süre: 2 Nisan 2027 18:00 – 4 Nisan 2027 18:00 (48 saat).",
+              {{if .JamDuration}}{{json (print "Süre: " (index .PhaseDates 2) " (" .JamDuration ").")}}{{else}}"Jam takvimi henüz duyurulmadı."{{end}},
               "Tüm oyun kodu ve özgün varlıklar jam süresi içinde üretilir.",
               "Teslim biçimi: tarayıcıda doğrudan oynanabilen HTML5 paketi."
             ]
           },
           {
             "baslik": "Takım kurma kuralı",
-            "metin": "Toplam 8 takım yarışır. Her takımda 2 programcı ve 1 tasarımcı bulunur; eşleştirmeler kamp boyunca yapılan tanışma oturumlarıyla dengelenir."
+            "metin": {{json (print .TeamText " Eşleştirmeler kamp boyunca yapılan tanışma oturumlarıyla dengelenir.")}}
           },
           {
             "baslik": "Gizli tema saati",
-            "metin": "Tema 2 Nisan 18:00'de açılışla birlikte açıklanır. Açıklama anına kadar tema gizli tutulur ve tüm takımlar aynı anda başlar."
+            "metin": {{json (print .ThemeSentence " Açıklama anına kadar tema gizli tutulur ve tüm takımlar aynı anda başlar.")}}
           }
         ]
       }
@@ -107,7 +107,7 @@
       "diyalog": [
         "Jüri dört ölçüte bakar. Hepsini kale kapısının üstüne kazıdık.",
         "Şeref salonunda geçmiş yılların oyunları durur. Hepsini oynamak serbest.",
-        "Tören 9 Nisan'da kalede yapılır. Sertifikanı belge masasından numarayla doğrulayabilirsin."
+        {{json (print "Sonuç takvimi: " (index .PhaseDates 3) ". Sertifikanı belge masasından numarayla doğrulayabilirsin.")}}
       ],
       "panel": {
         "baslik": "04 · Kale: Sonuçlar ve Ödül",
@@ -123,7 +123,7 @@
           },
           {
             "baslik": "Ödül töreni ve şeref salonu",
-            "metin": "9 Nisan 2027'de tüm oyunlar sahnede oynanır, jüri ödülleri ve Halkın Favorisi ilan edilir. Tüm dönem oyunları arşivde kalıcı olarak sergilenir."
+            "metin": {{json (print "Sonuç takvimi: " (index .PhaseDates 3) ". Oyunlar sahnede oynanır, jüri ödülleri ve Halkın Favorisi ilan edilir. Dönem oyunları arşivde sergilenir.")}}
           },
           {
             "baslik": "Belge masası",
@@ -140,19 +140,19 @@
     },
     "sise-2": {
       "soru": "Takım nasıl kurulur?",
-      "cevap": "Hazır takımla gelmen gerekmez. Kabul edilen 16 programcı ve 8 tasarımcı, kamp öncesinde 2 programcı + 1 tasarımcı olacak şekilde 8 dengeli takıma yerleştirilir."
+      "cevap": {{json (print "Hazır takımla gelmen gerekmez. " .QuotaText " " .TeamText)}}
     },
     "sise-3": {
       "soru": "Laptop gerekir mi?",
-      "cevap": "Evet, kamp atölyeleri ve 48 saatlik Game Jam boyunca kendi bilgisayarınla çalışman önerilir. İhtiyaç hâlinde laboratuvar desteği sağlanır."
+      "cevap": "Evet, kamp atölyeleri ve Game Jam boyunca kendi bilgisayarınla çalışman önerilir. İhtiyaç hâlinde laboratuvar desteği sağlanır."
     },
     "sise-4": {
       "soru": "Daha önce oyun geliştirme deneyimi şart mı?",
-      "cevap": "Hayır, şart değil. Üç haftalık eğitim kampı temel oyun döngüsünden paketlemeye kadar tüm aşamaları sıfırdan kapsar."
+      "cevap": "Hayır, şart değil. Eğitim kampı temel oyun döngüsünden paketlemeye kadar tüm aşamaları sıfırdan kapsar."
     },
     "sise-5": {
       "soru": "Etkinlik ücretli mi?",
-      "cevap": "Hayır, eğitim kampı ve 48 saatlik Game Jam tamamen ücretsizdir."
+      "cevap": "Hayır, eğitim kampı ve Game Jam tamamen ücretsizdir."
     },
     "sise-6": {
       "soru": "Devam şartı nedir?",

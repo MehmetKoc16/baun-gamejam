@@ -2,7 +2,32 @@
 // v2 oyunsallaştırma (tıklanabilir ada, bug avı, görev günlüğü, rozetler, dümen, ses, Konami)
 // ve v3 iki modlu giriş + gemiyle keşif arayüzü.
 
-const KOD_SATIRLARI = [
+function etkinlikVerisiniOku() {
+  try {
+    return JSON.parse(document.getElementById('etkinlik-verisi')?.textContent ?? '');
+  } catch {
+    return undefined;
+  }
+}
+
+const etkinlik = etkinlikVerisiniOku();
+const KOD_SATIRLARI = etkinlik ? [
+  `jam := oyun.YeniEtkinlik(${JSON.stringify(etkinlik.ad)})`,
+  etkinlik.kontenjan ? `jam.Kontenjan(${etkinlik.kontenjan})` : 'jam.Kontenjan()',
+  etkinlik.takim ? `jam.Takimlar(${etkinlik.takim}).Dengele()` : 'jam.Takimlar().Dengele()',
+  `jam.Kamp("${etkinlik.kamp}").Egitimler(6)`,
+  `jam.Tema(gizli) // ${etkinlik.tema}`,
+  `jam.Sure(${etkinlik.jamSuresi})`,
+  'dunya := jam.Derle()',
+] : etkinlik === null ? [
+  'jam := oyun.YeniEtkinlik("Game Jam")',
+  'jam.Kontenjan()',
+  'jam.Takimlar().Dengele()',
+  'jam.Kamp()',
+  'jam.Tema(gizli)',
+  'jam.Sure()',
+  'dunya := jam.Derle()',
+] : [
   'jam := oyun.YeniEtkinlik("BAÜN Game Jam 2027")',
   'jam.Kontenjan(programci: 16, tasarimci: 8)',
   'jam.Takimlar(8).Dengele()',
@@ -38,10 +63,13 @@ const LS_MOD = 'derleniyor_mod';
 const LS_DERLENEN = 'derleniyor_derlenen';
 const LS_SISELER = 'derleniyor_siseler';
 
-const DONEM_BASLANGIC = new Date('2026-12-01T00:00:00+03:00').getTime();
-const KAPANIS_TARIHI = new Date('2027-02-28T23:59:00+03:00').getTime();
+const DONEM_BASLANGIC = Date.parse(etkinlik?.asamalar[0].baslangic ?? '2026-12-01T00:00:00+03:00');
+const KAPANIS_TARIHI = Date.parse(etkinlik?.kapanis ?? '2027-02-28T23:59:00+03:00');
 
-const GOREVLER = [
+const GOREVLER = etkinlik ? etkinlik.asamalar.map((asama) => ({
+  baslangic: Date.parse(asama.baslangic),
+  bitis: Date.parse(asama.bitis),
+})) : etkinlik === null ? [] : [
   {
     no: '1',
     baslangic: new Date('2027-02-10T00:00:00+03:00').getTime(),
@@ -129,8 +157,6 @@ const anaMenu = document.getElementById('ana-menu');
 const duraklarSarici = document.querySelector('.duraklar');
 const durakDugmeleri = Array.from(document.querySelectorAll('.durak'));
 const bolgePanelleri = Array.from(document.querySelectorAll('.bolge-panel'));
-const basvurBtn = document.getElementById('basvur-btn');
-const basvurDurum = document.getElementById('basvur-durum');
 const basvurTetikleri = Array.from(document.querySelectorAll('.basvur-tetik'));
 
 // v2 DOM referansları
@@ -169,7 +195,6 @@ const sifirlaDurum = document.getElementById('sifirla-durum');
 
 // v3 DOM referansları
 const modGecisBtn = document.getElementById('mod-gecis-btn');
-const ustBasvurBag = document.getElementById('ust-basvur-bag');
 const modSecimKatmani = document.getElementById('mod-secim-katmani');
 const modOynaBtn = document.getElementById('mod-oyna-btn');
 const modSadeBtn = document.getElementById('mod-sade-btn');
@@ -517,7 +542,7 @@ function geriSayimiVeGorevleriGuncelle() {
     const durumEl = oge.querySelector('.gorev-durum');
     let durumKod = 'yakinda';
     let durumMetin = 'Yakında';
-    if (simdi > gorev.bitis) {
+    if (simdi >= gorev.bitis) {
       durumKod = 'tamamlandi';
       durumMetin = 'Tamamlandı';
     } else if (simdi >= gorev.baslangic) {
@@ -1175,27 +1200,12 @@ function temaVeMenuyuKur() {
     }
   });
 
-  if (ustBasvurBag) {
-    ustBasvurBag.addEventListener('click', (e) => {
-      if (aktifMod === 'oyun') {
-        e.preventDefault();
-        basvuruyaGit();
-      }
-    });
-  }
-
   basvurTetikleri.forEach((eleman) => {
     eleman.addEventListener('click', () => {
       rozetKazan('erken-kus');
     });
   });
 
-  if (basvurBtn && basvurDurum) {
-    basvurBtn.addEventListener('click', () => {
-      basvurDurum.textContent = "Başvuru formu 10 Şubat 2027'de açılacak.";
-      sesEfekt('tik');
-    });
-  }
 }
 
 // --- v3 İçerik, Odak Tuzağı ve Oyun Arayüzü ---
@@ -1205,10 +1215,10 @@ const YEDEK_ICERIK = {
     basvuru: {
       ad: 'Liman',
       karakter: 'Liman Defterdarı',
-      diyalog: ['Bu yıl 16 programcı, 8 tasarımcı alıyoruz. Başvurular 10–28 Şubat arasında alınır.'],
+      diyalog: [etkinlik === undefined ? 'Bu yıl 16 programcı, 8 tasarımcı alıyoruz. Başvurular 10–28 Şubat arasında alınır.' : 'Başvuru koşullarını ve takvimi etkinlik sayfasında inceleyebilirsin.'],
       panel: {
         baslik: '01 · Liman: Başvuru',
-        bolumler: [{ baslik: 'Özet', metin: '16 programcı ve 8 tasarımcı kontenjanı; başvurular 10–28 Şubat 2027.' }],
+        bolumler: [{ baslik: 'Özet', metin: etkinlik === undefined ? '16 programcı ve 8 tasarımcı kontenjanı; başvurular 10–28 Şubat 2027.' : (etkinlik?.kontenjan || 'Kontenjanlar henüz duyurulmadı.') }],
         eylem: { metin: 'Başvuru formunu aç', hedef: '#kapanis' },
       },
     },
@@ -1218,25 +1228,25 @@ const YEDEK_ICERIK = {
       diyalog: ['Üç hafta, altı atölye. Devam şartı %80.'],
       panel: {
         baslik: '02 · Kamp Ateşi: Eğitim Kampı',
-        bolumler: [{ baslik: 'Özet', metin: '8–26 Mart 2027, altı uygulamalı atölye ve %80 devam şartı.' }],
+        bolumler: [{ baslik: 'Özet', metin: etkinlik === undefined ? '8–26 Mart 2027, altı uygulamalı atölye ve %80 devam şartı.' : (etkinlik?.kamp || 'Kamp takvimi henüz duyurulmadı.') }],
       },
     },
     jam: {
       ad: 'Volkan',
       karakter: 'Volkan Gözcüsü',
-      diyalog: ['Sekiz takım, 48 saat. Tema 2 Nisan 18:00’de açıklanır.'],
+      diyalog: [etkinlik === undefined ? 'Sekiz takım, 48 saat. Tema 2 Nisan 18:00’de açıklanır.' : 'Tema açılışta açıklanır.'],
       panel: {
         baslik: '03 · Volkan: Game Jam',
-        bolumler: [{ baslik: 'Özet', metin: '2–4 Nisan 2027, 48 saatlik HTML5 oyun maratonu.' }],
+        bolumler: [{ baslik: 'Özet', metin: etkinlik === undefined ? '2–4 Nisan 2027, 48 saatlik HTML5 oyun maratonu.' : (etkinlik?.tema || 'Jam takvimi henüz duyurulmadı.') }],
       },
     },
     odul: {
       ad: 'Kale',
       karakter: 'Kale Kâhyası',
-      diyalog: ['Jüri dört ölçüte bakar. Tören 9 Nisan’da kalede yapılır.'],
+      diyalog: [etkinlik === undefined ? 'Jüri dört ölçüte bakar. Tören 9 Nisan’da kalede yapılır.' : 'Jüri dört ölçüte bakar.'],
       panel: {
         baslik: '04 · Kale: Sonuçlar ve Ödül',
-        bolumler: [{ baslik: 'Özet', metin: '9 Nisan 2027 ödül töreni, arşiv oyunları ve sertifika doğrulama.' }],
+        bolumler: [{ baslik: 'Özet', metin: etkinlik === undefined ? '9 Nisan 2027 ödül töreni, arşiv oyunları ve sertifika doğrulama.' : 'Sonuçlar, arşiv oyunları ve sertifika doğrulama.' }],
       },
     },
   },
@@ -1253,7 +1263,7 @@ const YEDEK_ICERIK = {
 
 async function icerigiYukle() {
   try {
-    const yanit = await fetch('./icerik.json');
+    const yanit = await fetch(new URL('./icerik.json', import.meta.url));
     if (!yanit.ok) throw new Error(`HTTP ${yanit.status}`);
     icerik = await yanit.json();
   } catch (hata) {
@@ -1501,9 +1511,10 @@ function bilgiPaneliniAc(bolgeId) {
   }
 
   if (bilgiPanelEylemBtn) {
-    if (bolge.panel.eylem && bolge.panel.eylem.metin) {
-      bilgiPanelEylemBtn.textContent = bolge.panel.eylem.metin;
-      bilgiPanelEylemBtn.dataset.hedef = bolge.panel.eylem.hedef || '#kapanis';
+    const bag = document.getElementById(`bolge-${bolgeId}`)?.querySelector('.bolge-bag');
+    if (bag) {
+      bilgiPanelEylemBtn.textContent = bag.textContent.trim().replace(/ →$/, '');
+      bilgiPanelEylemBtn.href = bag.href;
       bilgiPanelEylemBtn.hidden = false;
     } else {
       bilgiPanelEylemBtn.hidden = true;
@@ -1574,22 +1585,6 @@ function finalKartKapat() {
   if (!finalKart) return;
   finalKart.hidden = true;
   sesEfekt('tik');
-}
-
-function basvuruyaGit() {
-  rozetKazan('erken-kus');
-  if (aktifMod === 'oyun') {
-    moduUygula('sade', true).then(() => {
-      requestAnimationFrame(() => {
-        const kapanisEl = document.getElementById('kapanis');
-        kapanisEl?.scrollIntoView({ behavior: hareketAzaltAcik ? 'auto' : 'smooth' });
-        basvurBtn?.focus({ preventScroll: true });
-      });
-    });
-  } else {
-    const kapanisEl = document.getElementById('kapanis');
-    kapanisEl?.scrollIntoView({ behavior: hareketAzaltAcik ? 'auto' : 'smooth' });
-  }
 }
 
 function oyunJoystickGuncelle() {
@@ -1824,17 +1819,12 @@ function oyunArayuzunuKur() {
   bilgiPanelDonBtn?.addEventListener('click', denizeDonIstek);
 
   bilgiPanelEylemBtn?.addEventListener('click', () => {
-    basvuruyaGit();
+    if (aktifKaraBolgeId === 'basvuru') rozetKazan('erken-kus');
   });
 
   siseKapatBtn?.addEventListener('click', () => {
     siseKartiKapat();
     sesEfekt('tik');
-  });
-
-  finalBasvurBtn?.addEventListener('click', () => {
-    finalKartKapat();
-    basvuruyaGit();
   });
 
   finalKalBtn?.addEventListener('click', finalKartKapat);

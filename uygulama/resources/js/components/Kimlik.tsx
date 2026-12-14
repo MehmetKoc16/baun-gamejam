@@ -12,7 +12,7 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
         <main className="mx-auto min-h-screen max-w-5xl space-y-6 px-5 py-8 text-slate-900">
             <Head title={title} />
             <nav aria-label="Ana menü" className="flex flex-wrap items-center gap-4 border-b border-slate-300 pb-4 text-sm">
-                <Link href="/" className="font-semibold">Game Jam</Link>
+                <a href="/" className="font-semibold">Game Jam</a>
                 <Link href="/etkinlikler">Etkinlikler</Link>
                 <Link href="/arsiv">Arşiv</Link>
                 {user ? (

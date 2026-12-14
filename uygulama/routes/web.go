@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/anasayfa"
 	"app/handlers/basvuru"
 	"app/handlers/bildirim"
 	"app/handlers/etkinlik"
@@ -17,12 +18,12 @@ import (
 	"app/handlers/kimlik"
 	"app/handlers/sertifika"
 	"app/handlers/sosyal"
-	"app/handlers/welcome"
 	"app/handlers/yonetim"
 )
 
 func Web(route *routing.Router, _ *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Get("/", anasayfa.Show)
+	route.Get("/anasayfa/icerik.json", anasayfa.Content)
 	route.Get("/etkinlikler", etkinlik.PublicIndex)
 	route.Get("/etkinlikler/{slug}", etkinlik.PublicShow)
 	route.Get("/etkinlikler/{slug}/oyunlar/{game}", jam.PublicGameShow)
