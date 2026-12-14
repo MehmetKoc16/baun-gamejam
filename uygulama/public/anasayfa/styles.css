@@ -2853,6 +2853,17 @@ html.hareket-azalt .karaya-cik-btn {
   --bolum-zemin: #fcfaf5;
 }
 
+/* 3B sahne çalışırken (masaüstü) içerik bölümleri yarı saydam: ada arka planda görünür,
+   kamera okunan bölümün bölgesine döner. Telefonda/statik sürümde zeminler opak kalır. */
+html.sahne-aktif:not(.statik):not(.mod-oyun) .icerik-bolum {
+  background-color: color-mix(in srgb, var(--bolum-zemin) 74%, transparent);
+}
+
+html.sahne-aktif:not(.statik):not(.mod-oyun) .bolum-gun,
+html.sahne-aktif:not(.statik):not(.mod-oyun) .bolum-aydinlik {
+  background-color: color-mix(in srgb, var(--bolum-zemin) 88%, transparent);
+}
+
 .bolum-ic {
   max-width: 72rem;
   margin: 0 auto;
