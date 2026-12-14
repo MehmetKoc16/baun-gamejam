@@ -393,9 +393,9 @@ html.js.acilis-aktif .menu-sarici {
   background:
     linear-gradient(
       105deg,
-      rgba(244, 240, 230, 0.92) 0%,
-      rgba(244, 240, 230, 0.76) 54%,
-      rgba(244, 240, 230, 0.36) 100%
+      rgba(244, 240, 230, 0.88) 0%,
+      rgba(244, 240, 230, 0.62) 34%,
+      rgba(244, 240, 230, 0) 62%
     ),
     linear-gradient(to top, var(--renk-zemin) 0%, transparent 28%);
 }
