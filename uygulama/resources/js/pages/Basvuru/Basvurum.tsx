@@ -1,6 +1,7 @@
 import { Form, Link, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
-import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { Dugme, dugmeSiniflari, DurumRozeti, durumTonu, Kart, type RozetTon, Uyari } from '../../components/Arayuz';
+import { Errors, kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
 
 type Department = { id: number; faculty_id: number; name: string; is_active: boolean };
 type Faculty = { id: number; name: string; is_active: boolean; departments: Department[] };
@@ -48,6 +49,12 @@ const statusLabels: Record<string, string> = {
     submitted: 'Gönderildi',
     withdrawn: 'Geri çekildi',
 };
+
+function applicationStatusTone(status: ApplicationDetail['status']): RozetTon {
+    if (status === 'submitted') return 'basari';
+    if (status === 'withdrawn') return 'hata';
+    return 'altin';
+}
 
 function initialAnswers(app: ApplicationDetail | null): Record<string, unknown> {
     const out: Record<string, unknown> = {};
@@ -112,267 +119,349 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
     }
 
     return (
-        <Shell title={`${event.name} — Başvurum`}>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cizgi bg-kart p-4 text-sm">
-                <div>
-                    <p>Doğrulanan e-posta: <strong>{email}</strong></p>
-                    {app && (
-                        <p>
-                            Başvuru durumu: <strong>{statusLabels[app.status] ?? app.status}</strong> · Seçim sonucu:{' '}
-                            <strong>{app.selection_outcome}</strong>
+        <Shell
+            variant="kamusal"
+            zone="liman"
+            zoneLabel="Liman · Başvuru"
+            title={`${event.name} — Başvurum`}
+            description="Başvuru bilgilerinizi doldurun, güncelleyin ve durumunuzu buradan takip edin."
+            meta={
+                <>
+                    <Link
+                        href={base}
+                        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(240,236,227,0.82)] no-underline transition hover:text-altin"
+                    >
+                        <span aria-hidden="true">←</span>
+                        <span>{event.name}</span>
+                    </Link>
+                    <span className="font-mono text-altin">{event.event_year}</span>
+                </>
+            }
+        >
+            <Kart padding="lg" className="space-y-4">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div className="min-w-0 space-y-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <DurumRozeti ton={windowOpen ? 'basari' : 'uyari'}>
+                                {windowOpen ? 'Başvuru penceresi açık' : 'Başvuru penceresi kapalı'}
+                            </DurumRozeti>
+                            {app && (
+                                <DurumRozeti ton={applicationStatusTone(app.status)}>
+                                    {statusLabels[app.status] ?? app.status}
+                                </DurumRozeti>
+                            )}
+                            {app && (
+                                <DurumRozeti ton={durumTonu(app.selection_outcome)}>
+                                    Seçim sonucu: {app.selection_outcome}
+                                </DurumRozeti>
+                            )}
+                        </div>
+                        <p className="break-all text-sm text-[rgba(240,236,227,0.82)]">
+                            Doğrulanan e-posta:{' '}
+                            <strong className="font-mono font-semibold text-gece-murekkep">{email}</strong>
                         </p>
-                    )}
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    {app?.has_transcript && (
-                        <a className="underline" href={`/basvurular/${app.id}/transkript`}>
-                            Transkriptimi indir
-                        </a>
-                    )}
-                    <Form action={`${base}/basvuru/cikis`} method="post">
-                        {({ processing }) => (
-                            <button type="submit" className="border-0 bg-transparent px-1 text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep" disabled={processing}>
-                                Başvuru oturumunu kapat
-                            </button>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                        {app?.has_transcript && (
+                            <a
+                                className={dugmeSiniflari('ikincil', 'sm', '', true)}
+                                href={`/basvurular/${app.id}/transkript`}
+                            >
+                                Transkriptimi indir
+                            </a>
                         )}
-                    </Form>
+                        <Form action={`${base}/basvuru/cikis`} method="post">
+                            {({ processing }) => (
+                                <Dugme type="submit" variant="ikincil" size="sm" disabled={processing}>
+                                    Başvuru oturumunu kapat
+                                </Dugme>
+                            )}
+                        </Form>
+                    </div>
                 </div>
-            </div>
+            </Kart>
 
             {!windowOpen && (
-                <p className="rounded bg-uyari-zemin p-3 text-sm text-uyari">
+                <Uyari ton="uyari">
                     Başvuru penceresi kapalı olduğu için başvuru oluşturulamaz veya değiştirilemez.
-                </p>
-            )}
-
-            {app && windowOpen && app.status !== 'withdrawn' && (
-                <Form action={`${base}/basvurum/geri-cek`} method="post">
-                    {({ processing }) => (
-                        <button type="submit" className="rounded border border-hata px-3 py-1.5 text-sm text-hata" disabled={processing}>
-                            Başvuruyu geri çek
-                        </button>
-                    )}
-                </Form>
+                </Uyari>
             )}
 
             {(windowOpen || app) && (
-                <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-6">
                     <Errors errors={form.errors} />
-                    <fieldset disabled={!windowOpen} className="space-y-4">
-                        <label className="block space-y-1">
-                            <span>Ad soyad</span>
-                            <input
-                                className={inputClass}
-                                value={form.data.full_name}
-                                onChange={(e) => form.setData('full_name', e.target.value)}
-                                maxLength={150}
-                                required
-                            />
-                        </label>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="block space-y-1">
-                                <span>Öğrenci numarası</span>
+                    <fieldset disabled={!windowOpen} className="space-y-6 border-0 bg-transparent p-0">
+                        <Kart padding="lg" className="space-y-5">
+                            <div className="border-b border-[rgba(240,236,227,0.12)] pb-3">
+                                <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Kişisel ve akademik bilgiler</h2>
+                            </div>
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <label className="block space-y-1.5 md:col-span-2">
+                                    <span>Ad soyad</span>
+                                    <input
+                                        className={kamusalInputClass}
+                                        value={form.data.full_name}
+                                        onChange={(e) => form.setData('full_name', e.target.value)}
+                                        maxLength={150}
+                                        required
+                                    />
+                                </label>
+                                <label className="block space-y-1.5">
+                                    <span>Öğrenci numarası</span>
+                                    <input
+                                        className={kamusalInputClass}
+                                        value={form.data.student_number}
+                                        onChange={(e) => form.setData('student_number', e.target.value)}
+                                        maxLength={32}
+                                        required
+                                    />
+                                </label>
+                                <label className="block space-y-1.5">
+                                    <span>Telefon</span>
+                                    <input
+                                        className={kamusalInputClass}
+                                        value={form.data.phone}
+                                        onChange={(e) => form.setData('phone', e.target.value)}
+                                        maxLength={30}
+                                        required
+                                    />
+                                </label>
+                                <label className="block space-y-1.5">
+                                    <span>Fakülte / Yüksekokul</span>
+                                    <select
+                                        className={kamusalInputClass}
+                                        value={form.data.faculty_id}
+                                        onChange={(e) => {
+                                            form.setData('faculty_id', e.target.value);
+                                            form.setData('department_id', '');
+                                        }}
+                                        required
+                                    >
+                                        <option value="">Fakülte seçin</option>
+                                        {faculties.map((f) => (
+                                            <option key={f.id} value={f.id}>{f.name}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="block space-y-1.5">
+                                    <span>Bölüm</span>
+                                    <select
+                                        className={kamusalInputClass}
+                                        value={form.data.department_id}
+                                        onChange={(e) => form.setData('department_id', e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Bölüm seçin</option>
+                                        {departments.map((d) => (
+                                            <option key={d.id} value={d.id}>{d.name}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="block space-y-1.5">
+                                    <span>Sınıf</span>
+                                    <select
+                                        className={kamusalInputClass}
+                                        value={form.data.class_year}
+                                        onChange={(e) => form.setData('class_year', e.target.value)}
+                                        required
+                                    >
+                                        {[1, 2, 3, 4, 5, 6].map((y) => (
+                                            <option key={y} value={y}>{y}. sınıf</option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="block space-y-1.5">
+                                    <span>Genel not ortalaması (0.00 - 4.00)</span>
+                                    <input
+                                        className={kamusalInputClass}
+                                        value={form.data.grade_average}
+                                        onChange={(e) => form.setData('grade_average', e.target.value)}
+                                        placeholder="3.25"
+                                        required
+                                    />
+                                </label>
+                            </div>
+                        </Kart>
+
+                        <Kart padding="lg" className="space-y-5">
+                            <div className="border-b border-[rgba(240,236,227,0.12)] pb-3">
+                                <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Kategori</h2>
+                            </div>
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <label className="block space-y-1.5">
+                                    <span>Kategori</span>
+                                    <select
+                                        className={kamusalInputClass}
+                                        value={form.data.category}
+                                        onChange={(e) => form.setData('category', e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Kategori seçin</option>
+                                        {categories.map((c) => (
+                                            <option key={c} value={c}>{c}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                            </div>
+                        </Kart>
+
+                        <Kart padding="lg" className="space-y-5">
+                            <div className="border-b border-[rgba(240,236,227,0.12)] pb-3">
+                                <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Transkript</h2>
+                            </div>
+                            <label className="block space-y-2">
+                                <span>
+                                    Transkript (PDF, en fazla 10 MB)
+                                    {app ? ' — Yeni dosya seçmezseniz mevcut dosya korunur' : ''}
+                                </span>
                                 <input
-                                    className={inputClass}
-                                    value={form.data.student_number}
-                                    onChange={(e) => form.setData('student_number', e.target.value)}
-                                    maxLength={32}
-                                    required
+                                    className={`${kamusalInputClass} max-w-full py-2 file:mr-3 file:min-h-8 file:rounded-md file:border-0 file:bg-gece-yuzey-acik file:px-3 file:py-1 file:text-xs file:font-semibold file:text-gece-murekkep hover:file:bg-vurgu hover:file:text-gece`}
+                                    type="file"
+                                    accept="application/pdf,.pdf"
+                                    onChange={(e) => form.setData('transcript', e.target.files?.[0] ?? null)}
+                                    required={!app}
                                 />
                             </label>
-                            <label className="block space-y-1">
-                                <span>Telefon</span>
-                                <input
-                                    className={inputClass}
-                                    value={form.data.phone}
-                                    onChange={(e) => form.setData('phone', e.target.value)}
-                                    maxLength={30}
-                                    required
-                                />
-                            </label>
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="block space-y-1">
-                                <span>Fakülte / Yüksekokul</span>
-                                <select
-                                    className={inputClass}
-                                    value={form.data.faculty_id}
-                                    onChange={(e) => {
-                                        form.setData('faculty_id', e.target.value);
-                                        form.setData('department_id', '');
-                                    }}
-                                    required
-                                >
-                                    <option value="">Fakülte seçin</option>
-                                    {faculties.map((f) => (
-                                        <option key={f.id} value={f.id}>{f.name}</option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="block space-y-1">
-                                <span>Bölüm</span>
-                                <select
-                                    className={inputClass}
-                                    value={form.data.department_id}
-                                    onChange={(e) => form.setData('department_id', e.target.value)}
-                                    required
-                                >
-                                    <option value="">Bölüm seçin</option>
-                                    {departments.map((d) => (
-                                        <option key={d.id} value={d.id}>{d.name}</option>
-                                    ))}
-                                </select>
-                            </label>
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-3">
-                            <label className="block space-y-1">
-                                <span>Sınıf</span>
-                                <select
-                                    className={inputClass}
-                                    value={form.data.class_year}
-                                    onChange={(e) => form.setData('class_year', e.target.value)}
-                                    required
-                                >
-                                    {[1, 2, 3, 4, 5, 6].map((y) => (
-                                        <option key={y} value={y}>{y}. sınıf</option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="block space-y-1">
-                                <span>Genel not ortalaması (0.00 - 4.00)</span>
-                                <input
-                                    className={inputClass}
-                                    value={form.data.grade_average}
-                                    onChange={(e) => form.setData('grade_average', e.target.value)}
-                                    placeholder="3.25"
-                                    required
-                                />
-                            </label>
-                            <label className="block space-y-1">
-                                <span>Kategori</span>
-                                <select
-                                    className={inputClass}
-                                    value={form.data.category}
-                                    onChange={(e) => form.setData('category', e.target.value)}
-                                    required
-                                >
-                                    <option value="">Kategori seçin</option>
-                                    {categories.map((c) => (
-                                        <option key={c} value={c}>{c}</option>
-                                    ))}
-                                </select>
-                            </label>
-                        </div>
-                        <label className="block space-y-1">
-                            <span>Transkript (PDF, en fazla 10 MB){app ? ' — Yeni dosya seçmezseniz mevcut dosya korunur' : ''}</span>
-                            <input
-                                className={inputClass}
-                                type="file"
-                                accept="application/pdf,.pdf"
-                                onChange={(e) => form.setData('transcript', e.target.files?.[0] ?? null)}
-                                required={!app}
-                            />
-                        </label>
+                        </Kart>
 
                         {fields.length > 0 && (
-                            <div className="space-y-4 border-t border-cizgi pt-4">
-                                <h2 className="text-lg font-semibold">Ek bilgiler</h2>
-                                {fields.map((field) => {
-                                    const val = answers[field.field_key];
-                                    return (
-                                        <div key={field.id} className="space-y-1">
-                                            <label className="block space-y-1">
-                                                <span>
-                                                    {field.label}
-                                                    {field.is_required ? ' *' : ''}
-                                                </span>
-                                                {field.field_type === 'text' && (
-                                                    <textarea
-                                                        className={inputClass}
-                                                        value={typeof val === 'string' ? val : ''}
-                                                        onChange={(e) => updateAnswer(field.field_key, e.target.value)}
-                                                        required={field.is_required}
-                                                    />
+                            <Kart padding="lg" className="space-y-5">
+                                <div className="border-b border-[rgba(240,236,227,0.12)] pb-3">
+                                    <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Ek bilgiler</h2>
+                                </div>
+                                <div className="grid gap-4 md:grid-cols-2">
+                                    {fields.map((field) => {
+                                        const val = answers[field.field_key];
+                                        const isFullWidth = field.field_type === 'text' || field.field_type === 'multi_choice';
+                                        return (
+                                            <div key={field.id} className={`space-y-1.5 ${isFullWidth ? 'md:col-span-2' : ''}`}>
+                                                <label className="block space-y-1.5">
+                                                    <span>
+                                                        {field.label}
+                                                        {field.is_required ? (
+                                                            <span className="ml-0.5 text-vurgu" aria-hidden="true">*</span>
+                                                        ) : null}
+                                                    </span>
+                                                    {field.field_type === 'text' && (
+                                                        <textarea
+                                                            className={`${kamusalInputClass} min-h-24`}
+                                                            value={typeof val === 'string' ? val : ''}
+                                                            onChange={(e) => updateAnswer(field.field_key, e.target.value)}
+                                                            required={field.is_required}
+                                                        />
+                                                    )}
+                                                    {field.field_type === 'url' && (
+                                                        <input
+                                                            className={kamusalInputClass}
+                                                            type="url"
+                                                            placeholder="https://..."
+                                                            value={typeof val === 'string' ? val : ''}
+                                                            onChange={(e) => updateAnswer(field.field_key, e.target.value)}
+                                                            required={field.is_required}
+                                                        />
+                                                    )}
+                                                    {field.field_type === 'number' && (
+                                                        <input
+                                                            className={kamusalInputClass}
+                                                            type="number"
+                                                            step="any"
+                                                            value={val !== undefined && val !== null ? String(val) : ''}
+                                                            onChange={(e) => updateAnswer(field.field_key, e.target.value)}
+                                                            required={field.is_required}
+                                                        />
+                                                    )}
+                                                    {field.field_type === 'boolean' && (
+                                                        <select
+                                                            className={kamusalInputClass}
+                                                            value={val === true ? 'true' : val === false ? 'false' : ''}
+                                                            onChange={(e) =>
+                                                                updateAnswer(
+                                                                    field.field_key,
+                                                                    e.target.value === '' ? '' : e.target.value === 'true',
+                                                                )
+                                                            }
+                                                            required={field.is_required}
+                                                        >
+                                                            <option value="">Seçin</option>
+                                                            <option value="true">Evet</option>
+                                                            <option value="false">Hayır</option>
+                                                        </select>
+                                                    )}
+                                                    {field.field_type === 'choice' && (
+                                                        <select
+                                                            className={kamusalInputClass}
+                                                            value={typeof val === 'string' ? val : ''}
+                                                            onChange={(e) => updateAnswer(field.field_key, e.target.value)}
+                                                            required={field.is_required}
+                                                        >
+                                                            <option value="">Seçin</option>
+                                                            {(field.options?.choices ?? []).map((choice) => (
+                                                                <option key={choice} value={choice}>{choice}</option>
+                                                            ))}
+                                                        </select>
+                                                    )}
+                                                </label>
+                                                {field.field_type === 'multi_choice' && (
+                                                    <div className="flex flex-wrap gap-2.5 pt-1">
+                                                        {(field.options?.choices ?? []).map((choice) => {
+                                                            const checked = Array.isArray(val) && val.includes(choice);
+                                                            return (
+                                                                <label
+                                                                    key={choice}
+                                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[rgba(240,236,227,0.16)] bg-gece-yuzey px-3.5 py-2 text-sm text-gece-murekkep transition hover:border-altin/50"
+                                                                >
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={checked}
+                                                                        onChange={() => toggleMultiChoice(field.field_key, choice)}
+                                                                    />
+                                                                    <span>{choice}</span>
+                                                                </label>
+                                                            );
+                                                        })}
+                                                    </div>
                                                 )}
-                                                {field.field_type === 'url' && (
-                                                    <input
-                                                        className={inputClass}
-                                                        type="url"
-                                                        placeholder="https://..."
-                                                        value={typeof val === 'string' ? val : ''}
-                                                        onChange={(e) => updateAnswer(field.field_key, e.target.value)}
-                                                        required={field.is_required}
-                                                    />
-                                                )}
-                                                {field.field_type === 'number' && (
-                                                    <input
-                                                        className={inputClass}
-                                                        type="number"
-                                                        step="any"
-                                                        value={val !== undefined && val !== null ? String(val) : ''}
-                                                        onChange={(e) => updateAnswer(field.field_key, e.target.value)}
-                                                        required={field.is_required}
-                                                    />
-                                                )}
-                                                {field.field_type === 'boolean' && (
-                                                    <select
-                                                        className={inputClass}
-                                                        value={val === true ? 'true' : val === false ? 'false' : ''}
-                                                        onChange={(e) => updateAnswer(field.field_key, e.target.value === '' ? '' : e.target.value === 'true')}
-                                                        required={field.is_required}
-                                                    >
-                                                        <option value="">Seçin</option>
-                                                        <option value="true">Evet</option>
-                                                        <option value="false">Hayır</option>
-                                                    </select>
-                                                )}
-                                                {field.field_type === 'choice' && (
-                                                    <select
-                                                        className={inputClass}
-                                                        value={typeof val === 'string' ? val : ''}
-                                                        onChange={(e) => updateAnswer(field.field_key, e.target.value)}
-                                                        required={field.is_required}
-                                                    >
-                                                        <option value="">Seçin</option>
-                                                        {(field.options?.choices ?? []).map((choice) => (
-                                                            <option key={choice} value={choice}>{choice}</option>
-                                                        ))}
-                                                    </select>
-                                                )}
-                                            </label>
-                                            {field.field_type === 'multi_choice' && (
-                                                <div className="flex flex-wrap gap-3 pt-1">
-                                                    {(field.options?.choices ?? []).map((choice) => {
-                                                        const checked = Array.isArray(val) && val.includes(choice);
-                                                        return (
-                                                            <label key={choice} className="inline-flex items-center gap-2 text-sm">
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={checked}
-                                                                    onChange={() => toggleMultiChoice(field.field_key, choice)}
-                                                                />
-                                                                <span>{choice}</span>
-                                                            </label>
-                                                        );
-                                                    })}
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </Kart>
                         )}
 
                         {windowOpen && (
-                            <button type="submit" className={buttonClass} disabled={form.processing}>
-                                {app ? 'Başvuruyu güncelle' : 'Başvuruyu gönder'}
-                            </button>
+                            <div className="flex flex-wrap items-center justify-end gap-3">
+                                <button
+                                    type="submit"
+                                    className={`${kamusalButtonClass} w-full sm:w-auto sm:min-w-52`}
+                                    disabled={form.processing}
+                                >
+                                    {app ? 'Başvuruyu güncelle' : 'Başvuruyu gönder'}
+                                </button>
+                            </div>
                         )}
                     </fieldset>
                 </form>
             )}
 
-            <Link className="underline" href={base}>Etkinlik sayfasına dön</Link>
+            {app && windowOpen && app.status !== 'withdrawn' && (
+                <section className="rounded-xl border border-red-400/35 bg-red-950/30 p-5 sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="space-y-1">
+                            <h2 className="font-baslik text-base font-bold text-red-200">Başvuruyu geri çek</h2>
+                            <p className="text-sm text-red-100/80">
+                                Başvurunuzu geri çektiğinizde değerlendirme sürecinden çıkarılır.
+                            </p>
+                        </div>
+                        <Form action={`${base}/basvurum/geri-cek`} method="post" className="shrink-0">
+                            {({ processing }) => (
+                                <Dugme type="submit" variant="tehlike" disabled={processing} className="w-full sm:w-auto">
+                                    Başvuruyu geri çek
+                                </Dugme>
+                            )}
+                        </Form>
+                    </div>
+                </section>
+            )}
         </Shell>
     );
 }

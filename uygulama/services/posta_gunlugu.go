@@ -3,7 +3,10 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"os"
+	"strings"
 
 	"go.laravel.com/config"
 	"go.laravel.com/mail"
@@ -31,5 +34,21 @@ func (PrivateMailLog) Send(ctx context.Context, email *mail.Email) error {
 		_ = os.Remove(file.Name())
 		return errors.New("özel posta dosyası yazılamadı")
 	}
+	// Ücretsiz gösterim ortamında (Render, kabuk erişimi yok) dosyaya ulaşılamaz; açıkça
+	// istenirse e-posta metni sunucu günlüğüne de yazılır ki tek kullanımlık bağlantılar
+	// yalnız günlüğü görebilen hesap sahibi tarafından açılabilsin. Varsayılan kapalı.
+	if os.Getenv("POSTA_GUNLUGE_YAZ") == "true" {
+		DemoPostaYaz(os.Stderr, email)
+	}
 	return nil
+}
+
+// DemoPostaYaz, e-postanın alıcı, konu ve düz metin gövdesini tek blok halinde yazar.
+func DemoPostaYaz(w io.Writer, email *mail.Email) {
+	alicilar := make([]string, 0, len(email.To))
+	for _, a := range email.To {
+		alicilar = append(alicilar, a.Email)
+	}
+	fmt.Fprintf(w, "----- [demo posta] kime: %s | konu: %s -----\n%s\n----- [/demo posta] -----\n",
+		strings.Join(alicilar, ", "), email.Subject, strings.TrimSpace(email.Text))
 }
