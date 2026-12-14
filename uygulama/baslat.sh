@@ -8,6 +8,8 @@
 #   zamanlayici-dongu  ./app schedule:work: aynı görevler, cron yerine kalıcı süreçte
 #   reverb       ./app reverb:start (PORT -> REVERB_SERVER_PORT)
 #   migrate      ./app migrate --force (Render preDeployCommand; dağıtım başına bir kez)
+#   tek          ücretsiz planda tek konteyner: migrasyon (ya da DEMO_SIFIRLA=true ise demo
+#                verisiyle sıfırdan kurulum) + arka planda queue:work ve schedule:work + web
 #   diğer        ./app <komut> ... (ör. kullanici:yonetici, queue:failed)
 set -eu
 
@@ -43,6 +45,25 @@ web)
     if [ "${BASLANGICTA_MIGRATE:-false}" = "true" ]; then
         ./app migrate --force
     fi
+    SERVER_PORT="${PORT:-${SERVER_PORT:-8000}}"
+    export SERVER_PORT
+    exec ./app "$@"
+    ;;
+tek)
+    # Ücretsiz Render web örneğinde ayrı işçi/cron yok ve disk kalıcı değil. Sunucu her
+    # açıldığında (uyku sonrası dahil) ya şema güncellenir ya da DEMO_SIFIRLA=true ise
+    # veritabanı demo verisiyle sıfırdan kurulur; böylece demo görselleri diskle tutarlı kalır.
+    if [ "${DEMO_SIFIRLA:-false}" = "true" ]; then
+        if [ -z "${DEMO_PAROLA:-}" ]; then
+            echo "DEMO_SIFIRLA=true ama DEMO_PAROLA tanımlı değil; parola loga yazılmasın diye durduruldu." >&2
+            exit 1
+        fi
+        ./app migrate:fresh --force --seeder=ornek_veri
+    else
+        ./app migrate --force
+    fi
+    ./app queue:work &
+    ./app schedule:work &
     SERVER_PORT="${PORT:-${SERVER_PORT:-8000}}"
     export SERVER_PORT
     exec ./app "$@"

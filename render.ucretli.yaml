@@ -1,0 +1,188 @@
+# Render Blueprint — Game Jam platformu, ÜCRETLİ tam düzen (Faz 6a). Render yalnız render.yaml okur;
+# bu dosya başvuru içindir. Gösterimde kullanılan ücretsiz düzen: render.yaml.
+#
+# Tek Docker imajı (uygulama/Dockerfile), dört rol (uygulama/baslat.sh):
+#   game-jam          web     /app/baslat web          HTTP sunucusu; migrasyon preDeployCommand ile bir kez
+#   game-jam-kuyruk   worker  /app/baslat kuyruk       ./app queue:work (e-posta outbox, sertifika, GitHub, Reverb yayını)
+#   game-jam-zamanlayici cron /app/baslat zamanlayici  her dakika ./app schedule:run (hatırlatma, planlı duyuru, yeniden deneme)
+#   game-jam-reverb   web     /app/baslat reverb       ./app reverb:start (canlı duvar; isteğe bağlı)
+#
+# Plan notu: Render'da ücretsiz örnek tipi web servisleri ve Postgres içindir; Background
+# Worker ve Cron Job için ücretli örnek tipi (en düşük "starter") gerekir. preDeployCommand
+# da ücretsiz örnekte çalışmadığından web servisi "starter" seçildi. Ücretsiz yol ve güncel
+# fiyatlar için YAYIN.md "Plan Sınırları" bölümüne bakın.
+#
+# Ortak değişkenler (APP_KEY dahil) tek envVarGroup'ta tutulur: APP_KEY bir kez üretilir ve
+# web, kuyruk ve zamanlayıcı aynı anahtarla şifreler/çözer (oturum, kuyruk yükü, oynatma belirteci).
+
+envVarGroups:
+  - name: game-jam-ortak
+    envVars:
+      - key: APP_NAME
+        value: Game Jam
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Oturum çerezi yalnız HTTPS üzerinden gönderilir (ASVS V3.4.1).
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      # Render 32 baytlık base64 değer üretir; baslat.sh eksik "base64:" önekini ekler.
+      # Daha önce panelden elle APP_KEY girdiyseniz o değeri buraya taşıyın (YAYIN.md).
+      - key: APP_KEY
+        generateValue: true
+      # Sonda "/" olmadan; Render'ın verdiği adres veya özel alan adı. Kuyruk ve zamanlayıcı
+      # e-posta bağlantılarını bu adresle üretir, bu yüzden üç serviste aynı olmalıdır.
+      - key: APP_URL
+        value: https://game-jam.onrender.com
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      # Gerçek gönderim için sağlayıcıya geçin (ör. resend + RESEND_API_KEY, panelden).
+      # "log" sürücüsü .eml dosyasını gönderen konteynerin geçici diskine yazar.
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: noreply@example.com
+      - key: MAIL_FROM_NAME
+        value: Game Jam
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+      - key: SERVER_HOST
+        value: 0.0.0.0
+      # Render iç ağı için varsayılan CIDR aralığı; güncel değerleri Render belgesinden doğrulayın.
+      - key: TRUSTED_PROXIES
+        value: 10.0.0.0/8,172.16.0.0/12
+      # --- Reverb (canlı duvar) ---
+      # game-jam-reverb servisini kullanmayacaksanız BROADCAST_CONNECTION'ı "discard" yapın ve
+      # VITE_REVERB_APP_KEY'i silin: duvar 15 sn'lik ETag yoklamasıyla çalışmaya devam eder.
+      - key: BROADCAST_CONNECTION
+        value: reverb
+      - key: REVERB_APP_ID
+        value: game-jam
+      # Anahtar tarayıcıya açıktır ve WebSocket yolunda (/app/{anahtar}) geçer; "/" içerebilen
+      # üretilmiş değer yerine sabit bir ad kullanılır. Gizli olan REVERB_APP_SECRET'tır.
+      - key: REVERB_APP_KEY
+        value: game-jam-canli
+      - key: REVERB_APP_SECRET
+        generateValue: true
+      # Uygulamanın yayın yaptığı ve tarayıcının bağlandığı Reverb adresi (TLS Render'da biter).
+      - key: REVERB_HOST
+        value: game-jam-reverb.onrender.com
+      - key: REVERB_PORT
+        value: "443"
+      - key: REVERB_SCHEME
+        value: https
+      # Vite derlemede bunları pakete gömer (Dockerfile ARG); değişince web servisini yeniden derleyin.
+      - key: VITE_REVERB_APP_KEY
+        value: game-jam-canli
+      - key: VITE_REVERB_HOST
+        value: game-jam-reverb.onrender.com
+      - key: VITE_REVERB_PORT
+        value: "443"
+      - key: VITE_REVERB_SCHEME
+        value: https
+
+services:
+  - type: web
+    name: game-jam
+    runtime: docker
+    # Yollar depo köküne göredir (rootDir kullanılmadı: yol çözümü belirsizliği olmasın).
+    dockerfilePath: ./uygulama/Dockerfile
+    dockerContext: ./uygulama
+    dockerCommand: /app/baslat web
+    region: frankfurt
+    plan: starter
+    healthCheckPath: /up
+    # Dağıtım başına bir kez, yeni sürüm trafik almadan önce. Kuyruk ve zamanlayıcı migrasyon çalıştırmaz.
+    preDeployCommand: /app/baslat migrate
+    # Yüklenen dosyalar (medya, logolar, oyun paketleri, makbuzlar, transkriptler) kalıcı
+    # diskte durur; disk yalnız çalışan web örneğine bağlanır (dağıtım öncesi komut ve
+    # işçi erişemez; dosya yazan bütün kod web isteklerinde çalışır). Diskli serviste
+    # kesintisiz dağıtım yoktur: yeni sürüm açılırken birkaç saniye erişilemez.
+    disk:
+      name: game-jam-dosyalar
+      mountPath: /app/storage/app
+      sizeGB: 1
+    # HTML5 oyun izolasyonu için ayrı alan adı (YAYIN.md "Oyun alanı alan adı"). Alan adını
+    # hem buraya hem GAME_SANDBOX_HOST'a yazın; aynı servis iki adı da sunar, oyun rotaları
+    # yalnız GAME_SANDBOX_HOST adında eşleşir.
+    # domains:
+    #   - oyun.ornek.edu.tr
+    envVars:
+      - fromGroup: game-jam-ortak
+      - key: DATABASE_URL
+        fromDatabase:
+          name: game-jam-db
+          property: connectionString
+      # Yalnız ana makine adı (şema ve "/" yok); şema APP_URL'den alınır.
+      # - key: GAME_SANDBOX_HOST
+      #   value: oyun.ornek.edu.tr
+
+  - type: worker
+    name: game-jam-kuyruk
+    runtime: docker
+    dockerfilePath: ./uygulama/Dockerfile
+    dockerContext: ./uygulama
+    dockerCommand: /app/baslat kuyruk
+    region: frankfurt
+    plan: starter
+    envVars:
+      - fromGroup: game-jam-ortak
+      - key: DATABASE_URL
+        fromDatabase:
+          name: game-jam-db
+          property: connectionString
+
+  # Laravel Go zamanlayıcısı üretimde "her dakika schedule:run" ile çalışır (Render Cron Job).
+  # Render bir cron işinin aynı anda tek çalışmasına izin verir; görev kilitleri de
+  # CACHE_STORE=database üzerinden paylaşılır.
+  - type: cron
+    name: game-jam-zamanlayici
+    runtime: docker
+    dockerfilePath: ./uygulama/Dockerfile
+    dockerContext: ./uygulama
+    dockerCommand: /app/baslat zamanlayici
+    schedule: "* * * * *"
+    region: frankfurt
+    plan: starter
+    envVars:
+      - fromGroup: game-jam-ortak
+      - key: DATABASE_URL
+        fromDatabase:
+          name: game-jam-db
+          property: connectionString
+
+  # Reverb tek süreçlidir ve bağlantıları bellekte tutar (Laravel Go belgesi üretimde yönetilen
+  # Reverb önerir); tek örnekli bu proje için yeterlidir. Ücretsiz örnek boşta uyur: uyanana
+  # kadar yayın işi yeniden denenir ve istemci 60 sn'lik yedek yoklamayla güncel kalır.
+  - type: web
+    name: game-jam-reverb
+    runtime: docker
+    dockerfilePath: ./uygulama/Dockerfile
+    dockerContext: ./uygulama
+    dockerCommand: /app/baslat reverb
+    region: frankfurt
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - fromGroup: game-jam-ortak
+      # Reverb veritabanı kullanmaz, ama CACHE_STORE/QUEUE_CONNECTION=database iken uygulama
+      # açılışta DATABASE_URL ister (yerelde doğrulandı).
+      - key: DATABASE_URL
+        fromDatabase:
+          name: game-jam-db
+          property: connectionString
+      # Yalnız uygulama sayfalarından gelen WebSocket bağlantıları; özel alan adında güncelleyin.
+      - key: REVERB_APP_ALLOWED_ORIGINS
+        value: game-jam.onrender.com
+
+databases:
+  - name: game-jam-db
+    region: frankfurt
+    plan: free
+    databaseName: gamejam
+    user: gamejam
