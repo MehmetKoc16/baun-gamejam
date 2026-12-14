@@ -111,20 +111,21 @@ html.dumen-aktif #sahne-tuval {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  opacity: 0.9;
+  background: #080d17 url('ada-gece.webp') center / cover no-repeat;
+  opacity: 1;
+  visibility: visible;
 }
 
-.statik-ada svg {
-  width: 100%;
-  height: min(72vh, 580px);
-  display: block;
+[data-tema="gunduz"] .statik-ada {
+  background-color: #c9d4d6;
+  background-image: url('ada-gunduz.webp');
 }
 
+/* Sahne çalışınca fotoğraf, canlı adanın ilk kareleri çizildikten sonra yumuşakça kaybolur. */
 html.js.sahne-aktif .statik-ada {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 900ms var(--kolaylik) 350ms, visibility 0s linear 1250ms;
 }
 
 html:not(.js) #sahne-tuval,

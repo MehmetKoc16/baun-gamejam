@@ -27,6 +27,29 @@
   </script>
 
   <link rel="stylesheet" href="/anasayfa/styles.css?v={{.AssetVersion}}">
+  <!-- Ada fotoğrafı (3B sahne gelene kadar ve telefonda arka plan) ve 3B sahne modülleri
+       sayfa açılırken paralel indirilir; modüller yalnız sahnenin başlatıldığı ekranlarda. -->
+  <link rel="preload" as="image" href="/anasayfa/ada-gece.webp" fetchpriority="high">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/EffectComposer.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/RenderPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/UnrealBloomPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/OutputPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/sahne.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/kale.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/fener.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/liman.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/kamp.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/volkan.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/doga.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/kuslar.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/gemi.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/buglar.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/havaifisek.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/yaris.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/siseler.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" href="/anasayfa/karakterler.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
 </head>
 <body>
   <a class="atla-icerik" href="#takvim">İçeriğe geç</a>
@@ -34,35 +57,8 @@
   <!-- 3D Sahne Tuvali (masaüstünde hero arka planı; oyun modunda tam ekran) -->
   <canvas id="sahne-tuval" aria-hidden="true"></canvas>
 
-  <!-- Statik Arka Plan Ada Silüeti (telefon / WebGL yok / hareket azaltma / no-JS) -->
+  <!-- Ada fotoğrafı: 3B sahne yüklenene kadar; telefon / WebGL yok / hareket azaltma / JS yokken kalıcı -->
   <div class="statik-ada" aria-hidden="true">
-    <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="volkan-isik" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="var(--renk-vurgu-1)" stop-opacity="0.45"/>
-          <stop offset="100%" stop-color="var(--renk-vurgu-1)" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="fener-isik" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="var(--renk-vurgu-2)" stop-opacity="0.5"/>
-          <stop offset="100%" stop-color="var(--renk-vurgu-2)" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <path d="M0 430 Q300 418 600 430 T1200 430 L1200 600 L0 600 Z" fill="var(--renk-su)" opacity="0.72"/>
-      <path d="M0 465 Q350 455 700 468 T1200 460 L1200 600 L0 600 Z" fill="var(--renk-su)" opacity="0.45"/>
-      <polygon points="150,435 270,380 410,360 540,260 640,210 740,255 860,330 980,395 1060,435" fill="var(--renk-kara)"/>
-      <polygon points="410,360 540,260 640,210 610,365" fill="var(--renk-kara)" opacity="0.85"/>
-      <circle cx="640" cy="210" r="95" fill="url(#volkan-isik)"/>
-      <polygon points="612,224 640,206 668,224" fill="var(--renk-vurgu-1)" opacity="0.85"/>
-      <rect x="218" y="346" width="14" height="46" fill="var(--renk-murekkep)" opacity="0.35"/>
-      <circle cx="225" cy="342" r="46" fill="url(#fener-isik)"/>
-      <circle cx="225" cy="342" r="5" fill="var(--renk-vurgu-2)"/>
-      <line x1="175" y1="418" x2="235" y2="418" stroke="var(--renk-murekkep)" stroke-width="3" stroke-opacity="0.3"/>
-      <polygon points="410,360 426,336 442,360" fill="var(--renk-murekkep)" opacity="0.28"/>
-      <polygon points="448,360 462,340 476,360" fill="var(--renk-murekkep)" opacity="0.22"/>
-      <circle cx="436" cy="364" r="4" fill="var(--renk-vurgu-1)"/>
-      <polygon points="845,332 845,296 857,296 857,306 869,306 869,296 881,296 881,332" fill="var(--renk-murekkep)" opacity="0.3"/>
-      <circle cx="863" cy="288" r="3" fill="var(--renk-vurgu-2)"/>
-    </svg>
   </div>
 
   <!-- Üst Çubuk -->
