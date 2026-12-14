@@ -20,7 +20,7 @@ type Page = {
 };
 
 const batchStatuses: Record<Batch['status'], string> = { queued: 'Kuyrukta', completed: 'Tamamlandı', failed: 'Başarısız' };
-const sectionClass = 'space-y-4 border-t border-slate-300 pt-5';
+const sectionClass = 'space-y-4 border-t border-cizgi pt-5';
 
 function TemplateForm({ base, kind, disabled }: { base: string; kind: Kind; disabled: boolean }) {
     const t = kind.template;
@@ -87,7 +87,7 @@ export default function Sertifikalar({ page }: { page: Page }) {
             <section className={sectionClass}>
                 <h2 className="text-lg font-semibold">Düzenlenen belgeler</h2>
                 {page.certificates.length === 0 && <p>Henüz belge düzenlenmedi.</p>}
-                <ul className="divide-y divide-slate-200">
+                <ul className="divide-y divide-cizgi">
                     {page.certificates.map((c) => (
                         <li key={c.id} className="space-y-2 py-3">
                             <p>
@@ -96,7 +96,7 @@ export default function Sertifikalar({ page }: { page: Page }) {
                             </p>
                             {c.achievement && <p className="text-sm">{c.achievement}</p>}
                             {c.revoked_at ? (
-                                <p className="text-sm text-red-800">İptal edildi ({formatDate(c.revoked_at, page.time_zone)}): {c.revoke_reason}</p>
+                                <p className="text-sm text-hata">İptal edildi ({formatDate(c.revoked_at, page.time_zone)}): {c.revoke_reason}</p>
                             ) : (
                                 <Form action={`${base}/${c.id}/iptal`} method="post" className="flex flex-wrap items-end gap-3">
                                     {({ processing }) => (
@@ -116,7 +116,7 @@ export default function Sertifikalar({ page }: { page: Page }) {
             {page.batches.length > 0 && (
                 <section className={sectionClass}>
                     <h2 className="text-lg font-semibold">Üretim geçmişi</h2>
-                    <ul className="divide-y divide-slate-200 text-sm">
+                    <ul className="divide-y divide-cizgi text-sm">
                         {page.batches.map((b) => (
                             <li key={b.id} className="py-2">
                                 {labels[b.kind] ?? b.kind} · {batchStatuses[b.status]} · {formatDate(b.requested_at, page.time_zone)} ·

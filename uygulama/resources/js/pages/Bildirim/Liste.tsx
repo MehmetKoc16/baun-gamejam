@@ -21,9 +21,9 @@ export default function Liste({ page }: { page: { notifications: Notification[];
                 )}
             </div>
             {page.notifications.length === 0 && <p>Henüz bildiriminiz yok.</p>}
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-cizgi">
                 {page.notifications.map((n) => (
-                    <li key={n.id} className={'space-y-1 py-3' + (n.read_at ? ' text-slate-600' : '')}>
+                    <li key={n.id} className={'space-y-1 py-3' + (n.read_at ? ' text-ikincil' : '')}>
                         <p className="text-sm">
                             {kinds[n.kind]}{n.event_name && ` · ${n.event_name}`} · {formatDate(n.created_at)}
                             {!n.read_at && <strong className="ml-2">Yeni</strong>}
@@ -34,7 +34,7 @@ export default function Liste({ page }: { page: { notifications: Notification[];
                             {n.link && <Link className="underline" href={n.link}>Ayrıntılar</Link>}
                             {!n.read_at && (
                                 <Form action={`/bildirimler/${n.id}/okundu`} method="post">
-                                    {({ processing }) => <button className="underline" disabled={processing}>Okundu say</button>}
+                                    {({ processing }) => <button className="border-0 bg-transparent px-1 text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep" disabled={processing}>Okundu say</button>}
                                 </Form>
                             )}
                         </div>

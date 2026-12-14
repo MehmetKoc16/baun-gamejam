@@ -93,35 +93,35 @@ export default function JamIzleme({ page }: { page: PageData }) {
 
             <Errors errors={errors} />
 
-            <section className="rounded border border-slate-300 bg-slate-50 p-4 space-y-1">
-                <p className="text-sm text-slate-600">Teslime kalan süre</p>
+            <section className="rounded-lg border border-cizgi bg-kart p-4 space-y-1">
+                <p className="text-sm text-ikincil">Teslime kalan süre</p>
                 <p className="text-2xl font-mono font-semibold">{formatRemaining(remaining)}</p>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-ikincil">
                     Efektif teslim son tarihi: {formatDate(page.effective_submission_deadline, page.time_zone)}
                 </p>
             </section>
 
             {page.teams.length === 0 ? (
-                <p className="text-sm text-slate-600">Henüz aktif takım bulunmuyor.</p>
+                <p className="text-sm text-ikincil">Henüz aktif takım bulunmuyor.</p>
             ) : (
                 <div className="space-y-4">
                     {page.teams.map((row) => (
-                        <div key={row.team_id} className="rounded border border-slate-300 p-4 space-y-3">
+                        <div key={row.team_id} className="rounded-lg border border-cizgi bg-kart p-4 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <h2 className="text-lg font-semibold">
                                         <Link className="underline" href={`/etkinlikler/${page.event.slug}/takim/${row.team_id}`}>{row.team_name}</Link>
                                     </h2>
-                                    <p className="text-xs text-slate-600">
+                                    <p className="text-xs text-ikincil">
                                         Üye: {row.member_count} · Görevler (Açık: {row.tasks_open}, Devam: {row.tasks_in_progress}, Tamam: {row.tasks_done}) · Açık destek: {row.open_support_count}
                                     </p>
                                 </div>
-                                <span className="rounded bg-slate-200 px-2.5 py-1 text-xs font-medium">
+                                <span className="rounded bg-zemin-ikincil px-2.5 py-1 text-xs font-medium">
                                     {stageLabels[row.submission_stage]}
                                 </span>
                             </div>
 
-                            <div className="flex flex-wrap gap-4 text-xs text-slate-700">
+                            <div className="flex flex-wrap gap-4 text-xs text-ikincil">
                                 <span>Son devlog: {formatDate(row.last_devlog_at, page.time_zone)}</span>
                                 <span>Son teslim: {formatDate(row.last_submitted_at, page.time_zone)}</span>
                                 {row.jury_version_no && (
@@ -139,12 +139,12 @@ export default function JamIzleme({ page }: { page: PageData }) {
                             </div>
 
                             {!readOnly && row.game_id && row.submitted_versions.length > 0 && (
-                                <div className="space-y-2 border-t border-slate-200 pt-3">
+                                <div className="space-y-2 border-t border-cizgi pt-3">
                                     <div className="flex flex-wrap items-center gap-3">
                                         {row.jury_version_id && row.game_status !== 'published' && (
                                             <Form action={`${base}/oyunlar/${row.game_id}/yayinla`} method="post">
                                                 {({ processing }) => (
-                                                    <button type="submit" className="rounded bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50" disabled={processing}>
+                                                    <button type="submit" className="rounded bg-basari px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50" disabled={processing}>
                                                         {processing ? 'Yayınlanıyor...' : 'Oyunu yayınla'}
                                                     </button>
                                                 )}
@@ -152,7 +152,7 @@ export default function JamIzleme({ page }: { page: PageData }) {
                                         )}
                                     </div>
                                     <div className="space-y-2">
-                                        <p className="text-xs font-medium text-slate-700">Organizatör jüri sürümü seçimi (gerekçeli):</p>
+                                        <p className="text-xs font-medium text-ikincil">Organizatör jüri sürümü seçimi (gerekçeli):</p>
                                         {row.submitted_versions.map((v) => (
                                             <Form
                                                 key={v.id}

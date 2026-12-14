@@ -40,7 +40,7 @@ export default function Tarifeler({ page }: { page: RatePage }) {
                 <Form
                     action={`${base}/tarifeler`}
                     method="post"
-                    className="space-y-3 rounded border border-slate-200 p-4"
+                    className="space-y-3 rounded-lg border border-cizgi bg-kart p-4"
                     transform={(data) => ({
                         ...data,
                         valid_from: localDateToISO(data.valid_from),
@@ -91,10 +91,10 @@ export default function Tarifeler({ page }: { page: RatePage }) {
             </section>
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Tarife geçmişi</h2>
-                {!(page.rates ?? []).length && <p className="text-sm text-slate-600">Henüz tarife eklenmedi.</p>}
+                {!(page.rates ?? []).length && <p className="text-sm text-ikincil">Henüz tarife eklenmedi.</p>}
                 <ul className="space-y-2">
                     {(page.rates ?? []).map((rate) => (
-                        <li key={rate.id} className="space-y-1 rounded border border-slate-200 p-3 text-sm">
+                        <li key={rate.id} className="space-y-1 rounded-lg border border-cizgi bg-kart p-3 text-sm">
                             <p className="font-semibold">{rate.email} · {instructorRoles[rate.role]} · {rate.training_title ?? 'Genel tarife'}</p>
                             <p>Saatlik {rate.hourly_amount} {rate.currency} · {localDate(rate.valid_from)} — {rate.valid_until ? localDate(rate.valid_until) : 'Süresiz'}</p>
                         </li>

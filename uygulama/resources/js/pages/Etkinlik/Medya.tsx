@@ -26,13 +26,13 @@ function PostSummary({ post, slug, timeZone }: { post: ModerationPost; slug: str
         <div className="space-y-1 text-sm">
             {post.kind === 'image' ? (
                 <a href={post.image_url} target="_blank" rel="noopener noreferrer">
-                    <img src={post.thumb_url} alt={post.caption || 'Paylaşım'} loading="lazy" className="h-32 rounded bg-slate-100 object-cover" />
+                    <img src={post.thumb_url} alt={post.caption || 'Paylaşım'} loading="lazy" className="h-32 rounded bg-zemin-ikincil object-cover" />
                 </a>
             ) : (
                 <ExternalLink href={post.link_url} />
             )}
             {post.caption && <p className="whitespace-pre-wrap">{post.caption}</p>}
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-ikincil">
                 <Link className="underline" href={`/etkinlikler/${slug}/duvar/${post.id}`}>#{post.id}</Link> · {post.author_name} ({post.author_account})
                 {post.team_name && ` · ${post.team_name}`} · {visibilities[post.visibility]} · {formatDate(post.created_at, timeZone)}
             </p>
@@ -88,7 +88,7 @@ export default function Medya({ page }: { page: ModerationPage }) {
                 <Link className="underline" href={`/yonetim/etkinlikler/${event.id}`}>Etkinlik paneli</Link>
                 <Link className="underline" href={`/etkinlikler/${event.slug}/duvar`}>Paylaşım duvarı</Link>
             </div>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ikincil">
                 Ön onay: {page.pre_moderation ? 'açık (paylaşımlar onaydan sonra yayınlanır)' : 'kapalı (paylaşımlar doğrudan yayınlanır)'} ·
                 Kişi başı günlük sınır: {page.daily_limit}. Bu ayarlar etkinlik panelindeki dinamik ayarlardan değiştirilir.
             </p>
@@ -96,9 +96,9 @@ export default function Medya({ page }: { page: ModerationPage }) {
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Onay bekleyenler ({page.pending.length})</h2>
-                {page.pending.length === 0 && <p className="text-sm text-slate-600">Bekleyen paylaşım yok.</p>}
+                {page.pending.length === 0 && <p className="text-sm text-ikincil">Bekleyen paylaşım yok.</p>}
                 {page.pending.map((post) => (
-                    <div key={post.id} className="space-y-2 rounded border border-slate-300 p-3">
+                    <div key={post.id} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3">
                         <PostSummary post={post} slug={event.slug} timeZone={page.time_zone} />
                         <Form action={`${base}/paylasimlar/${post.id}/karar`} method="post" options={{ preserveScroll: true }}>
                             {({ processing }) => (
@@ -115,16 +115,16 @@ export default function Medya({ page }: { page: ModerationPage }) {
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Bildirimler</h2>
-                {page.reports.length === 0 && <p className="text-sm text-slate-600">Bildirim yok.</p>}
+                {page.reports.length === 0 && <p className="text-sm text-ikincil">Bildirim yok.</p>}
                 {page.reports.map((report) => (
-                    <div key={report.id} className="space-y-2 rounded border border-slate-300 p-3 text-sm">
+                    <div key={report.id} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3 text-sm">
                         <p>
                             <Link className="underline" href={`/etkinlikler/${event.slug}/duvar/${report.post_id}`}>#{report.post_id}</Link> ·{' '}
                             {report.reporter_name} · {formatDate(report.created_at, page.time_zone)}
                         </p>
                         <p className="whitespace-pre-wrap">{report.reason}</p>
                         {report.resolved_at ? (
-                            <p className="text-xs text-slate-600">Sonuç: {report.resolution === 'kaldirildi' ? 'İçerik kaldırıldı' : 'Bildirim reddedildi'}</p>
+                            <p className="text-xs text-ikincil">Sonuç: {report.resolution === 'kaldirildi' ? 'İçerik kaldırıldı' : 'Bildirim reddedildi'}</p>
                         ) : (
                             <div className="flex flex-wrap gap-4">
                                 {(['kaldir', 'reddet'] as const).map((action) => (
@@ -151,7 +151,7 @@ export default function Medya({ page }: { page: ModerationPage }) {
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Albümler</h2>
-                <Form action={`${base}/albumler`} method="post" className="space-y-2 rounded border border-slate-300 p-3" resetOnSuccess>
+                <Form action={`${base}/albumler`} method="post" className="space-y-2 rounded-lg border border-cizgi bg-kart p-3" resetOnSuccess>
                     {({ processing }) => (
                         <>
                             <label className="block space-y-1 text-sm">
@@ -175,7 +175,7 @@ export default function Medya({ page }: { page: ModerationPage }) {
                 </Form>
                 <ul className="space-y-2 text-sm">
                     {page.albums.map((album) => (
-                        <li key={album.id} className="rounded border border-slate-200 p-2">
+                        <li key={album.id} className="rounded-lg border border-cizgi bg-kart p-2">
                             <Link className="font-semibold underline" href={`/etkinlikler/${event.slug}/albumler/${album.id}`}>{album.title}</Link>{' '}
                             · {album.item_count} paylaşım · {visibilities[album.visibility]}
                             {album.post_ids.length > 0 && (
@@ -183,7 +183,7 @@ export default function Medya({ page }: { page: ModerationPage }) {
                                     {album.post_ids.map((postID) => (
                                         <Form key={postID} action={`${base}/albumler/${album.id}/ogeler/${postID}`} method="delete" options={{ preserveScroll: true }}>
                                             {({ processing }) => (
-                                                <button type="submit" disabled={processing} className="text-xs underline">#{postID} çıkar</button>
+                                                <button type="submit" disabled={processing} className="border-0 bg-transparent px-1 text-xs text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep">#{postID} çıkar</button>
                                             )}
                                         </Form>
                                     ))}
@@ -197,7 +197,7 @@ export default function Medya({ page }: { page: ModerationPage }) {
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Yayındaki paylaşımlar ({page.approved.length})</h2>
                 {page.approved.map((post) => (
-                    <div key={post.id} className="space-y-2 rounded border border-slate-300 p-3">
+                    <div key={post.id} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3">
                         <PostSummary post={post} slug={event.slug} timeZone={page.time_zone} />
                         <AddToAlbum base={base} postID={post.id} albums={page.albums.filter((album) => !album.post_ids.includes(post.id))} />
                         <ReasonForm action={`${base}/paylasimlar/${post.id}/karar`} decision="kaldir" label="Kaldır" />
@@ -208,9 +208,9 @@ export default function Medya({ page }: { page: ModerationPage }) {
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Son yorumlar</h2>
                 {page.comments.map((comment) => (
-                    <div key={comment.id} className="space-y-1 rounded border border-slate-200 p-2 text-sm">
+                    <div key={comment.id} className="space-y-1 rounded-lg border border-cizgi bg-kart p-2 text-sm">
                         <p className="whitespace-pre-wrap">{comment.body}</p>
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-ikincil">
                             <Link className="underline" href={`/etkinlikler/${event.slug}/duvar/${comment.post_id}`}>#{comment.post_id}</Link> ·{' '}
                             {comment.author_name} · {formatDate(comment.created_at, page.time_zone)}
                         </p>

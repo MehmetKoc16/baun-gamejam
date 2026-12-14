@@ -24,7 +24,7 @@ export default function JuriKriterleri({ event, active_version, criteria }: {
             <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); form.post(base + '/juri-kriterleri'); }}>
                 <Errors errors={form.errors} />
                 {form.data.criteria.map((criterion, index) => (
-                    <fieldset key={index} className="grid items-end gap-2 rounded border border-slate-300 p-3 sm:grid-cols-6">
+                    <fieldset key={index} className="grid items-end gap-2 rounded-lg border border-cizgi bg-kart p-3 sm:grid-cols-6">
                         <legend className="text-sm">Kriter {index + 1}</legend>
                         {fields.map(([key, label]) => (
                             <label key={key} className="space-y-1 text-sm">{label}
@@ -32,12 +32,12 @@ export default function JuriKriterleri({ event, active_version, criteria }: {
                                     onChange={(e) => form.setData('criteria', form.data.criteria.map((item, i) => i === index ? { ...item, [key]: e.target.value } : item))} />
                             </label>
                         ))}
-                        <button type="button" className="underline disabled:opacity-50" disabled={form.data.criteria.length <= 1}
+                        <button type="button" className="border-0 bg-transparent px-1 text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep disabled:opacity-50" disabled={form.data.criteria.length <= 1}
                             onClick={() => form.setData('criteria', form.data.criteria.filter((_, i) => i !== index))}>Kaldır</button>
                     </fieldset>
                 ))}
                 <div className="flex gap-4">
-                    <button type="button" className="underline" disabled={form.data.criteria.length >= 50}
+                    <button type="button" className="border-0 bg-transparent px-1 text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep" disabled={form.data.criteria.length >= 50}
                         onClick={() => form.setData('criteria', [...form.data.criteria, { ...blankCriterion }])}>Kriter ekle</button>
                     <button className={buttonClass} disabled={form.processing}>Yeni sürümü yayımla</button>
                 </div>
@@ -45,7 +45,7 @@ export default function JuriKriterleri({ event, active_version, criteria }: {
             {criteria.length > 0 && (
                 <section className="space-y-2">
                     <h2 className="font-semibold">Sürüm geçmişi</h2>
-                    <ul className="divide-y divide-slate-200">
+                    <ul className="divide-y divide-cizgi">
                         {criteria.map((c) => <li key={c.id} className="py-2 text-sm">v{c.rubric_version} · {c.label} ({c.key}) · {c.min_score}–{c.max_score} · %{c.weight}</li>)}
                     </ul>
                 </section>

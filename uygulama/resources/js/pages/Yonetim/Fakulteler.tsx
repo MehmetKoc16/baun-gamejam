@@ -23,7 +23,7 @@ export default function Fakulteler({ faculties }: { faculties: Faculty[] | null 
 
             <ul className="space-y-4">
                 {list.map((faculty) => (
-                    <li key={faculty.id} className="space-y-3 rounded border border-slate-300 p-4">
+                    <li key={faculty.id} className="space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="font-semibold">
                                 {faculty.name} · {faculty.is_active ? 'Aktif' : 'Pasif'}
@@ -53,7 +53,7 @@ export default function Fakulteler({ faculties }: { faculties: Faculty[] | null 
                             )}
                         </Form>
 
-                        <ul className="divide-y divide-slate-200 text-sm">
+                        <ul className="divide-y divide-cizgi text-sm">
                             {faculty.departments.map((dept) => (
                                 <li key={dept.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
                                     <span>{dept.name} · {dept.is_active ? 'Aktif' : 'Pasif'}</span>
@@ -61,7 +61,7 @@ export default function Fakulteler({ faculties }: { faculties: Faculty[] | null 
                                         {({ processing }) => (
                                             <>
                                                 <input type="hidden" name="is_active" value={dept.is_active ? 'false' : 'true'} />
-                                                <button type="submit" className="underline" disabled={processing}>
+                                                <button type="submit" className="border-0 bg-transparent px-1 text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep" disabled={processing}>
                                                     {dept.is_active ? 'Pasifleştir' : 'Etkinleştir'}
                                                 </button>
                                             </>

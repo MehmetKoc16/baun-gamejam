@@ -1,7 +1,8 @@
 import { Form, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { Kart, Uyari } from '../../components/Arayuz';
 import { buttonClass, Errors, PasswordInput, Shell } from '../../components/Kimlik';
 import { clearIdentityToken, readIdentityToken } from '../../kimlikBaglantisi';
+import { useEffect, useState } from 'react';
 
 export default function Baglanti({ purpose }: { purpose: 'activation' | 'password_reset' }) {
     const activation = purpose === 'activation';
@@ -9,31 +10,46 @@ export default function Baglanti({ purpose }: { purpose: 'activation' | 'passwor
     useEffect(clearIdentityToken, []);
 
     return (
-        <Shell title={activation ? 'Hesabı etkinleştir' : 'Parolayı sıfırla'}>
+        <Shell
+            title={activation ? 'Hesabı etkinleştir' : 'Parolayı sıfırla'}
+            description={
+                activation
+                    ? 'Hesabınızı kullanmaya başlamak için yeni bir parola belirleyin.'
+                    : 'Hesabınız için yeni bir parola belirleyin.'
+            }
+        >
             {!token ? (
-                <div className="space-y-3">
-                    <p>Devam etmek için e-postanızdaki bağlantıyı açın.</p>
-                    {!activation && <Link href="/parolami-unuttum" className="underline">Yeni bağlantı iste</Link>}
-                </div>
-            ) : (
-                <Form
-                    action={activation ? '/aktivasyon' : '/parola-sifirla'}
-                    method="post"
-                    transform={(data) => ({ ...data, token })}
-                    resetOnError={['password']}
-                    resetOnSuccess
-                    className="max-w-sm space-y-4"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <Errors errors={errors} />
-                            <PasswordInput />
-                            <button className={buttonClass} type="submit" disabled={processing}>
-                                {activation ? 'Hesabı etkinleştir' : 'Yeni parolayı kaydet'}
-                            </button>
-                        </>
+                <Kart className="max-w-md space-y-4" padding="lg">
+                    <Uyari ton="uyari">Devam etmek için e-postanızdaki bağlantıyı açın.</Uyari>
+                    {!activation && (
+                        <div>
+                            <Link href="/parolami-unuttum" className="text-sm font-medium underline">
+                                Yeni bağlantı iste
+                            </Link>
+                        </div>
                     )}
-                </Form>
+                </Kart>
+            ) : (
+                <Kart className="max-w-md" padding="lg">
+                    <Form
+                        action={activation ? '/aktivasyon' : '/parola-sifirla'}
+                        method="post"
+                        transform={(data) => ({ ...data, token })}
+                        resetOnError={['password']}
+                        resetOnSuccess
+                        className="space-y-4"
+                    >
+                        {({ errors, processing }) => (
+                            <>
+                                <Errors errors={errors} />
+                                <PasswordInput />
+                                <button className={`${buttonClass} w-full`} type="submit" disabled={processing}>
+                                    {activation ? 'Hesabı etkinleştir' : 'Yeni parolayı kaydet'}
+                                </button>
+                            </>
+                        )}
+                    </Form>
+                </Kart>
             )}
         </Shell>
     );

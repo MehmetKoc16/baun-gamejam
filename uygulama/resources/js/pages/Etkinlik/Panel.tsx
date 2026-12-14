@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart } from '../../components/Arayuz';
 import { EventErrors, EventFields, management, statuses, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { EmailInput, inputClass, Shell } from '../../components/Kimlik';
 
@@ -42,19 +43,18 @@ type Setting = { key: string; value: string };
 type Quota = { category: string; capacity: number; accepted_count: number };
 type Props = { event: ManagedEvent; members: Member[] | null; settings: Setting[] | null; quotas: Quota[] | null; can_manage_finance: boolean; can_see_finance: boolean };
 
-const sectionClass = 'space-y-4 border-t border-slate-300 pt-5';
 const controlsClass = 'flex flex-wrap items-end gap-3';
 
 function Members({ base, readOnly, members }: { base: string; readOnly: boolean; members: Member[] }) {
     return (
-        <section className={sectionClass}>
-            <h2 className="text-lg font-semibold">Üyeler ve roller</h2>
+        <Kart className="space-y-4">
+            <h2 className="font-baslik text-lg font-bold">Üyeler ve roller</h2>
             {!readOnly && (
                 <Form action={base + '/uyeler'} method="post" className={controlsClass} resetOnSuccess>
                     {({ processing }) => (
                         <>
                             <EmailInput />
-                            <label className="block space-y-1">
+                            <label className="block space-y-1.5">
                                 <span>Rol</span>
                                 <select className={inputClass} name="role" defaultValue="" required>
                                     <option value="" disabled>Rol seçin</option>
@@ -66,20 +66,33 @@ function Members({ base, readOnly, members }: { base: string; readOnly: boolean;
                     )}
                 </Form>
             )}
-            {members.length === 0 && <p>Üyelik kaydı bulunmuyor.</p>}
-            <ul className="divide-y divide-slate-200">
-                {members.map((member) => (
-                    <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                        <span>{member.public_name} · {roles[member.role]}{member.user_id && ` · Kullanıcı no ${member.user_id}`}{member.revoked_at && ' · Geri alındı'}</span>
-                        {!readOnly && !member.revoked_at && (
-                            <Form action={base + '/uyeler/' + member.id} method="delete">
-                                {({ processing }) => <Submit processing={processing}>Rolü geri al</Submit>}
-                            </Form>
-                        )}
-                    </li>
-                ))}
-            </ul>
-        </section>
+            {members.length === 0 ? (
+                <BosDurum title="Üyelik kaydı bulunmuyor." />
+            ) : (
+                <ul className="divide-y divide-cizgi">
+                    {members.map((member) => (
+                        <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                            <span className="text-sm">
+                                <span className="font-medium text-murekkep">{member.public_name}</span>
+                                {' · '}
+                                <span className="text-ikincil">{roles[member.role]}</span>
+                                {member.user_id && <span className="font-mono text-xs text-ikincil"> · Kullanıcı no {member.user_id}</span>}
+                                {member.revoked_at && (
+                                    <DurumRozeti ton="hata" className="ml-2">
+                                        Geri alındı
+                                    </DurumRozeti>
+                                )}
+                            </span>
+                            {!readOnly && !member.revoked_at && (
+                                <Form action={base + '/uyeler/' + member.id} method="delete">
+                                    {({ processing }) => <Submit processing={processing}>Rolü geri al</Submit>}
+                                </Form>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Kart>
     );
 }
 
@@ -88,19 +101,27 @@ function Settings({ base, readOnly, settings, canManageFinance }: { base: string
         ? [...settingFields, { key: 'mali_yetkili_kullanicilar', label: 'Mali yetkili organizatörlerin kullanıcı numaraları (JSON listesi)', hint: '[1, 2]' }]
         : settingFields;
     return (
-        <section className={sectionClass}>
-            <h2 className="text-lg font-semibold">Ayarlar</h2>
-            <div className="space-y-4">
+        <Kart className="space-y-4">
+            <h2 className="font-baslik text-lg font-bold">Ayarlar</h2>
+            <div className="divide-y divide-cizgi">
                 {fields.map(({ key, label, hint }) => {
                     const value = settings.find((setting) => setting.key === key)?.value;
                     return (
-                        <Form key={key + (value ?? '')} action={base + '/ayarlar'} method="post" className={controlsClass}>
+                        <Form key={key + (value ?? '')} action={base + '/ayarlar'} method="post" className={`${controlsClass} py-3 first:pt-0 last:pb-0`}>
                             {({ processing }) => (
                                 <>
                                     <input name="key" type="hidden" value={key} />
-                                    <label className="block w-full space-y-1 sm:w-72">
+                                    <label className="block w-full space-y-1.5 sm:max-w-md sm:flex-1">
                                         <span>{label}</span>
-                                        <input className={inputClass} name="value" defaultValue={value} placeholder={readOnly ? 'Ayarlanmadı' : hint} maxLength={4096} readOnly={readOnly} required />
+                                        <input
+                                            className={`${inputClass} font-mono text-sm`}
+                                            name="value"
+                                            defaultValue={value}
+                                            placeholder={readOnly ? 'Ayarlanmadı' : hint}
+                                            maxLength={4096}
+                                            readOnly={readOnly}
+                                            required
+                                        />
                                     </label>
                                     {!readOnly && <Submit processing={processing}>Kaydet</Submit>}
                                 </>
@@ -109,43 +130,45 @@ function Settings({ base, readOnly, settings, canManageFinance }: { base: string
                     );
                 })}
             </div>
-        </section>
+        </Kart>
     );
 }
 
 function Quotas({ base, readOnly, quotas }: { base: string; readOnly: boolean; quotas: Quota[] }) {
     const action = base + '/kontenjanlar';
     return (
-        <section className={sectionClass}>
-            <h2 className="text-lg font-semibold">Kontenjanlar</h2>
-            {quotas.length === 0 && <p>Kontenjan tanımlanmadı.</p>}
-            <ul className="space-y-3">
-                {quotas.map(({ category, capacity, accepted_count }) => (
-                    <li key={category}>
-                        <Form key={capacity} action={action} method="post" className={controlsClass}>
-                            {({ processing }) => (
-                                <>
-                                    <input name="category" type="hidden" value={category} />
-                                    <label className="block space-y-1">
-                                        <span>{category} · {accepted_count} kabul</span>
-                                        <input className={inputClass} name="capacity" type="number" min={accepted_count} max={2147483647} defaultValue={capacity} readOnly={readOnly} required />
-                                    </label>
-                                    {!readOnly && <Submit processing={processing}>Kapasiteyi kaydet</Submit>}
-                                </>
-                            )}
-                        </Form>
-                    </li>
-                ))}
-            </ul>
+        <Kart className="space-y-4">
+            <h2 className="font-baslik text-lg font-bold">Kontenjanlar</h2>
+            {quotas.length === 0 && <BosDurum title="Kontenjan tanımlanmadı." />}
+            {quotas.length > 0 && (
+                <ul className="space-y-3">
+                    {quotas.map(({ category, capacity, accepted_count }) => (
+                        <li key={category} className="rounded-md border border-cizgi bg-zemin/40 p-3">
+                            <Form key={capacity} action={action} method="post" className={controlsClass}>
+                                {({ processing }) => (
+                                    <>
+                                        <input name="category" type="hidden" value={category} />
+                                        <label className="block space-y-1.5">
+                                            <span>{category} · <span className="font-mono text-xs text-ikincil">{accepted_count} kabul</span></span>
+                                            <input className={inputClass} name="capacity" type="number" min={accepted_count} max={2147483647} defaultValue={capacity} readOnly={readOnly} required />
+                                        </label>
+                                        {!readOnly && <Submit processing={processing}>Kapasiteyi kaydet</Submit>}
+                                    </>
+                                )}
+                            </Form>
+                        </li>
+                    ))}
+                </ul>
+            )}
             {!readOnly && (
-                <Form action={action} method="post" className={controlsClass} resetOnSuccess>
+                <Form action={action} method="post" className={`${controlsClass} border-t border-cizgi pt-4`} resetOnSuccess>
                     {({ processing }) => (
                         <>
-                            <label className="block space-y-1">
+                            <label className="block space-y-1.5">
                                 <span>Kategori</span>
                                 <input className={inputClass} name="category" placeholder="programci" required />
                             </label>
-                            <label className="block space-y-1">
+                            <label className="block space-y-1.5">
                                 <span>Kapasite</span>
                                 <input className={inputClass} name="capacity" type="number" min="0" max={2147483647} required />
                             </label>
@@ -154,70 +177,119 @@ function Quotas({ base, readOnly, quotas }: { base: string; readOnly: boolean; q
                     )}
                 </Form>
             )}
-        </section>
+        </Kart>
     );
 }
+
+const navLinkClass =
+    'inline-flex min-h-10 items-center rounded-md border border-cizgi bg-zemin/50 px-3 py-1.5 text-sm font-medium text-murekkep transition hover:border-vurgu-koyu/50 hover:bg-vurgu-acik hover:text-vurgu-koyu';
 
 export default function Panel({ event, members, settings, quotas, can_manage_finance, can_see_finance }: Props) {
     const base = management + '/' + event.id;
     const readOnly = event.status === 'archived';
     return (
-        <Shell title={event.name}>
-            <div className="flex flex-wrap items-center gap-4">
-                <Link className="underline" href={management}>Etkinlik yönetimi</Link>
-                <span>{statuses[event.status]}</span>
-                <Link className="underline" href={base + '/basvurular'}>Başvurular</Link>
-                <Link className="underline" href={base + '/form'}>Başvuru formu</Link>
-                <Link className="underline" href={base + '/kriterler'}>Değerlendirme kriterleri</Link>
-                <Link className="underline" href={base + '/secim'}>Seçim önerisi</Link>
-                <Link className="underline" href={base + '/kabul'}>Kabul ve davetler</Link>
-                <Link className="underline" href={base + '/egitimler'}>Eğitim kampı</Link>
-                <Link className="underline" href={base + '/devam'}>Devam raporu</Link>
-                <Link className="underline" href={base + '/takimlar'}>Takımlar</Link>
-                <Link className="underline" href={base + '/tema'}>Tema ve süre</Link>
-                <Link className="underline" href={base + '/izleme'}>Jam izleme</Link>
-                <Link className="underline" href={base + '/juri-kriterleri'}>Jüri kriterleri</Link>
-                <Link className="underline" href={base + '/juri-atamalari'}>Jüri atamaları</Link>
-                <Link className="underline" href={base + '/sonuclar'}>Sonuç yönetimi</Link>
-                <Link className="underline" href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
-                <Link className="underline" href={base + '/medya'}>Medya moderasyonu</Link>
-                <Link className="underline" href={'/etkinlikler/' + event.slug + '/duvar'}>Paylaşım duvarı</Link>
-                <Link className="underline" href={base + '/sertifikalar'}>Sertifikalar</Link>
-                <Link className="underline" href={base + '/duyurular'}>Duyurular</Link>
-                <Link className="underline" href={base + '/eposta-sablonlari'}>E-posta şablonları</Link>
-                {can_see_finance && <Link className="underline" href={base + '/butce'}>Bütçe ve sponsorlar</Link>}
-                <Link className="underline" href={base + '/envanter'}>Envanter</Link>
-                <Link className="underline" href={base + '/gorevler'}>Organizatör görevleri</Link>
-                <Link className="underline" href={base + '/gorunum'}>Görsel tema</Link>
-                <Link className="underline" href={base + '/istatistik'}>İstatistik</Link>
-                <Link className="underline" href={base + '/kopyala'}>Etkinliği kopyala</Link>
-                {readOnly && <Link className="underline" href={'/arsiv/' + event.slug}>Arşiv sayfası</Link>}
-                {event.status === 'published' && event.visibility === 'public' && (
-                    <Link className="underline" href={'/etkinlikler/' + event.slug}>Kamuya açık sayfa</Link>
-                )}
-                {!readOnly && (
-                    <Form key={event.status} action={base + '/durum'} method="post">
-                        {({ processing }) => (
-                            <>
-                                <input type="hidden" name="status" value={event.status === 'draft' ? 'published' : 'archived'} />
-                                <Submit processing={processing}>{event.status === 'draft' ? 'Yayınla' : 'Arşivle'}</Submit>
-                            </>
-                        )}
-                    </Form>
-                )}
-            </div>
+        <Shell
+            title={event.name}
+            wide
+            meta={
+                <>
+                    <Link className="text-gece-ikincil underline hover:text-white" href={management}>
+                        Etkinlik yönetimi
+                    </Link>
+                    <span>·</span>
+                    <DurumRozeti ton={durumTonu(event.status)}>{statuses[event.status]}</DurumRozeti>
+                    <span className="font-mono">{event.event_year}</span>
+                </>
+            }
+            actions={
+                <div className="flex flex-wrap items-center gap-2">
+                    {readOnly && (
+                        <Link className={dugmeSiniflari('ikincil', 'sm')} href={'/arsiv/' + event.slug}>
+                            Arşiv sayfası
+                        </Link>
+                    )}
+                    {event.status === 'published' && event.visibility === 'public' && (
+                        <Link className={dugmeSiniflari('ikincil', 'sm')} href={'/etkinlikler/' + event.slug}>
+                            Kamuya açık sayfa
+                        </Link>
+                    )}
+                    {!readOnly && (
+                        <Form key={event.status} action={base + '/durum'} method="post">
+                            {({ processing }) => (
+                                <>
+                                    <input type="hidden" name="status" value={event.status === 'draft' ? 'published' : 'archived'} />
+                                    <Submit processing={processing}>{event.status === 'draft' ? 'Yayınla' : 'Arşivle'}</Submit>
+                                </>
+                            )}
+                        </Form>
+                    )}
+                </div>
+            }
+        >
             <EventErrors />
-            <section className={sectionClass}>
-                <h2 className="text-lg font-semibold">Etkinlik bilgileri</h2>
+
+            <div className="grid gap-4 md:grid-cols-2">
+                <Kart className="space-y-3" padding="sm">
+                    <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Başvuru ve katılımcılar</h2>
+                    <div className="flex flex-wrap gap-2">
+                        <Link className={navLinkClass} href={base + '/basvurular'}>Başvurular</Link>
+                        <Link className={navLinkClass} href={base + '/form'}>Başvuru formu</Link>
+                        <Link className={navLinkClass} href={base + '/kriterler'}>Değerlendirme kriterleri</Link>
+                        <Link className={navLinkClass} href={base + '/secim'}>Seçim önerisi</Link>
+                        <Link className={navLinkClass} href={base + '/kabul'}>Kabul ve davetler</Link>
+                    </div>
+                </Kart>
+
+                <Kart className="space-y-3" padding="sm">
+                    <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Eğitim ve Game Jam</h2>
+                    <div className="flex flex-wrap gap-2">
+                        <Link className={navLinkClass} href={base + '/egitimler'}>Eğitim kampı</Link>
+                        <Link className={navLinkClass} href={base + '/devam'}>Devam raporu</Link>
+                        <Link className={navLinkClass} href={base + '/takimlar'}>Takımlar</Link>
+                        <Link className={navLinkClass} href={base + '/tema'}>Tema ve süre</Link>
+                        <Link className={navLinkClass} href={base + '/izleme'}>Jam izleme</Link>
+                        <Link className={navLinkClass} href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
+                    </div>
+                </Kart>
+
+                <Kart className="space-y-3" padding="sm">
+                    <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Jüri, sonuç ve medya</h2>
+                    <div className="flex flex-wrap gap-2">
+                        <Link className={navLinkClass} href={base + '/juri-kriterleri'}>Jüri kriterleri</Link>
+                        <Link className={navLinkClass} href={base + '/juri-atamalari'}>Jüri atamaları</Link>
+                        <Link className={navLinkClass} href={base + '/sonuclar'}>Sonuç yönetimi</Link>
+                        <Link className={navLinkClass} href={base + '/medya'}>Medya moderasyonu</Link>
+                        <Link className={navLinkClass} href={'/etkinlikler/' + event.slug + '/duvar'}>Paylaşım duvarı</Link>
+                        <Link className={navLinkClass} href={base + '/sertifikalar'}>Sertifikalar</Link>
+                    </div>
+                </Kart>
+
+                <Kart className="space-y-3" padding="sm">
+                    <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">İletişim ve yönetim</h2>
+                    <div className="flex flex-wrap gap-2">
+                        <Link className={navLinkClass} href={base + '/duyurular'}>Duyurular</Link>
+                        <Link className={navLinkClass} href={base + '/eposta-sablonlari'}>E-posta şablonları</Link>
+                        {can_see_finance && <Link className={navLinkClass} href={base + '/butce'}>Bütçe ve sponsorlar</Link>}
+                        <Link className={navLinkClass} href={base + '/envanter'}>Envanter</Link>
+                        <Link className={navLinkClass} href={base + '/gorevler'}>Organizatör görevleri</Link>
+                        <Link className={navLinkClass} href={base + '/gorunum'}>Görsel tema</Link>
+                        <Link className={navLinkClass} href={base + '/istatistik'}>İstatistik</Link>
+                        <Link className={navLinkClass} href={base + '/kopyala'}>Etkinliği kopyala</Link>
+                    </div>
+                </Kart>
+            </div>
+
+            <Kart className="space-y-4">
+                <h2 className="font-baslik text-lg font-bold">Etkinlik bilgileri</h2>
                 <Form action={base} method="put" className="max-w-3xl">
                     {({ processing }) => (
-                        <fieldset className="space-y-4" disabled={readOnly}>
+                        <fieldset className="space-y-4 border-0 bg-transparent p-0" disabled={readOnly}>
                             <EventFields event={event} />
                             {!readOnly && <Submit processing={processing}>Etkinliği kaydet</Submit>}
                         </fieldset>
                     )}
                 </Form>
-            </section>
+            </Kart>
             <Members base={base} readOnly={readOnly} members={members ?? []} />
             <Settings base={base} readOnly={readOnly} settings={settings ?? []} canManageFinance={can_manage_finance} />
             <Quotas base={base} readOnly={readOnly} quotas={quotas ?? []} />

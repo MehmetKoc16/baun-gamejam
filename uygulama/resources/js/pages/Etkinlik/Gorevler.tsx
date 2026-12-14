@@ -75,17 +75,17 @@ export default function Gorevler({ page }: { page: TaskPage }) {
                     <section key={status} className="space-y-2" aria-labelledby={`durum-${status}`}>
                         <h2 id={`durum-${status}`} className="font-semibold">{statuses[status] ?? status}</h2>
                         {page.tasks.filter((t) => t.status === status).map((task) => (
-                            <details key={task.id} className="rounded border border-slate-200 p-3 text-sm">
+                            <details key={task.id} className="rounded-lg border border-cizgi bg-kart p-3 text-sm">
                                 <summary className="cursor-pointer">
                                     {task.title}{task.assignee_name && <> · {task.assignee_name}</>}
                                     {task.due_at && <> · {localDate(task.due_at)}</>}
-                                    {task.is_overdue && <strong className="ml-1 text-red-800">(gecikti)</strong>}
+                                    {task.is_overdue && <strong className="ml-1 text-hata">(gecikti)</strong>}
                                 </summary>
                                 {task.description && <p className="pt-2">{task.description}</p>}
                                 {writable && (
                                     <TaskForm action={`${base}/gorevler/${task.id}`} method="put" label="Kaydet"><TaskFields page={page} task={task} /></TaskForm>
                                 )}
-                                <ol className="space-y-1 pt-2 text-slate-700">
+                                <ol className="space-y-1 pt-2 text-ikincil">
                                     {task.history?.map((h, i) => (
                                         <li key={i}>{localDate(h.occurred_at)} · {h.actor_name}: {h.from_status ? `${statuses[h.from_status]} → ` : ''}{statuses[h.to_status]}
                                             {h.assignee_name && <> · {h.assignee_name}</>}</li>

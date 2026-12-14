@@ -11,7 +11,7 @@ export default function Listem({ certificates }: { certificates: Certificate[] }
     return (
         <Shell title="Sertifikalarım">
             {certificates.length === 0 && <p>Size düzenlenmiş bir belge bulunmuyor.</p>}
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-cizgi">
                 {certificates.map((c) => (
                     <li key={c.id} className="space-y-1 py-3">
                         <h2 className="font-semibold">{c.title}</h2>
@@ -20,7 +20,7 @@ export default function Listem({ certificates }: { certificates: Certificate[] }
                         <p className="font-mono text-sm">{c.number}</p>
                         <div className="flex flex-wrap gap-4 text-sm">
                             {c.revoked_at ? (
-                                <strong className="text-red-800">Bu belge {formatDate(c.revoked_at)} tarihinde iptal edildi ve geçersizdir.</strong>
+                                <strong className="text-hata">Bu belge {formatDate(c.revoked_at)} tarihinde iptal edildi ve geçersizdir.</strong>
                             ) : (
                                 <a className="underline" href={`/sertifikalarim/${c.id}/pdf`}>PDF indir</a>
                             )}

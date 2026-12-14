@@ -185,7 +185,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
             </div>
             <EventErrors />
 
-            <section className="rounded bg-slate-100 p-4 space-y-2 text-sm">
+            <section className="rounded-lg border border-cizgi bg-kart p-4 space-y-2 text-sm">
                 <p>
                     <strong>{formatDateTime(training.starts_at, timeZone)}</strong>
                     {' — '}
@@ -203,19 +203,19 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
             </section>
 
             {detail.can_manage_attendance && (
-                <section className="space-y-4 border-t border-slate-300 pt-5">
+                <section className="space-y-4 border-t border-cizgi pt-5">
                     <h2 className="text-lg font-semibold">Yoklama oturumları</h2>
                     {attendanceSessions.length === 0 ? (
-                        <p className="text-sm text-slate-600">Bu eğitim için henüz yoklama oturumu açılmadı.</p>
+                        <p className="text-sm text-ikincil">Bu eğitim için henüz yoklama oturumu açılmadı.</p>
                     ) : (
-                        <ul className="divide-y divide-slate-200 text-sm">
+                        <ul className="divide-y divide-cizgi text-sm">
                             {attendanceSessions.map((s) => (
                                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                                     <div>
                                         <p className="font-medium">
                                             Oturum #{s.id} · {sessionStatusLabels[s.status]}
                                         </p>
-                                        <p className="text-xs text-slate-600">
+                                        <p className="text-xs text-ikincil">
                                             {formatDateTime(s.opens_at, timeZone)} — {formatDateTime(s.closes_at, timeZone)}
                                             {' · '}{s.recorded_count} kayıt
                                         </p>
@@ -228,7 +228,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                         </ul>
                     )}
                     {event.status !== 'archived' && training.status !== 'cancelled' && (
-                        <Form action={`${trainingBase}/yoklama`} method="post" className="max-w-2xl space-y-3 rounded border border-slate-300 p-4">
+                        <Form action={`${trainingBase}/yoklama`} method="post" className="max-w-2xl space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                             {({ processing }) => (
                                 <>
                                     <h3 className="text-sm font-semibold">Yeni yoklama oturumu aç</h3>
@@ -254,20 +254,20 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                 </section>
             )}
 
-            <section className="space-y-4 border-t border-slate-300 pt-5">
+            <section className="space-y-4 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Materyaller</h2>
                 {materials.length === 0 ? (
-                    <p className="text-sm text-slate-600">Bu eğitim için erişilebilir materyal bulunmuyor.</p>
+                    <p className="text-sm text-ikincil">Bu eğitim için erişilebilir materyal bulunmuyor.</p>
                 ) : (
-                    <ul className="divide-y divide-slate-200 text-sm">
+                    <ul className="divide-y divide-cizgi text-sm">
                         {materials.map((m) => (
                             <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                                 <div className="space-y-0.5">
                                     <p className="font-medium">
-                                        {m.title} · <span className="font-normal text-slate-600">{kindLabels[m.kind]}</span>
+                                        {m.title} · <span className="font-normal text-ikincil">{kindLabels[m.kind]}</span>
                                     </p>
                                     {detail.can_manage_materials && (
-                                        <p className="text-xs text-slate-500">{visibilityLabels[m.visibility]}</p>
+                                        <p className="text-xs text-ikincil">{visibilityLabels[m.visibility]}</p>
                                     )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-3">
@@ -301,7 +301,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                 )}
 
                 {detail.can_manage_materials && (
-                    <form onSubmit={submitMaterial} className="max-w-2xl space-y-3 rounded border border-slate-300 p-4">
+                    <form onSubmit={submitMaterial} className="max-w-2xl space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                         <h3 className="text-sm font-semibold">Materyal ekle</h3>
                         <label className="block space-y-1 text-sm">
                             <span>Başlık</span>
@@ -368,7 +368,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                 )}
             </section>
 
-            <section className="space-y-4 border-t border-slate-300 pt-5">
+            <section className="space-y-4 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Soru ve cevaplar</h2>
                 {detail.can_ask_questions && (
                     <Form action={`${trainingBase}/sorular`} method="post" className="max-w-2xl space-y-2" resetOnSuccess>
@@ -385,17 +385,17 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                 )}
 
                 {questions.length === 0 ? (
-                    <p className="text-sm text-slate-600">Henüz soru sorulmamış.</p>
+                    <p className="text-sm text-ikincil">Henüz soru sorulmamış.</p>
                 ) : (
                     <ul className="space-y-4">
                         {questions.map((q) => {
                             const answers = q.answers ?? [];
                             return (
-                                <li key={q.id} className="space-y-3 rounded border border-slate-300 p-4 text-sm">
+                                <li key={q.id} className="space-y-3 rounded-lg border border-cizgi bg-kart p-4 text-sm">
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                         <div>
                                             <p className="font-medium">
-                                                {q.author_name} · <span className="font-normal text-slate-500">{formatDateTime(q.created_at, timeZone)}</span>
+                                                {q.author_name} · <span className="font-normal text-ikincil">{formatDateTime(q.created_at, timeZone)}</span>
                                             </p>
                                             <p className="mt-1 whitespace-pre-wrap">{q.body}</p>
                                         </div>
@@ -407,11 +407,11 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                                     </div>
 
                                     {answers.length > 0 && (
-                                        <ul className="space-y-2 border-l-2 border-slate-300 pl-4">
+                                        <ul className="space-y-2 border-l-2 border-cizgi pl-4">
                                             {answers.map((a) => (
                                                 <li key={a.id}>
                                                     <p className="font-medium">
-                                                        {a.author_name} · <span className="font-normal text-slate-500">{formatDateTime(a.created_at, timeZone)}</span>
+                                                        {a.author_name} · <span className="font-normal text-ikincil">{formatDateTime(a.created_at, timeZone)}</span>
                                                     </p>
                                                     <p className="whitespace-pre-wrap">{a.body}</p>
                                                 </li>
@@ -439,10 +439,10 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                 )}
             </section>
 
-            <section className="space-y-4 border-t border-slate-300 pt-5">
+            <section className="space-y-4 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Eğitim değerlendirmesi</h2>
                 {detail.is_participant && detail.my_feedback && (
-                    <div className="rounded bg-slate-100 p-4 text-sm space-y-1">
+                    <div className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">
                         <p>Değerlendirmeniz: <strong>{detail.my_feedback.rating} / 5</strong></p>
                         {detail.my_feedback.comment && <p className="whitespace-pre-wrap">{detail.my_feedback.comment}</p>}
                     </div>
@@ -473,7 +473,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                 )}
 
                 {detail.is_participant && !detail.my_feedback && !detail.can_submit_feedback && (
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-ikincil">
                         Değerlendirme, eğitim tamamlandıktan sonra açılır.
                     </p>
                 )}
@@ -487,14 +487,14 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                             )}
                         </p>
                         {(detail.feedback_summary.items ?? []).length > 0 && (
-                            <ul className="divide-y divide-slate-200 text-sm">
+                            <ul className="divide-y divide-cizgi text-sm">
                                 {(detail.feedback_summary.items ?? []).map((item) => (
                                     <li key={item.id} className="py-2 space-y-1">
                                         <p className="font-medium">
                                             {item.rating} / 5
                                             {item.author_name && ` · ${item.author_name}`}
                                         </p>
-                                        {item.comment && <p className="whitespace-pre-wrap text-slate-700">{item.comment}</p>}
+                                        {item.comment && <p className="whitespace-pre-wrap text-ikincil">{item.comment}</p>}
                                     </li>
                                 ))}
                             </ul>

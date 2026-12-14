@@ -61,7 +61,7 @@ export default function Denetim({
                 <button className={buttonClass} type="submit">Filtrele</button>
             </Form>
             {!entries?.length && <p>Bu filtreye uyan kayıt bulunamadı.</p>}
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-cizgi">
                 {(entries ?? []).map((entry) => (
                     <li key={entry.id} className="space-y-1 break-words py-4">
                         <h2 className="font-medium">{actions[entry.action] ?? entry.action}</h2>

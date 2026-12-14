@@ -50,7 +50,7 @@ export function formatDate(iso: string | null, timeZone = 'Europe/Istanbul'): st
 // Dış bağlantı gömülmez ve önizlenmez: izleyicinin IP'si üçüncü tarafa sızmaz, bağlantı sayfaya erişemez.
 export function ExternalLink({ href }: { href: string }) {
     return (
-        <a className="break-all text-blue-800 underline" href={href} target="_blank" rel="noopener noreferrer nofollow ugc">
+        <a className="break-all text-vurgu-koyu underline hover:text-murekkep" href={href} target="_blank" rel="noopener noreferrer nofollow ugc">
             {href}
         </a>
     );
@@ -59,45 +59,50 @@ export function ExternalLink({ href }: { href: string }) {
 export function PostCard({ post, slug, canInteract, timeZone }: { post: MediaPost; slug: string; canInteract: boolean; timeZone: string }) {
     const detail = `/etkinlikler/${slug}/duvar/${post.id}`;
     return (
-        <article className="space-y-2 rounded border border-slate-300 p-3">
+        <article className="space-y-3 rounded-lg border border-cizgi bg-kart p-4">
             {post.kind === 'image' ? (
-                <Link href={detail}>
+                <Link href={detail} className="block overflow-hidden rounded-md bg-zemin-ikincil">
                     <img
                         src={post.thumb_url}
                         alt={post.caption || 'Etkinlik fotoğrafı'}
                         loading="lazy"
-                        className="aspect-[4/3] w-full rounded bg-slate-100 object-cover"
+                        className="aspect-[4/3] w-full object-cover transition duration-200 hover:scale-[1.01]"
                     />
                 </Link>
             ) : (
-                <p className="rounded bg-slate-50 p-3 text-sm">
-                    <span className="block text-xs text-slate-600">Fotoğraf/video bağlantısı</span>
+                <p className="rounded-md border border-cizgi bg-zemin p-3 text-sm">
+                    <span className="block text-xs font-medium text-ikincil">Fotoğraf/video bağlantısı</span>
                     <ExternalLink href={post.link_url} />
                 </p>
             )}
-            {post.caption && <p className="whitespace-pre-wrap text-sm">{post.caption}</p>}
-            <p className="text-xs text-slate-600">
-                {post.author_name}
+            {post.caption && <p className="whitespace-pre-wrap text-sm text-murekkep">{post.caption}</p>}
+            <p className="text-xs text-ikincil">
+                <span className="font-medium text-murekkep">{post.author_name}</span>
                 {post.team_name && ` · ${post.team_name}`}
                 {post.approved_at && ` · ${formatDate(post.approved_at, timeZone)}`}
                 {post.visibility === 'event' && ' · Etkinliğe özel'}
             </p>
             {post.tags.length > 0 && (
-                <p className="text-xs text-slate-600">Etiketler: {post.tags.map((tag) => tag.public_name).join(', ')}</p>
+                <p className="text-xs text-ikincil">Etiketler: {post.tags.map((tag) => tag.public_name).join(', ')}</p>
             )}
-            <div className="flex flex-wrap items-center gap-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3 border-t border-cizgi pt-2.5 text-sm">
                 {canInteract ? (
                     <Form action={`${detail}/begeni`} method="post" options={{ preserveScroll: true }}>
                         {({ processing }) => (
-                            <button type="submit" disabled={processing} className="underline" aria-pressed={post.liked}>
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="min-h-10 border-0 bg-transparent px-1 font-medium text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep"
+                                aria-pressed={post.liked}
+                            >
                                 {post.liked ? 'Beğeniyi geri al' : 'Beğen'} ({post.like_count})
                             </button>
                         )}
                     </Form>
                 ) : (
-                    <span>Beğeni: {post.like_count}</span>
+                    <span className="text-ikincil">Beğeni: {post.like_count}</span>
                 )}
-                <Link className="underline" href={detail}>Yorumlar ({post.comment_count})</Link>
+                <Link className="font-medium underline" href={detail}>Yorumlar ({post.comment_count})</Link>
             </div>
         </article>
     );

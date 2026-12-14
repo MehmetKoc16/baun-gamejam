@@ -50,10 +50,10 @@ export default function Duyurular({ page }: { page: Page }) {
                     )}
                 </Form>
             ) : <p>Duyuru yalnız yayındaki etkinlikte yapılabilir.</p>}
-            <section className="space-y-2 border-t border-slate-300 pt-5">
+            <section className="space-y-2 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Duyuru geçmişi</h2>
                 {page.announcements.length === 0 && <p>Henüz duyuru yok.</p>}
-                <ul className="divide-y divide-slate-200">
+                <ul className="divide-y divide-cizgi">
                     {page.announcements.map((a) => (
                         <li key={a.id} className="space-y-1 py-3">
                             <h3 className="font-semibold">{a.title}</h3>

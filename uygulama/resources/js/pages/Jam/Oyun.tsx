@@ -100,7 +100,7 @@ export default function Oyun({ page, jury_feedback }: {
     return (
         <Shell title={`${page.team_name} — Oyun Teslimi`}>
             {jury_feedback.length > 0 && (
-                <section className="space-y-2 rounded border border-slate-300 p-4">
+                <section className="space-y-2 rounded-lg border border-cizgi bg-kart p-4">
                     <h2 className="font-semibold">Jüri geri bildirimleri</h2>
                     <ul className="space-y-3">{jury_feedback.map((item, index) => (
                         <li key={index}><h3 className="text-sm font-medium">{item.criterion}</h3>
@@ -118,20 +118,20 @@ export default function Oyun({ page, jury_feedback }: {
 
             <Errors errors={errors} />
 
-            <section className="rounded border border-slate-300 bg-slate-50 p-4 text-sm space-y-1">
+            <section className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">
                 <p>Teslim son tarihi: <strong>{formatDate(page.effective_submission_deadline, page.time_zone)}</strong></p>
                 <p>Durum: <strong>{page.game_status === 'published' ? 'Yayında' : page.game_id ? 'Taslak / Teslim sürecinde' : 'Henüz taslak oluşturulmadı'}</strong></p>
                 {!page.can_submit && page.is_participant && (
-                    <p className="text-red-700">Teslim penceresi şu anda kapalı (son tarih geçmiş veya etkinlik teslim için açık değil).</p>
+                    <p className="text-hata">Teslim penceresi şu anda kapalı (son tarih geçmiş veya etkinlik teslim için açık değil).</p>
                 )}
             </section>
 
             {page.is_participant && (
-                <section className="space-y-4 border-t border-slate-300 pt-5">
+                <section className="space-y-4 border-t border-cizgi pt-5">
                     <h2 className="text-lg font-semibold">
                         {page.draft ? `Aktif taslak (Sürüm v${page.draft.version_no})` : 'Yeni sürüm taslağı oluştur'}
                     </h2>
-                    <Form action={base} method="post" className="max-w-3xl space-y-3 rounded border border-slate-200 p-4">
+                    <Form action={base} method="post" className="max-w-3xl space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                         {({ processing }) => (
                             <fieldset className="space-y-3" disabled={!page.can_select_jury}>
                                 <input type="hidden" name="credits_json" value={creditsJSON} />
@@ -198,7 +198,7 @@ export default function Oyun({ page, jury_feedback }: {
                     </Form>
 
                     {page.draft && (
-                        <div className="space-y-4 rounded border border-slate-200 p-4 max-w-3xl">
+                        <div className="space-y-4 rounded-lg border border-cizgi bg-kart p-4 max-w-3xl">
                             <h3 className="font-semibold">Taslak dosyaları</h3>
                             <Form action={`${base}/dosyalar`} method="post" encType="multipart/form-data" className="flex flex-wrap items-end gap-3">
                                 {({ processing }) => (
@@ -223,7 +223,7 @@ export default function Oyun({ page, jury_feedback }: {
                             </Form>
 
                             {page.draft.assets.length > 0 && (
-                                <ul className="divide-y divide-slate-200 text-sm">
+                                <ul className="divide-y divide-cizgi text-sm">
                                     {page.draft.assets.map((a) => (
                                         <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                                             <span>
@@ -231,7 +231,7 @@ export default function Oyun({ page, jury_feedback }: {
                                             </span>
                                             <Form action={`${base}/dosyalar/${a.id}`} method="delete">
                                                 {({ processing }) => (
-                                                    <button type="submit" className="text-red-700 underline text-xs" disabled={processing}>Kaldır</button>
+                                                    <button type="submit" className="text-hata underline text-xs" disabled={processing}>Kaldır</button>
                                                 )}
                                             </Form>
                                         </li>
@@ -247,15 +247,15 @@ export default function Oyun({ page, jury_feedback }: {
                                         title={`${page.draft.title} önizleme`}
                                         sandbox="allow-scripts allow-pointer-lock"
                                         referrerPolicy="no-referrer"
-                                        className="h-96 w-full rounded border border-slate-300 bg-black"
+                                        className="h-96 w-full rounded border border-cizgi bg-black"
                                     />
                                 </div>
                             )}
 
                             {page.can_submit && (
-                                <Form action={`${base}/teslim`} method="post" className="pt-2 border-t border-slate-200">
+                                <Form action={`${base}/teslim`} method="post" className="pt-2 border-t border-cizgi">
                                     {({ processing }) => (
-                                        <button type="submit" className="rounded bg-emerald-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
+                                        <button type="submit" className="rounded bg-basari px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
                                             {processing ? 'Teslim ediliyor...' : `Sürüm v${page.draft?.version_no} olarak teslim et`}
                                         </button>
                                     )}
@@ -266,19 +266,19 @@ export default function Oyun({ page, jury_feedback }: {
                 </section>
             )}
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Teslim geçmişi</h2>
                 {page.versions.length === 0 ? (
-                    <p className="text-sm text-slate-600">Henüz teslim edilmiş sürüm bulunmuyor.</p>
+                    <p className="text-sm text-ikincil">Henüz teslim edilmiş sürüm bulunmuyor.</p>
                 ) : (
                     <ul className="space-y-3">
                         {page.versions.map((v) => (
-                            <li key={v.id} className="rounded border border-slate-300 p-4 space-y-2">
+                            <li key={v.id} className="rounded-lg border border-cizgi bg-kart p-4 space-y-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <span className="font-semibold">v{v.version_no} — {v.title}</span>
                                         {v.is_jury_submission && (
-                                            <span className="ml-2 rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">Jüri sürümü</span>
+                                            <span className="ml-2 rounded bg-basari-zemin px-2 py-0.5 text-xs font-medium text-basari">Jüri sürümü</span>
                                         )}
                                     </div>
                                     {page.can_select_jury && !v.is_jury_submission && (
@@ -291,7 +291,7 @@ export default function Oyun({ page, jury_feedback }: {
                                         </Form>
                                     )}
                                 </div>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-ikincil">
                                     Teslim eden: {v.submitted_by_name}
                                     {v.submitted_at ? ` · ${formatDate(v.submitted_at, page.time_zone)}` : ''}
                                 </p>

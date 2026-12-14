@@ -76,13 +76,13 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
             </div>
             <EventErrors />
 
-            <div className="rounded bg-slate-100 p-4 text-sm space-y-1">
+            <div className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">
                 <p>
                     Davet onay süresi: <strong>{overview.confirm_hours} saat</strong>
                     {' · '}Davet bekleyen asil aday: <strong>{overview.uninvited_selected}</strong>
                     {' · '}Süresi dolmuş bekleyen davet: <strong>{overview.overdue_pending_count}</strong>
                 </p>
-                <p className="text-slate-600">
+                <p className="text-ikincil">
                     Yedek davetleri otomatik gönderilmez; boş kontenjanları inceledikten sonra aşağıdaki düğmeyle onaylayarak başlatabilirsiniz.
                 </p>
             </div>
@@ -101,15 +101,15 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
                 </div>
             )}
 
-            <section className="space-y-3 border-t border-slate-300 pt-4">
+            <section className="space-y-3 border-t border-cizgi pt-4">
                 <h2 className="text-lg font-semibold">Kategori bazında kontenjan durumu</h2>
                 {categories.length === 0 ? (
-                    <p className="text-sm text-slate-600">Kontenjan kategorisi tanımlanmamış.</p>
+                    <p className="text-sm text-ikincil">Kontenjan kategorisi tanımlanmamış.</p>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div className="tablo-kapsayici">
                         <table className="w-full border-collapse text-left text-sm">
                             <thead>
-                                <tr className="border-b border-slate-300">
+                                <tr className="border-b border-cizgi">
                                     <th className="py-2 pr-4">Kategori</th>
                                     <th className="py-2 pr-4">Kapasite</th>
                                     <th className="py-2 pr-4">Onaylı</th>
@@ -118,7 +118,7 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
                                     <th className="py-2 pr-4">Yedek aday</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200">
+                            <tbody className="divide-y divide-cizgi">
                                 {categories.map((cat) => (
                                     <tr key={cat.category}>
                                         <td className="py-2 pr-4 font-medium">{cat.category}</td>
@@ -135,15 +135,15 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
                 )}
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-4">
+            <section className="space-y-3 border-t border-cizgi pt-4">
                 <h2 className="text-lg font-semibold">Davetler</h2>
                 {invitations.length === 0 ? (
-                    <p className="text-sm text-slate-600">Henüz davet oluşturulmadı.</p>
+                    <p className="text-sm text-ikincil">Henüz davet oluşturulmadı.</p>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div className="tablo-kapsayici">
                         <table className="w-full border-collapse text-left text-sm">
                             <thead>
-                                <tr className="border-b border-slate-300">
+                                <tr className="border-b border-cizgi">
                                     <th className="py-2 pr-4">Aday</th>
                                     <th className="py-2 pr-4">Kategori</th>
                                     <th className="py-2 pr-4">Davet durumu</th>
@@ -153,7 +153,7 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
                                     <th className="py-2 pr-4">İşlem</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200">
+                            <tbody className="divide-y divide-cizgi">
                                 {invitations.map((inv) => {
                                     const canResend = !readOnly && inv.mail_delivery_id !== null && (inv.mail_status === 'failed' || inv.mail_status === 'sent');
                                     return (
@@ -169,7 +169,7 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
                                             <td className="py-2 pr-4">
                                                 <div>{mailStatusLabel[inv.mail_status] ?? '—'}</div>
                                                 {inv.mail_last_error && (
-                                                    <div className="text-xs text-red-700">{inv.mail_last_error}</div>
+                                                    <div className="text-xs text-hata">{inv.mail_last_error}</div>
                                                 )}
                                             </td>
                                             <td className="py-2 pr-4">{inv.mail_attempts}</td>

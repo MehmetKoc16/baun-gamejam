@@ -25,9 +25,9 @@ export default function Sonuclar({ page, can_manage }: { can_manage: boolean; pa
             <p>Son hesaplama · {time(page.calculated_at)}</p>
             <section className="space-y-2">
                 <h2 className="font-semibold">Sıralama ve eksik değerlendirmeler</h2>
-                <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+                <div className="tablo-kapsayici"><table className="w-full text-left text-sm">
                     <thead><tr><th>Sıra</th><th>Oyun</th><th>Puan</th><th>Medyan</th><th>Onay / Atama</th></tr></thead>
-                    <tbody>{page.ranking.map((row) => <tr key={row.game_id} className="border-t border-slate-200">
+                    <tbody>{page.ranking.map((row) => <tr key={row.game_id} className="border-t border-cizgi">
                         <td className="py-2">{row.placement ?? 'Eksik'}</td><td>{row.title}</td><td>{row.final_score ?? '—'}</td>
                         <td>{row.median ?? '—'}</td><td>{row.approved} / {row.assigned}</td>
                     </tr>)}</tbody>
@@ -35,7 +35,7 @@ export default function Sonuclar({ page, can_manage }: { can_manage: boolean; pa
             </section>
             <section className="space-y-2">
                 <h2 className="font-semibold">Ödül önizlemesi</h2>
-                {page.awards.length ? <ul className="divide-y divide-slate-200">
+                {page.awards.length ? <ul className="divide-y divide-cizgi">
                     {page.awards.map((a) => <li className="py-2" key={`${a.award_key}:${a.placement}`}>{a.title} · {a.placement}. sıra · {a.game_title} · {a.result_score}</li>)}
                 </ul> : <p>Hesaplanan ödül bulunmuyor.</p>}
             </section>

@@ -45,13 +45,13 @@ export default function Envanter({ page }: { page: InventoryPage }) {
                 <Link className="underline" href={base}>Etkinlik paneli</Link>
                 <Link className="underline" href={`${base}/butce`}>Bütçe</Link>
             </nav>
-            {page.read_only && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">Etkinlik arşivlendi; envanter salt okunur.</p>}
+            {page.read_only && <p className="rounded-lg border border-uyari-cizgi bg-uyari-zemin p-3 text-sm text-uyari">Etkinlik arşivlendi; envanter salt okunur.</p>}
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Kalemler</h2>
-                {!page.items.length && <p className="text-sm text-slate-600">Henüz envanter kalemi yok.</p>}
+                {!page.items.length && <p className="text-sm text-ikincil">Henüz envanter kalemi yok.</p>}
                 {page.items.map((item) => (
-                    <article key={item.id} className="space-y-2 rounded border border-slate-200 p-3 text-sm">
+                    <article key={item.id} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3 text-sm">
                         <h3 className="font-medium">
                             {item.name}{item.category && <> · {item.category}</>} — toplam {item.total_quantity} {item.unit},
                             depoda {item.available_quantity}, zimmette {item.assigned_quantity}
@@ -105,9 +105,9 @@ export default function Envanter({ page }: { page: InventoryPage }) {
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Açık zimmetler</h2>
-                {!open.length && <p className="text-sm text-slate-600">Açık zimmet yok.</p>}
+                {!open.length && <p className="text-sm text-ikincil">Açık zimmet yok.</p>}
                 {open.map((a) => (
-                    <div key={a.id} className="flex flex-wrap items-end justify-between gap-3 rounded border border-slate-200 p-3 text-sm">
+                    <div key={a.id} className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-cizgi bg-kart p-3 text-sm">
                         <span>{a.item_name} × {a.quantity} → {a.assignee_kind === 'takim' ? 'Takım: ' : ''}{a.assignee_name} · {localDate(a.assigned_at)}{a.note && <> · {a.note}</>}</span>
                         {writable && (
                             <InventoryForm action={`${base}/envanter/zimmetler/${a.id}/iade`} label="İade al">
@@ -120,17 +120,19 @@ export default function Envanter({ page }: { page: InventoryPage }) {
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Hareket geçmişi</h2>
-                <table className="w-full text-left text-sm">
-                    <thead><tr><th>Zaman</th><th>Kalem</th><th>Hareket</th><th>Miktar</th><th>Gerekçe</th><th>İşlemi yapan</th></tr></thead>
-                    <tbody>
-                        {page.movements.map((m) => (
-                            <tr key={m.id}>
-                                <td>{localDate(m.occurred_at)}</td><td>{m.item_name}</td><td>{movementKinds[m.kind] ?? m.kind}</td>
-                                <td>{m.quantity}</td><td>{m.reason}</td><td>{m.actor_name}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                <div className="tablo-kapsayici">
+                    <table className="w-full text-left text-sm">
+                        <thead><tr><th>Zaman</th><th>Kalem</th><th>Hareket</th><th>Miktar</th><th>Gerekçe</th><th>İşlemi yapan</th></tr></thead>
+                        <tbody>
+                            {page.movements.map((m) => (
+                                <tr key={m.id}>
+                                    <td>{localDate(m.occurred_at)}</td><td>{m.item_name}</td><td>{movementKinds[m.kind] ?? m.kind}</td>
+                                    <td>{m.quantity}</td><td>{m.reason}</td><td>{m.actor_name}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </section>
         </Shell>
     );

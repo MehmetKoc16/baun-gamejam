@@ -82,9 +82,9 @@ export default function Kriterler({ event, versions, activeRubric }: Props) {
             <EventErrors />
 
             {!readOnly && (
-                <section className="space-y-4 border-t border-slate-300 pt-4">
+                <section className="space-y-4 border-t border-cizgi pt-4">
                     <h2 className="text-lg font-semibold">Yeni kriter sürümü yayınla</h2>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-ikincil">
                         Ağırlıkların toplamı tam olarak 100 olmalıdır. Eski sürümler değiştirilmez; yeni sürüm aktif olur.
                     </p>
                     <Form action={`${base}/kriterler`} method="post" className="space-y-4">
@@ -92,7 +92,7 @@ export default function Kriterler({ event, versions, activeRubric }: Props) {
                             <>
                                 <input type="hidden" name="criteria_json" value={serialized} />
                                 {drafts.map((draft, idx) => (
-                                    <div key={idx} className="space-y-2 rounded border border-slate-300 p-3">
+                                    <div key={idx} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3">
                                         <div className="grid gap-3 sm:grid-cols-4">
                                             <label className="block space-y-1">
                                                 <span>Anahtar</span>
@@ -135,7 +135,7 @@ export default function Kriterler({ event, versions, activeRubric }: Props) {
                                             </label>
                                         </div>
                                         <div className="flex justify-end">
-                                            <button type="button" className="text-sm underline" onClick={() => removeRow(idx)}>
+                                            <button type="button" className="border-0 bg-transparent px-1 text-sm text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep" onClick={() => removeRow(idx)}>
                                                 Kriteri kaldır
                                             </button>
                                         </div>
@@ -156,7 +156,7 @@ export default function Kriterler({ event, versions, activeRubric }: Props) {
                 </section>
             )}
 
-            <section className="space-y-3 border-t border-slate-300 pt-4">
+            <section className="space-y-3 border-t border-cizgi pt-4">
                 <h2 className="text-lg font-semibold">
                     Yayınlanan sürümler {activeRubric > 0 ? `(Aktif: v${activeRubric})` : '(Henüz aktif sürüm yok)'}
                 </h2>
@@ -165,7 +165,7 @@ export default function Kriterler({ event, versions, activeRubric }: Props) {
                 ) : (
                     <ul className="space-y-3">
                         {list.map((v) => (
-                            <li key={v.rubric_version} className="rounded border border-slate-200 p-3">
+                            <li key={v.rubric_version} className="rounded-lg border border-cizgi bg-kart p-3">
                                 <p className="font-medium">
                                     Sürüm v{v.rubric_version} {v.is_active ? '· Aktif' : ''}
                                 </p>

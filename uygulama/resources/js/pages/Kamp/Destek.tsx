@@ -55,20 +55,20 @@ export default function Destek({ queue }: { queue: QueueData }) {
             <Errors errors={errors} />
 
             {queue.requests.length === 0 ? (
-                <p className="text-sm text-slate-600">Henüz açılmış destek talebi bulunmuyor.</p>
+                <p className="text-sm text-ikincil">Henüz açılmış destek talebi bulunmuyor.</p>
             ) : (
                 <ul className="space-y-3">
                     {queue.requests.map((req) => (
-                        <li key={req.id} className="rounded border border-slate-300 p-4 space-y-2">
+                        <li key={req.id} className="rounded-lg border border-cizgi bg-kart p-4 space-y-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <span className="font-semibold">{req.title}</span>
-                                    <span className="ml-2 text-xs text-slate-600">({req.team_name})</span>
+                                    <span className="ml-2 text-xs text-ikincil">({req.team_name})</span>
                                 </div>
-                                <span className="rounded bg-slate-200 px-2 py-0.5 text-xs">{statusLabels[req.status]}</span>
+                                <span className="rounded bg-zemin-ikincil px-2 py-0.5 text-xs">{statusLabels[req.status]}</span>
                             </div>
                             <p className="whitespace-pre-wrap text-sm">{req.body}</p>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-ikincil">
                                 Açan: {req.opened_by_name} · {formatDate(req.created_at, queue.time_zone)}
                                 {req.assigned_name ? ` · Üstlenen: ${req.assigned_name}` : ''}
                                 {req.resolved_at ? ` · Çözüldü: ${formatDate(req.resolved_at, queue.time_zone)}` : ''}
@@ -84,7 +84,7 @@ export default function Destek({ queue }: { queue: QueueData }) {
                                     )}
                                     <Form action={`${base}/${req.id}/coz`} method="post">
                                         {({ processing }) => (
-                                            <button type="submit" className="rounded bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
+                                            <button type="submit" className="rounded bg-basari px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
                                                 Çözüldü işaretle
                                             </button>
                                         )}

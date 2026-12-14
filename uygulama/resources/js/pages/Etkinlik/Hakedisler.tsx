@@ -64,7 +64,7 @@ export default function Hakedisler({ report }: { report: PayoutReport }) {
                     <h2 className="text-lg font-semibold">Tamamlanan eğitimler</h2>
                     <ul className="space-y-2">
                         {report.trainings?.map((training) => (
-                            <li className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 p-3" key={training.id}>
+                            <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cizgi bg-kart p-3" key={training.id}>
                                 <span>{training.title}</span>
                                 <PayoutForm action={`${base}/egitimler/${training.id}/hakedisler`} label="Hakedişleri oluştur" />
                             </li>
@@ -81,7 +81,7 @@ export default function Hakedisler({ report }: { report: PayoutReport }) {
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">Kişi bazında hakediş</h2>
                     {[...people].map(([id, totals]) => (
-                        <details key={id} className="space-y-2 rounded border border-slate-200 p-3">
+                        <details key={id} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3">
                             <summary className="cursor-pointer text-sm font-medium">
                                 {totals[0].public_name} · {totals[0].email} · {totals[0].total_minutes} dk
                             </summary>
@@ -93,11 +93,11 @@ export default function Hakedisler({ report }: { report: PayoutReport }) {
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Eğitim hakedişleri</h2>
-                {!report.rows.length && <p className="text-sm text-slate-600">Henüz hakediş oluşturulmadı.</p>}
+                {!report.rows.length && <p className="text-sm text-ikincil">Henüz hakediş oluşturulmadı.</p>}
                 {report.rows.map((payout) => {
                     const url = `${payoutURL}/${payout.id}`;
                     return (
-                        <article key={payout.id} className="space-y-4 rounded border border-slate-200 p-4">
+                        <article key={payout.id} className="space-y-4 rounded-lg border border-cizgi bg-kart p-4">
                             <h3 className="font-semibold">{payout.training_title} · {payout.email}</h3>
                             <PayoutDetails payout={payout} />
                             {payout.status === 'pending' ? (
@@ -113,7 +113,7 @@ export default function Hakedisler({ report }: { report: PayoutReport }) {
                             ) : (
                                 <div className="space-y-4 text-sm">
                                     {!payout.paid_at && <PaymentForm action={`${url}/odemeler`} />}
-                                    <details className="space-y-2 border-t border-slate-200 pt-3">
+                                    <details className="space-y-2 border-t border-cizgi pt-3">
                                         <summary className="cursor-pointer font-medium">Süre düzeltmesi ekle</summary>
                                         <PayoutForm action={`${url}/duzeltmeler`} label="Düzeltmeyi kaydet">
                                             <label className="space-y-1">Dakika farkı (+/−)
@@ -126,7 +126,7 @@ export default function Hakedisler({ report }: { report: PayoutReport }) {
                                         </PayoutForm>
                                     </details>
                                     {payout.adjustments.map((adjustment) => (
-                                        <div key={adjustment.id} className="space-y-2 border-t border-slate-200 pt-3">
+                                        <div key={adjustment.id} className="space-y-2 border-t border-cizgi pt-3">
                                             <AdjustmentDetails adjustment={adjustment} currency={payout.currency} />
                                             {!adjustment.paid_at && <PaymentForm action={`${url}/odemeler`} adjustmentID={adjustment.id} />}
                                         </div>

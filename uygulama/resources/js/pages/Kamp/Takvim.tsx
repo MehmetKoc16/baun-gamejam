@@ -100,13 +100,13 @@ export default function Takvim({ schedule }: { schedule: CampSchedule }) {
                         <Link className="underline" href={`${campBase}/hakedisim`}>Hakedişim</Link>
                         <Link
                             href={campBase}
-                            className={`rounded px-3 py-1 ${!schedule.only_mine ? 'bg-slate-900 text-white' : 'border border-slate-400'}`}
+                            className={`rounded px-3 py-1 ${!schedule.only_mine ? 'bg-vurgu-koyu text-white' : 'border border-cizgi-koyu'}`}
                         >
                             Tüm eğitimler
                         </Link>
                         <Link
                             href={`${campBase}?filtre=benim`}
-                            className={`rounded px-3 py-1 ${schedule.only_mine ? 'bg-slate-900 text-white' : 'border border-slate-400'}`}
+                            className={`rounded px-3 py-1 ${schedule.only_mine ? 'bg-vurgu-koyu text-white' : 'border border-cizgi-koyu'}`}
                         >
                             Benim eğitimlerim
                         </Link>
@@ -114,24 +114,24 @@ export default function Takvim({ schedule }: { schedule: CampSchedule }) {
                 )}
             </div>
 
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-ikincil">
                 Saat dilimi: {timeZone} · Toplam {schedule.total_trainings} eğitim
             </p>
 
             {days.length === 0 ? (
-                <p className="rounded bg-slate-100 p-4 text-sm text-slate-700">
+                <p className="rounded-lg bg-zemin-ikincil p-4 text-sm text-ikincil">
                     {schedule.only_mine ? 'Size atanmış eğitim bulunmuyor.' : 'Henüz planlanmış eğitim bulunmuyor.'}
                 </p>
             ) : (
                 <div className="space-y-6">
                     {days.map((day) => (
-                        <section key={day.date} className="space-y-3 border-t border-slate-300 pt-4">
+                        <section key={day.date} className="space-y-3 border-t border-cizgi pt-4">
                             <h2 className="text-lg font-semibold">{formatDayHeading(day.date)}</h2>
                             <ul className="space-y-3">
                                 {(day.trainings ?? []).map((tr) => {
                                     const instructors = tr.instructors ?? [];
                                     return (
-                                        <li key={tr.id} className="rounded border border-slate-300 p-4 space-y-2">
+                                        <li key={tr.id} className="rounded-lg border border-cizgi bg-kart p-4 space-y-2">
                                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                                                 <Link
                                                     href={`${campBase}/${tr.id}`}
@@ -139,15 +139,15 @@ export default function Takvim({ schedule }: { schedule: CampSchedule }) {
                                                 >
                                                     {tr.title}
                                                 </Link>
-                                                <span className="text-sm text-slate-600">
+                                                <span className="text-sm text-ikincil">
                                                     {formatTime(tr.starts_at, timeZone)} – {formatTime(tr.ends_at, timeZone)}
                                                     {' · '}{tr.planned_minutes} dk · {statusLabel[tr.status]}
                                                 </span>
                                             </div>
-                                            {tr.location && <p className="text-sm text-slate-700">Konum: {tr.location}</p>}
-                                            {tr.description && <p className="text-sm text-slate-700 whitespace-pre-wrap">{tr.description}</p>}
+                                            {tr.location && <p className="text-sm text-ikincil">Konum: {tr.location}</p>}
+                                            {tr.description && <p className="text-sm text-ikincil whitespace-pre-wrap">{tr.description}</p>}
                                             {instructors.length > 0 && (
-                                                <p className="text-sm text-slate-600">
+                                                <p className="text-sm text-ikincil">
                                                     Eğitmenler:{' '}
                                                     {instructors.map((i) => `${i.public_name} (${roleLabel[i.role]})`).join(', ')}
                                                 </p>

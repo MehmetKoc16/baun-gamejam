@@ -28,7 +28,7 @@ export default function JuriAtama({ page }: { page: {
                 <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); form.post(path); }}>
                     <Errors errors={form.errors} />
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <fieldset className="space-y-2 rounded border border-slate-300 p-3">
+                        <fieldset className="space-y-2 rounded-lg border border-cizgi bg-kart p-3">
                             <legend>Jüriler</legend>
                             {page.judges.map((judge) => <label className="block" key={judge.user_id}>
                                 <input type="checkbox" checked={form.data.judge_ids.includes(judge.user_id)}
@@ -36,7 +36,7 @@ export default function JuriAtama({ page }: { page: {
                             </label>)}
                             {page.judges.length === 0 && <p>Etkinlikte aktif jüri rolü bulunmuyor.</p>}
                         </fieldset>
-                        <fieldset className="space-y-2 rounded border border-slate-300 p-3">
+                        <fieldset className="space-y-2 rounded-lg border border-cizgi bg-kart p-3">
                             <legend>Jüri sürümü seçilmiş oyunlar</legend>
                             <label className="block"><input type="checkbox" checked={form.data.all_games}
                                 onChange={(e) => form.setData('all_games', e.target.checked)} /> Tüm oyunlar</label>
@@ -57,18 +57,18 @@ export default function JuriAtama({ page }: { page: {
                         {({ errors, processing }) => <><Errors errors={errors} /><button className={buttonClass} disabled={processing}>Hatırlatma gönder</button></>}
                     </Form>
                 )}
-                {page.judges.length > 0 && page.games.length > 0 && <div className="overflow-x-auto">
+                {page.judges.length > 0 && page.games.length > 0 && <div className="tablo-kapsayici">
                     <table className="w-full text-left text-sm">
                         <thead><tr><th className="p-2">Jüri</th>{page.games.map((game) => <th className="p-2" key={game.id}>{game.title}</th>)}</tr></thead>
                         <tbody>{page.judges.map((judge) => (
-                            <tr className="border-t border-slate-200" key={judge.user_id}>
+                            <tr className="border-t border-cizgi" key={judge.user_id}>
                                 <th className="p-2">{judge.email}<span className="block font-normal">{missingByJudge.get(judge.user_id) ?? 0} eksik onay</span></th>
                                 {page.games.map((game) => {
                                     const cell = cells.get(`${judge.user_id}:${game.id}`);
                                     return <td className="p-2 align-top" key={game.id}>
                                         {cell ? labels[cell.status] : 'Atanmamış'}
                                         {cell && !page.locked && <Form action={`${path}/${cell.id}`} method="delete">
-                                            {({ errors, processing }) => <><Errors errors={errors} /><button className="underline" disabled={processing}>Geri al</button></>}
+                                            {({ errors, processing }) => <><Errors errors={errors} /><button className="border-0 bg-transparent px-1 text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep" disabled={processing}>Geri al</button></>}
                                         </Form>}
                                     </td>;
                                 })}
@@ -79,7 +79,7 @@ export default function JuriAtama({ page }: { page: {
             </section>
             {page.approved_scores.length > 0 && <section className="space-y-2">
                 <h2 className="font-semibold">Onaylı jüri puanları</h2>
-                <ul className="divide-y divide-slate-200">
+                <ul className="divide-y divide-cizgi">
                     {page.approved_scores.map((score, i) => <li className="py-2" key={i}>
                         <p>{page.games.find((game) => game.id === score.game_id)?.title} · {page.judges.find((judge) => judge.user_id === score.judge_user_id)?.email} · {score.criterion} · {score.score}</p>
                         {score.feedback && <p className="whitespace-pre-wrap text-sm">{score.feedback}</p>}

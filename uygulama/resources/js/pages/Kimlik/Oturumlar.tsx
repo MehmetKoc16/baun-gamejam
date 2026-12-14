@@ -21,7 +21,7 @@ export default function Oturumlar({ sessions }: { sessions: Session[] | null }) 
                 </Form>
             )}
             {rows.length === 0 && <p>Aktif oturum bulunamadı.</p>}
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-cizgi">
                 {rows.map((row) => (
                     <li key={row.reference} className="flex flex-wrap items-start justify-between gap-4 py-4">
                         <div className="min-w-0 space-y-1 break-words">

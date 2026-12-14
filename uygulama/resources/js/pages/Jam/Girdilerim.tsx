@@ -79,11 +79,11 @@ export default function Girdilerim({ page }: { page: PageData }) {
                 )}
             </div>
 
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-ikincil">
                 Son düzenleme tarihi: <strong>{formatDate(page.deadline, page.time_zone)}</strong>
                 {!page.can_edit && ' · Süre doldu, salt okunur.'}
             </p>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-ikincil">
                 Girdileriniz takımlar oluşturulana kadar yalnızca size görünür; takım kurulduğunda yalnız kendi takım arkadaşlarınız görebilir.
             </p>
 
@@ -91,7 +91,7 @@ export default function Girdilerim({ page }: { page: PageData }) {
 
             <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
                 {page.specs.map((spec) => (
-                    <fieldset key={spec.type} className="space-y-3 rounded border border-slate-300 p-4" disabled={!page.can_edit}>
+                    <fieldset key={spec.type} className="space-y-3 rounded-lg border border-cizgi bg-kart p-4" disabled={!page.can_edit}>
                         <legend className="px-2 font-semibold">
                             {typeLabels[spec.type] ?? spec.type} ({spec.count} adet)
                         </legend>
@@ -110,7 +110,7 @@ export default function Girdilerim({ page }: { page: PageData }) {
                                             <input
                                                 id={key}
                                                 type="color"
-                                                className="h-10 w-16 cursor-pointer rounded border border-slate-400 bg-white p-1"
+                                                className="h-10 w-16 cursor-pointer rounded border border-cizgi-koyu bg-kart p-1"
                                                 value={/^#[0-9A-Fa-f]{6}$/.test(val) ? val : '#2563EB'}
                                                 onChange={(ev) => setValues((prev) => ({ ...prev, [key]: ev.target.value.toUpperCase() }))}
                                             />

@@ -9,7 +9,7 @@ export default function Oyunlarim({ event_name, slug, games }: {
     const base = `/etkinlikler/${slug}`;
     return <Shell title={`Jüri oyunlarım · ${event_name}`}>
         <Link className="underline" href={base}>{event_name}</Link>
-        {games.length ? <ul className="divide-y divide-slate-200">
+        {games.length ? <ul className="divide-y divide-cizgi">
             {games.map((game) => <li className="flex justify-between gap-3 py-3" key={game.id}>
                 <Link className="underline" href={`${base}/juri/oyunlar/${game.id}`}>{game.title}</Link>
                 <span className="text-sm">{states[game.status]}</span>

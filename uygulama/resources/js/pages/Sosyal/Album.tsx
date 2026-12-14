@@ -10,7 +10,7 @@ export default function Album({ page }: { page: { event: EventRef; album: AlbumD
             <Link className="text-sm underline" href={`/etkinlikler/${slug}/albumler`}>Tüm albümler</Link>
             {page.album.description && <p className="whitespace-pre-wrap">{page.album.description}</p>}
             {page.posts.length === 0 ? (
-                <p className="text-sm text-slate-600">Bu albümde görebileceğiniz paylaşım yok.</p>
+                <p className="text-sm text-ikincil">Bu albümde görebileceğiniz paylaşım yok.</p>
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {page.posts.map((post) => <PostCard key={post.id} post={post} slug={slug} canInteract={false} timeZone="Europe/Istanbul" />)}

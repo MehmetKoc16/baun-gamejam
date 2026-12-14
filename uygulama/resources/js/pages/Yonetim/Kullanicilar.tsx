@@ -19,7 +19,7 @@ export default function Kullanicilar({ accounts, next }: { accounts: Account[] |
                     </>
                 )}
             </Form>
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-cizgi">
                 {(accounts ?? []).map((account) => (
                     <li className="flex flex-wrap items-center justify-between gap-3 py-4" key={account.id}>
                         <div>

@@ -113,7 +113,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
 
     return (
         <Shell title={`${event.name} — Başvurum`}>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded bg-slate-100 p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cizgi bg-kart p-4 text-sm">
                 <div>
                     <p>Doğrulanan e-posta: <strong>{email}</strong></p>
                     {app && (
@@ -131,7 +131,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                     )}
                     <Form action={`${base}/basvuru/cikis`} method="post">
                         {({ processing }) => (
-                            <button type="submit" className="underline" disabled={processing}>
+                            <button type="submit" className="border-0 bg-transparent px-1 text-vurgu-koyu underline hover:bg-transparent hover:text-murekkep" disabled={processing}>
                                 Başvuru oturumunu kapat
                             </button>
                         )}
@@ -140,7 +140,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
             </div>
 
             {!windowOpen && (
-                <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">
+                <p className="rounded bg-uyari-zemin p-3 text-sm text-uyari">
                     Başvuru penceresi kapalı olduğu için başvuru oluşturulamaz veya değiştirilemez.
                 </p>
             )}
@@ -148,7 +148,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
             {app && windowOpen && app.status !== 'withdrawn' && (
                 <Form action={`${base}/basvurum/geri-cek`} method="post">
                     {({ processing }) => (
-                        <button type="submit" className="rounded border border-red-700 px-3 py-1.5 text-sm text-red-800" disabled={processing}>
+                        <button type="submit" className="rounded border border-hata px-3 py-1.5 text-sm text-hata" disabled={processing}>
                             Başvuruyu geri çek
                         </button>
                     )}
@@ -275,7 +275,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                         </label>
 
                         {fields.length > 0 && (
-                            <div className="space-y-4 border-t border-slate-300 pt-4">
+                            <div className="space-y-4 border-t border-cizgi pt-4">
                                 <h2 className="text-lg font-semibold">Ek bilgiler</h2>
                                 {fields.map((field) => {
                                     const val = answers[field.field_key];

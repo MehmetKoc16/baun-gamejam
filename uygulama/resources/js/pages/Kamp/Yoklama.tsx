@@ -29,7 +29,7 @@ export default function Yoklama({ preview }: { preview: QRPreview }) {
             <EventErrors />
 
             {preview.event_name && (
-                <section className="rounded bg-slate-100 p-4 text-sm space-y-1">
+                <section className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">
                     <p className="font-semibold">{preview.event_name}</p>
                     <p>Eğitim: <strong>{preview.training_title}</strong></p>
                 </section>
@@ -38,7 +38,7 @@ export default function Yoklama({ preview }: { preview: QRPreview }) {
             {preview.message && (
                 <p
                     role={preview.already_recorded ? 'status' : 'alert'}
-                    className={`rounded p-4 text-sm ${preview.already_recorded ? 'bg-slate-100 text-slate-900' : 'bg-red-50 text-red-900'}`}
+                    className={`rounded-lg p-4 text-sm ${preview.already_recorded ? 'bg-zemin-ikincil text-murekkep' : 'bg-hata-zemin text-hata'}`}
                 >
                     {preview.message}
                     {preview.existing_status && ` (Durumunuz: ${statusLabels[preview.existing_status] ?? preview.existing_status})`}
@@ -49,7 +49,7 @@ export default function Yoklama({ preview }: { preview: QRPreview }) {
                 <Form action={`/yoklama/${preview.token}`} method="post" className="space-y-3">
                     {({ processing }) => (
                         <>
-                            <p className="text-sm text-slate-700">
+                            <p className="text-sm text-ikincil">
                                 Yoklamanızı onaylamak için aşağıdaki düğmeye tıklayın.
                             </p>
                             <Submit processing={processing}>Yoklamaya katıl</Submit>

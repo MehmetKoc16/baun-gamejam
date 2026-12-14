@@ -159,29 +159,31 @@ export default function Butce({ page }: { page: BudgetPage }) {
                 <Link className="underline" href={`${base}/envanter`}>Envanter</Link>
                 <DisaAktarBaglantilari url={`${base}/butce/disa-aktar`} />
             </nav>
-            {page.read_only && <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">Etkinlik arşivlendi; mali kayıtlar salt okunur.</p>}
+            {page.read_only && <p className="rounded-lg border border-uyari-cizgi bg-uyari-zemin p-3 text-sm text-uyari">Etkinlik arşivlendi; mali kayıtlar salt okunur.</p>}
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Bütçe özeti (planlanan / gerçekleşen)</h2>
-                {!page.summary.totals?.length && <p className="text-sm text-slate-600">Henüz bütçe kalemi yok.</p>}
+                {!page.summary.totals?.length && <p className="text-sm text-ikincil">Henüz bütçe kalemi yok.</p>}
                 {page.summary.totals?.map((total) => (
-                    <table key={total.currency} className="w-full text-left text-sm">
-                        <caption className="text-left font-medium">{total.currency}</caption>
-                        <thead><tr><th>Başlık</th><th>Planlanan</th><th>Gerçekleşen</th></tr></thead>
-                        <tbody>
-                            <tr><td>Gelir</td><td>{total.planned_income}</td><td>{total.actual_income}</td></tr>
-                            <tr><td>Gider</td><td>{total.planned_expense}</td><td>{total.actual_expense}</td></tr>
-                            <tr><td>Eğitmen ücretleri (hakedişten)</td><td>{total.planned_instructor}</td><td>{total.instructor_cost}</td></tr>
-                            <tr className="font-semibold"><td>Bakiye</td><td></td><td>{total.balance}</td></tr>
-                        </tbody>
-                    </table>
+                    <div key={total.currency} className="tablo-kapsayici">
+                        <table className="w-full text-left text-sm">
+                            <caption className="text-left font-medium">{total.currency}</caption>
+                            <thead><tr><th>Başlık</th><th>Planlanan</th><th>Gerçekleşen</th></tr></thead>
+                            <tbody>
+                                <tr><td>Gelir</td><td>{total.planned_income}</td><td>{total.actual_income}</td></tr>
+                                <tr><td>Gider</td><td>{total.planned_expense}</td><td>{total.actual_expense}</td></tr>
+                                <tr><td>Eğitmen ücretleri (hakedişten)</td><td>{total.planned_instructor}</td><td>{total.instructor_cost}</td></tr>
+                                <tr className="font-semibold"><td>Bakiye</td><td></td><td>{total.balance}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 ))}
             </section>
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Bütçe kalemleri</h2>
                 {lines.map((line) => (
-                    <details key={line.id} className="rounded border border-slate-200 p-3 text-sm">
+                    <details key={line.id} className="rounded-lg border border-cizgi bg-kart p-3 text-sm">
                         <summary className="cursor-pointer">
                             {kinds[line.kind]} · {categories[line.category] ?? line.category} · {line.title} — planlanan {line.planned} {line.currency},
                             gerçekleşen {line.actual}, fark {line.variance}
@@ -253,16 +255,16 @@ export default function Butce({ page }: { page: BudgetPage }) {
 
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Kayıtlar</h2>
-                {!page.entries.length && <p className="text-sm text-slate-600">Henüz kayıt yok.</p>}
+                {!page.entries.length && <p className="text-sm text-ikincil">Henüz kayıt yok.</p>}
                 {page.entries.map((entry) => (
-                    <article key={entry.id} className="space-y-2 rounded border border-slate-200 p-3 text-sm">
+                    <article key={entry.id} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3 text-sm">
                         <h3 className="font-medium">
                             {kinds[entry.kind]} · {entry.line_title} · {entry.occurred_on} · net {entry.net_amount} {entry.currency}
                             {entry.net_amount !== entry.amount && <> (ilk tutar {entry.amount})</>}
                         </h3>
                         <p>{entry.description}{entry.sponsor_name && <> · Sponsor: {entry.sponsor_name}</>} · Kaydeden: {entry.recorder_name}</p>
                         {entry.corrections?.map((c) => (
-                            <p key={c.id} className="border-l-2 border-slate-300 pl-2">
+                            <p key={c.id} className="border-l-2 border-cizgi pl-2">
                                 Düzeltme {c.amount_delta} · {c.reason} · {c.actor_name} · {localDate(c.recorded_at)}
                             </p>
                         ))}
@@ -292,7 +294,7 @@ export default function Butce({ page }: { page: BudgetPage }) {
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Sponsorlar</h2>
                 {page.sponsors.map((sponsor) => (
-                    <details key={sponsor.id} className="rounded border border-slate-200 p-3 text-sm">
+                    <details key={sponsor.id} className="rounded-lg border border-cizgi bg-kart p-3 text-sm">
                         <summary className="cursor-pointer">
                             {sponsor.name} · {levels[sponsor.level] ?? sponsor.level} · {supportTypes[sponsor.support_type]}
                             {sponsor.is_public ? ' · herkese açık' : ' · gizli'} · gelir {sponsor.income_totals || '0'}

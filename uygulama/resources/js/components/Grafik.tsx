@@ -7,7 +7,7 @@ export function CubukGrafik({ title, rows, unit = 'kişi' }: { title: string; ro
         return (
             <figure className="space-y-2">
                 <figcaption className="font-medium">{title}</figcaption>
-                <p className="text-sm text-slate-600">Gösterilecek veri yok.</p>
+                <p className="text-sm text-ikincil">Gösterilecek veri yok.</p>
             </figure>
         );
     }
@@ -29,12 +29,12 @@ export function CubukGrafik({ title, rows, unit = 'kişi' }: { title: string; ro
                     return (
                         <g key={`${row.label}-${index}`}>
                             <text x={labelWidth - 8} y={y + barHeight / 2} textAnchor="end" dominantBaseline="middle"
-                                className="fill-slate-800 text-[12px]">
+                                className="fill-murekkep text-[12px]">
                                 {row.label.length > 26 ? `${row.label.slice(0, 25)}…` : row.label}
                             </text>
-                            <rect x={labelWidth} y={y} width={width} height={barHeight} rx={3} className="fill-blue-800" />
+                            <rect x={labelWidth} y={y} width={width} height={barHeight} rx={3} className="fill-bilgi" />
                             <text x={labelWidth + width + 6} y={y + barHeight / 2} dominantBaseline="middle"
-                                className="fill-slate-900 text-[12px] font-semibold">{row.count}</text>
+                                className="fill-murekkep font-mono text-[12px] font-semibold">{row.count}</text>
                         </g>
                     );
                 })}
@@ -54,9 +54,9 @@ export function CubukGrafik({ title, rows, unit = 'kişi' }: { title: string; ro
 
 export function Sayac({ label, value }: { label: string; value: string | number }) {
     return (
-        <div className="rounded border border-slate-200 p-3">
-            <dt className="text-sm text-slate-600">{label}</dt>
-            <dd className="text-2xl font-semibold">{value}</dd>
+        <div className="rounded-lg border border-cizgi bg-kart p-4">
+            <dt className="text-xs font-medium text-ikincil">{label}</dt>
+            <dd className="mt-1 font-mono text-2xl font-semibold text-murekkep">{value}</dd>
         </div>
     );
 }

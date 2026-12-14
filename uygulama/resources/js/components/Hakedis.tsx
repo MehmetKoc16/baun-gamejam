@@ -110,22 +110,22 @@ export function AdjustmentDetails({ adjustment, currency }: { adjustment: Adjust
 }
 
 export function TotalsTable({ totals }: { totals: PayoutTotals[] }) {
-    if (!totals.length) return <p className="text-sm text-slate-600">Henüz onaylı hakediş yok.</p>;
+    if (!totals.length) return <p className="text-sm text-ikincil">Henüz onaylı hakediş yok.</p>;
     return (
-        <div className="overflow-x-auto">
+        <div className="tablo-kapsayici">
             <table className="w-full min-w-max text-left text-sm">
-                <thead className="bg-slate-100">
+                <thead className="bg-zemin-ikincil">
                     <tr>{['Para birimi', 'Net onaylı süre', 'Toplam hakediş', 'Ödenen', 'Bekleyen'].map((label) => (
                         <th key={label} scope="col" className="px-3 py-2">{label}</th>
                     ))}</tr>
                 </thead>
                 <tbody>{totals.map((total) => (
-                    <tr key={total.currency} className="border-b border-slate-200">
-                        <th scope="row" className="px-3 py-2">{total.currency}</th>
-                        <td className="px-3 py-2">{total.minutes} dk</td>
-                        <td className="px-3 py-2">{total.amount}</td>
-                        <td className="px-3 py-2">{total.paid}</td>
-                        <td className="px-3 py-2">{total.unpaid}</td>
+                    <tr key={total.currency} className="border-b border-cizgi">
+                        <th scope="row" className="px-3 py-2 font-mono">{total.currency}</th>
+                        <td className="px-3 py-2 font-mono">{total.minutes} dk</td>
+                        <td className="px-3 py-2 font-mono">{total.amount}</td>
+                        <td className="px-3 py-2 font-mono">{total.paid}</td>
+                        <td className="px-3 py-2 font-mono">{total.unpaid}</td>
                     </tr>
                 ))}</tbody>
             </table>

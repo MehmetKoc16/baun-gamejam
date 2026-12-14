@@ -21,7 +21,7 @@ export default function EpostaSablonlari({ page }: { page: Page }) {
             </p>
             <EventErrors />
             {page.templates.map((t) => (
-                <section key={t.kind} className="space-y-3 border-t border-slate-300 pt-5">
+                <section key={t.kind} className="space-y-3 border-t border-cizgi pt-5">
                     <h2 className="text-lg font-semibold">{t.label}</h2>
                     <p className="text-sm">
                         {t.custom ? `Özel şablon v${t.version}` : 'Varsayılan şablon'}{t.updated_at && ` · ${formatDate(t.updated_at)}`} ·
@@ -52,7 +52,7 @@ export default function EpostaSablonlari({ page }: { page: Page }) {
                             )}
                         </Form>
                     )}
-                    <details className="rounded bg-slate-100 p-3 text-sm">
+                    <details className="rounded bg-zemin-ikincil p-3 text-sm">
                         <summary>Örnek değerlerle önizleme</summary>
                         <p className="mt-2 font-medium">{t.preview_subject}</p>
                         <p className="whitespace-pre-line">{t.preview_text}</p>

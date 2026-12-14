@@ -61,14 +61,14 @@ export default function Secim({ proposal }: { proposal: SelectionProposal }) {
             </div>
             <EventErrors />
 
-            <div className="rounded bg-slate-100 p-4 text-sm space-y-1">
+            <div className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">
                 <p>
                     Aktif kriter sürümü: <strong>{proposal.active_rubric > 0 ? `v${proposal.active_rubric}` : 'Yok'}</strong>
                     {' · '}Yedek sınırı: <strong>{proposal.waitlist_limit}</strong>
                     {' · '}Öncelik sırası: <strong>{(proposal.priority_order ?? []).join(' → ')}</strong>
                 </p>
                 {!proposal.selection_open && (
-                    <p className="text-amber-800">
+                    <p className="text-uyari">
                         Seçim onayı yalnızca başvuru penceresi kapandıktan sonra ve sonuç yayınlanmadan önce yapılabilir.
                     </p>
                 )}
@@ -89,21 +89,21 @@ export default function Secim({ proposal }: { proposal: SelectionProposal }) {
                     {categories.map((cat) => {
                         const items = cat.items ?? [];
                         return (
-                            <section key={cat.category} className="space-y-3 border-t border-slate-300 pt-4">
+                            <section key={cat.category} className="space-y-3 border-t border-cizgi pt-4">
                                 <h2 className="text-lg font-semibold">
                                     {cat.category} (Kontenjan: {cat.capacity})
                                 </h2>
                                 {items.length === 0 ? (
-                                    <p className="text-sm text-slate-600">Bu kategoride gönderilmiş başvuru yok.</p>
+                                    <p className="text-sm text-ikincil">Bu kategoride gönderilmiş başvuru yok.</p>
                                 ) : (
-                                    <ul className="divide-y divide-slate-200">
+                                    <ul className="divide-y divide-cizgi">
                                         {items.map((item) => (
                                             <li key={item.application_id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
                                                 <div>
                                                     <p className="font-medium">
                                                         {item.rank}. · {item.full_name} ({item.class_year}. sınıf)
                                                     </p>
-                                                    <p className="text-slate-600">
+                                                    <p className="text-ikincil">
                                                         Puan: {item.has_score ? item.total_score : '—'}
                                                         {item.previously_rejected && ' · Önceki ret'}
                                                         {item.priority_class && ' · Öncelikli sınıf'}

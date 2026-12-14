@@ -26,15 +26,15 @@
   }
   </script>
 
-  <link rel="stylesheet" href="/anasayfa/styles.css">
+  <link rel="stylesheet" href="/anasayfa/styles.css?v={{.AssetVersion}}">
 </head>
 <body>
-  <a class="atla-icerik" href="#hero">İçeriğe geç</a>
+  <a class="atla-icerik" href="#takvim">İçeriğe geç</a>
 
-  <!-- 3D Sahne Tuvali -->
+  <!-- 3D Sahne Tuvali (masaüstünde hero arka planı; oyun modunda tam ekran) -->
   <canvas id="sahne-tuval" aria-hidden="true"></canvas>
 
-  <!-- Statik Sürüm Arka Plan Ada Silüeti (WebGL yok / hareket azaltma / no-JS) -->
+  <!-- Statik Arka Plan Ada Silüeti (telefon / WebGL yok / hareket azaltma / no-JS) -->
   <div class="statik-ada" aria-hidden="true">
     <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -47,25 +47,19 @@
           <stop offset="100%" stop-color="var(--renk-vurgu-2)" stop-opacity="0"/>
         </radialGradient>
       </defs>
-      <!-- Su yüzeyi -->
       <path d="M0 430 Q300 418 600 430 T1200 430 L1200 600 L0 600 Z" fill="var(--renk-su)" opacity="0.72"/>
       <path d="M0 465 Q350 455 700 468 T1200 460 L1200 600 L0 600 Z" fill="var(--renk-su)" opacity="0.45"/>
-      <!-- Ada ana kütlesi (low-poly kırık hatlar) -->
       <polygon points="150,435 270,380 410,360 540,260 640,210 740,255 860,330 980,395 1060,435" fill="var(--renk-kara)"/>
       <polygon points="410,360 540,260 640,210 610,365" fill="var(--renk-kara)" opacity="0.85"/>
-      <!-- Volkan ağzı ve kızıl ışık -->
       <circle cx="640" cy="210" r="95" fill="url(#volkan-isik)"/>
       <polygon points="612,224 640,206 668,224" fill="var(--renk-vurgu-1)" opacity="0.85"/>
-      <!-- Sol liman ve fener -->
       <rect x="218" y="346" width="14" height="46" fill="var(--renk-murekkep)" opacity="0.35"/>
       <circle cx="225" cy="342" r="46" fill="url(#fener-isik)"/>
       <circle cx="225" cy="342" r="5" fill="var(--renk-vurgu-2)"/>
       <line x1="175" y1="418" x2="235" y2="418" stroke="var(--renk-murekkep)" stroke-width="3" stroke-opacity="0.3"/>
-      <!-- Kamp çadırları ve ateş -->
       <polygon points="410,360 426,336 442,360" fill="var(--renk-murekkep)" opacity="0.28"/>
       <polygon points="448,360 462,340 476,360" fill="var(--renk-murekkep)" opacity="0.22"/>
       <circle cx="436" cy="364" r="4" fill="var(--renk-vurgu-1)"/>
-      <!-- Sağ tepe kale silüeti -->
       <polygon points="845,332 845,296 857,296 857,306 869,306 869,296 881,296 881,332" fill="var(--renk-murekkep)" opacity="0.3"/>
       <circle cx="863" cy="288" r="3" fill="var(--renk-vurgu-2)"/>
     </svg>
@@ -105,9 +99,10 @@
         </button>
 
         <nav id="ana-menu" class="ana-menu" aria-label="Ana gezinme">
-          <a href="#yolculuk" class="menu-sade-link">Ada</a>
-          <a href="/etkinlikler" class="menu-sade-link">Etkinlikler</a>
-          <a href="/arsiv" class="menu-sade-link">Arşiv</a>
+          <a href="#takvim" class="menu-sade-link">Takvim</a>
+          <a href="#basvuru" class="menu-sade-link">Başvuru</a>
+          <a href="#sss" class="menu-sade-link">SSS</a>
+          <a href="{{.GamesNavURL}}" class="menu-sade-link">Oyunlar</a>
           {{if .SignedIn}}<a href="/oturumlar" class="menu-sade-link">Panelim</a>
           {{else}}<a href="/giris" class="menu-sade-link">Giriş yap</a>{{end}}
           <a href="{{.ApplyURL}}" id="ust-basvur-bag" class="menu-vurgu basvur-tetik">Başvur</a>
@@ -118,7 +113,7 @@
           class="mod-gecis-btn"
           type="button"
           hidden
-        >Sade görünüm</button>
+        >Bilgilere dön</button>
 
         <button
           id="tema-btn"
@@ -140,7 +135,7 @@
     </div>
   </header>
 
-  <!-- 1. AÇILIŞ KATMANI -->
+  <!-- Kısa Açılış Katmanı (masaüstü ilk ziyaret, ~1.4 sn, Atla ile) -->
   <section id="acilis-katmani" class="acilis-katmani" aria-hidden="true" hidden>
     <div class="kod-sahnesi">
       <pre id="kod-blogu" class="kod-blogu"><code id="kod-metni"></code><span id="kod-imlec" class="kod-imlec"></span></pre>
@@ -152,181 +147,291 @@
   </section>
 
   <main id="ana-icerik">
-    <!-- 2. HERO -->
+    <!-- 1. HERO (Tam ekran yüksekliği, ada sahnesi arka planda) -->
     <section id="hero" class="hero">
+      <div class="hero-perde" aria-hidden="true"></div>
       <div class="hero-ic">
+        {{with .Year}}<p class="hero-ust">{{.}} Dönemi</p>{{end}}
         <h1 class="hero-baslik">{{.Name}}</h1>
+        <p class="hero-aciklama">{{.Description}}</p>
 
-        <div class="hero-destek">
-          <p class="hero-aciklama">
-            Kamp boyunca oyununu tasarla, Game Jam’de ekibinle sıfırdan dünyanı derle.
-          </p>
-          {{if .Event}}<p class="hero-sayac" aria-live="polite">
-            Başvuru kapanışına <strong id="geri-sayim">{{.CloseTime}}</strong>
-          </p>{{end}}
-        </div>
+        {{if .Event}}<p class="hero-sayac" aria-live="polite">
+          Başvuru kapanışına <strong id="geri-sayim">{{.CloseTime}}</strong>
+        </p>{{end}}
 
         <div class="hero-eylemler">
-          <a href="{{.ApplyURL}}" class="dugme dugme-birincil basvur-tetik">Başvur</a>
-          <a href="{{.EventURL}}" class="dugme dugme-ikincil">Programı gör</a>
+          <a id="basvur-btn" class="dugme dugme-birincil basvur-tetik" href="{{.ApplyURL}}">Başvur</a>
+          <button id="adayi-kesfet-btn" class="dugme dugme-ikincil" type="button">Adayı keşfet</button>
         </div>
 
-        <ul class="hero-etiketler" aria-label="Etkinlik özeti">
-          {{range .QuotaLabels}}<li>{{.}}</li>{{end}}
-          {{with .TeamLabel}}<li>{{.}}</li>{{end}}
-          {{with .JamDuration}}<li>{{.}}</li>{{end}}
+        <ul class="hero-ozet-tarihler" aria-label="Aşama tarihleri özeti">
+          {{range .Timeline}}
+          <li class="hero-tarih-oge{{if .IsCurrent}} aktif{{end}}">
+            <span class="hero-tarih-ad">{{.Title}}</span>
+            <span class="hero-tarih-deger">{{.DateRange}}</span>
+          </li>
+          {{end}}
         </ul>
-
-        <!-- Görev Günlüğü -->
       </div>
 
-      <p class="kaydir-ipucu" aria-hidden="true">
-        <span>Kaydır: adayı gez</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+      <a class="kaydir-ipucu" href="#takvim">
+        <span>Detayları incele</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-      </p>
+      </a>
     </section>
 
-    <!-- 3. YOLCULUK (4 Bölge) -->
-    <section id="yolculuk" class="yolculuk" aria-label="Etkinlik yolculuğu">
-      <div class="yolculuk-sahne">
-        <div class="bolge-paneller">
-          <article id="bolge-basvuru" class="bolge-panel aktif" data-bolge="basvuru" data-oran="0">
-            <p class="bolge-tarih">{{index .PhaseDates 0}}</p>
-            <h2 class="bolge-baslik">01 · Liman: Başvuru</h2>
-            <p class="bolge-metin">
-              Adaya ilk adım limanda atılır. Programcı ve tasarımcı kontenjanları ayrı değerlendirilir; bireysel başvurular kamp öncesinde dengeli takımlara dönüştürülür.
-            </p>
-            <a class="bolge-bag" href="{{.ApplyURL}}">{{.ApplyLabel}} →</a>
-          </article>
+    <!-- 2. SUNUCUDA ÜRETİLEN İÇERİK BÖLÜMLERİ (karanlıktan aydınlığa zemin geçişi) -->
+    <div class="icerik-akisi">
+      <!-- 2a. Takvim ve Kontenjan -->
+      <section id="takvim" class="icerik-bolum bolum-gece" aria-labelledby="takvim-baslik">
+        <div class="bolum-ic">
+          <header class="bolum-baslik-grubu">
+            <span class="bolge-rozet">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3v4M9 21h6M10 10h4l1 11H9l1-11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="12" cy="7" r="2" fill="var(--renk-vurgu-2)"/>
+              </svg>
+              Liman · Takvim
+            </span>
+            <h2 id="takvim-baslik" class="bolum-baslik">Takvim ve kontenjan</h2>
+            <p class="bolum-alt">Dört aşamada başvurudan ödül törenine etkinliğin takvimi ve katılım koşulları.</p>
+          </header>
 
-          <article id="bolge-kamp" class="bolge-panel" data-bolge="kamp" data-oran="0.33">
-            <p class="bolge-tarih">{{index .PhaseDates 1}}</p>
-            <h2 class="bolge-baslik">02 · Kamp Ateşi: Eğitim Kampı</h2>
-            <p class="bolge-metin">
-              Uygulamalı atölyelerde oyun döngüsü, shader temelleri, ses tasarımı ve takım içi üretim pratikleri işlenir. Her akşam kamp ateşinde prototipler paylaşılır.
-            </p>
-            <a class="bolge-bag" href="{{.EventURL}}">Kamp takvimini incele →</a>
-          </article>
-
-          <article id="bolge-jam" class="bolge-panel" data-bolge="jam" data-oran="0.66">
-            <p class="bolge-tarih">{{index .PhaseDates 2}}{{with .JamDuration}} · {{.}}{{end}}</p>
-            <h2 class="bolge-baslik">03 · Volkan: Game Jam</h2>
-            <p class="bolge-metin">
-              {{.ThemeSentence}} Sönmüş volkanın kızıl ışığı altında fikirden oynanabilir sürüme kesintisiz üretim yapılır.
-            </p>
-            <a class="bolge-bag" href="{{.EventURL}}">Jam kurallarını oku →</a>
-          </article>
-
-          <article id="bolge-odul" class="bolge-panel" data-bolge="odul" data-oran="1">
-            <p class="bolge-tarih">{{index .PhaseDates 3}}</p>
-            <h2 class="bolge-baslik">04 · Kale: Sonuçlar &amp; Ödül</h2>
-            <p class="bolge-metin">
-              Jüri ve katılımcı oylamalarının ardından tüm oyunlar sahnede oynanır. Tepedeki kalede ödüller sahiplerini bulur ve dönem katılım belgeleri düzenlenir.
-            </p>
-            <a class="bolge-bag" href="{{.ResultsURL}}">{{.ResultsLabel}} →</a>
-          </article>
-        </div>
-
-        <nav class="duraklar" aria-label="Ada bölgeleri">
-          <button type="button" class="durak aktif" data-hedef="0" aria-label="1. Bölge: Liman Başvuru" aria-current="step">
-            <span class="durak-nokta"></span>
-            <span class="durak-ad">Liman</span>
-          </button>
-          <button type="button" class="durak" data-hedef="0.33" aria-label="2. Bölge: Kamp Ateşi Eğitim Kampı">
-            <span class="durak-nokta"></span>
-            <span class="durak-ad">Kamp</span>
-          </button>
-          <button type="button" class="durak" data-hedef="0.66" aria-label="3. Bölge: Volkan Game Jam">
-            <span class="durak-nokta"></span>
-            <span class="durak-ad">Volkan</span>
-          </button>
-          <button type="button" class="durak" data-hedef="1" aria-label="4. Bölge: Kale Sonuçlar ve Ödül">
-            <span class="durak-nokta"></span>
-            <span class="durak-ad">Kale</span>
-          </button>
-        </nav>
-      </div>
-    </section>
-
-    <!-- 4. KAPANIŞ -->
-    <section id="kapanis" class="kapanis">
-      <div class="kapanis-ic">
-        <p class="kapanis-ust">{{with .Year}}{{.}} Dönemi{{else}}Game Jam{{end}}</p>
-        <h2 class="kapanis-baslik">{{.ApplyTitle}}</h2>
-        <p class="kapanis-metin">
-          {{if .Event}}{{.QuotaText}}{{else}}Etkinlikleri ve başvuru koşullarını görmek için etkinlik listesine git.{{end}}
-        </p>
-        <div class="kapanis-eylem">
-          <a id="basvur-btn" class="dugme dugme-birincil basvur-tetik" href="{{.ApplyURL}}">Başvur</a>
-        </div>
-        <section class="gorev-gunlugu" aria-labelledby="gorevler-baslik">
-          <div class="gorev-ust">
-            <h2 id="gorevler-baslik" class="gorev-baslik">Görevler</h2>
-            {{if .Event}}<div class="gorev-ilerleme-sarici">
-              <span id="gorev-ilerleme-metin" class="gorev-ilerleme-metin">Başvuru süreci</span>
-              <div
-                id="gorev-ilerleme-cubuk"
-                class="gorev-ilerleme-cubuk"
-                role="progressbar"
-                aria-label="Başvuru kapanışına kadar geçen süre"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="0"
-              >
-                <span id="gorev-ilerleme-dolgu" class="gorev-ilerleme-dolgu"></span>
+          <ol class="zaman-cizelgesi" aria-label="Etkinlik aşamaları">
+            {{range .Timeline}}
+            <li class="asama-kart" data-durum="{{.Status}}"{{if .IsCurrent}} aria-current="step"{{end}}>
+              <div class="asama-ust">
+                <span class="asama-no">{{.Number}} · {{.Zone}}</span>
+                <span class="asama-durum">{{.StatusLabel}}</span>
               </div>
-            </div>{{end}}
-          </div>
-
-          <ol class="gorev-liste" id="gorev-liste">
-            <li class="gorev-oge" data-gorev="1" data-durum="yakinda">
-              <span class="gorev-no">01</span>
-              <span class="gorev-icerik">
-                <span class="gorev-ad">Başvur</span>
-                <span class="gorev-tarih">{{index .PhaseDates 0}}</span>
-              </span>
-              <span class="gorev-durum">Yakında</span>
+              <h3 class="asama-ad">{{.Title}}</h3>
+              <p class="asama-tarih">{{.DateRange}}</p>
+              <a class="asama-bag" href="{{.ActionURL}}">{{.ActionLabel}} →</a>
             </li>
-            <li class="gorev-oge" data-gorev="2" data-durum="yakinda">
-              <span class="gorev-no">02</span>
-              <span class="gorev-icerik">
-                <span class="gorev-ad">Kampa katıl</span>
-                <span class="gorev-tarih">{{index .PhaseDates 1}}</span>
-              </span>
-              <span class="gorev-durum">Yakında</span>
-            </li>
-            <li class="gorev-oge" data-gorev="3" data-durum="yakinda">
-              <span class="gorev-no">03</span>
-              <span class="gorev-icerik">
-                <span class="gorev-ad">{{with .JamDuration}}{{.}} hayatta kal{{else}}Game Jam’e katıl{{end}}</span>
-                <span class="gorev-tarih">{{index .PhaseDates 2}}</span>
-              </span>
-              <span class="gorev-durum">Yakında</span>
-            </li>
-            <li class="gorev-oge" data-gorev="4" data-durum="yakinda">
-              <span class="gorev-no">04</span>
-              <span class="gorev-icerik">
-                <span class="gorev-ad">Ödül töreni</span>
-                <span class="gorev-tarih">{{index .PhaseDates 3}}</span>
-              </span>
-              <span class="gorev-durum">Yakında</span>
-            </li>
+            {{end}}
           </ol>
-        </section>
-      </div>
 
+          {{if .HasFacts}}
+          <div class="kosul-seridi" aria-label="Kontenjan ve kurallar">
+            {{range .QuotaCards}}
+            <div class="kosul-kart">
+              <span class="kosul-etiket">Kontenjan · {{.CategoryLabel}}</span>
+              <strong class="kosul-deger">{{.Capacity}}</strong>
+              <span class="kosul-aciklama">{{.CountText}}</span>
+            </div>
+            {{end}}
+
+            {{if .TeamSummary}}
+            <div class="kosul-kart">
+              <span class="kosul-etiket">Takım yapısı</span>
+              <strong class="kosul-deger">{{.TeamSummary}}</strong>
+              {{with .TeamDetail}}<span class="kosul-aciklama">{{.}}</span>{{end}}
+            </div>
+            {{end}}
+
+            {{if .AttendanceText}}
+            <div class="kosul-kart">
+              <span class="kosul-etiket">Devam şartı</span>
+              <strong class="kosul-deger">{{.AttendanceText}}</strong>
+              <span class="kosul-aciklama">Kamp oturumlarında QR yoklama</span>
+            </div>
+            {{end}}
+
+            {{if .JamDuration}}
+            <div class="kosul-kart">
+              <span class="kosul-etiket">Maraton süresi</span>
+              <strong class="kosul-deger">{{.JamDuration}}</strong>
+              <span class="kosul-aciklama">Kesintisiz oyun geliştirme</span>
+            </div>
+            {{end}}
+          </div>
+          {{end}}
+        </div>
+      </section>
+
+      <!-- 2b. Başvuru Adımları -->
+      <section id="basvuru" class="icerik-bolum bolum-alacakaranlik" aria-labelledby="basvuru-baslik">
+        <div class="bolum-ic">
+          <header class="bolum-baslik-grubu">
+            <span class="bolge-rozet">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/>
+                <polygon points="15,9 13,13 9,15 11,11" fill="var(--renk-vurgu-2)"/>
+              </svg>
+              Liman · Süreç
+            </span>
+            <h2 id="basvuru-baslik" class="bolum-baslik">Başvuru adımları</h2>
+            <p class="bolum-alt">İlk başvurudan sertifikaya kadar altı adımda süreç nasıl işler?</p>
+          </header>
+
+          <ol class="adim-liste">
+            {{range .Steps}}
+            <li class="adim-oge">
+              <span class="adim-no" aria-hidden="true">{{.Number}}</span>
+              <div class="adim-govde">
+                <h3 class="adim-baslik">{{.Title}}</h3>
+                <p class="adim-metin">{{.Description}}</p>
+              </div>
+            </li>
+            {{end}}
+          </ol>
+
+          <div class="surec-eylem">
+            <div class="surec-eylem-metin">
+              <strong class="surec-durum">{{.ApplyTitle}}</strong>
+              <span>{{.QuotaText}}</span>
+            </div>
+            <a class="dugme dugme-birincil basvur-tetik" href="{{.ApplyURL}}">{{.ApplyLabel}}</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2c. Sık Sorulan Sorular -->
+      <section id="sss" class="icerik-bolum bolum-safak" aria-labelledby="sss-baslik">
+        <div class="bolum-ic">
+          <header class="bolum-baslik-grubu">
+            <span class="bolge-rozet">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3c2.5 3.5 5 6 5 10a5 5 0 0 1-10 0c0-2.5 1.4-4.8 3-6.5 0 1.8.8 3 2 3.5-.5-2.2-.8-4.5 0-7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              </svg>
+              Kamp · SSS
+            </span>
+            <h2 id="sss-baslik" class="bolum-baslik">Sık sorulan sorular</h2>
+            <p class="bolum-alt">Başvuru, takım kurma, devam şartı ve oyun teslimi hakkında merak edilenler.</p>
+          </header>
+
+          <div class="sss-liste">
+            {{range .FAQs}}
+            <details class="sss-oge">
+              <summary class="sss-soru">{{.Question}}</summary>
+              <p class="sss-cevap">{{.Answer}}</p>
+            </details>
+            {{end}}
+          </div>
+        </div>
+      </section>
+
+      <!-- 2d. Geçmiş Oyunlar ve Kazananlar -->
+      {{if .PastGames}}
+      <section id="oyunlar" class="icerik-bolum bolum-gun" aria-labelledby="oyunlar-baslik">
+        <div class="bolum-ic">
+          <header class="bolum-baslik-satir">
+            <div class="bolum-baslik-grubu">
+              <span class="bolge-rozet">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 19 10 7h4l6 12H4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                  <path d="M10 7c1-2 3-2 4 0" stroke="var(--renk-vurgu-1)" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                Volkan · Arşiv
+              </span>
+              <h2 id="oyunlar-baslik" class="bolum-baslik">Geçmiş oyunlar ve kazananlar</h2>
+              <p class="bolum-alt">Önceki dönemlerde geliştirilen ve sonuçları açıklanan yayınlanmış oyunlar.</p>
+            </div>
+            <a class="bolum-bag" href="/arsiv">Arşivi gör →</a>
+          </header>
+
+          <div class="oyun-izgara">
+            {{range .PastGames}}
+            <article class="oyun-kart">
+              <a class="oyun-kart-bag" href="{{.URL}}">
+                <div class="oyun-kapak">
+                  {{if .CoverURL}}
+                  <img src="{{.CoverURL}}" alt="{{.Title}}" loading="lazy">
+                  {{else}}
+                  <div class="oyun-kapak-bos" aria-hidden="true">
+                    <span>{{.EventYear}}</span>
+                  </div>
+                  {{end}}
+                  {{with .AwardLabel}}<span class="oyun-odul">{{.}}</span>{{end}}
+                </div>
+                <div class="oyun-bilgi">
+                  <h3 class="oyun-ad">{{.Title}}</h3>
+                  <p class="oyun-takim">{{.TeamName}}</p>
+                  <p class="oyun-donem">{{.EventName}} · {{.EventYear}}</p>
+                </div>
+              </a>
+            </article>
+            {{end}}
+          </div>
+        </div>
+      </section>
+      {{end}}
+
+      <!-- 2e. Sponsorlar ve Ekip -->
+      {{if .HasSupporters}}
+      <section id="destekciler" class="icerik-bolum bolum-aydinlik" aria-labelledby="destekciler-baslik">
+        <div class="bolum-ic">
+          <header class="bolum-baslik-grubu">
+            <span class="bolge-rozet">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 20V8h3v3h2V8h4v3h2V8h3v12H5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Kale · Destekçiler
+            </span>
+            <h2 id="destekciler-baslik" class="bolum-baslik">Sponsorlar ve ekip</h2>
+          </header>
+
+          {{if .Sponsors}}
+          <div class="destek-altbolum">
+            <h3 class="destek-altbaslik">Sponsorlar</h3>
+            <ul class="sponsor-serit">
+              {{range .Sponsors}}
+              <li class="sponsor-oge">
+                {{if .WebsiteURL}}
+                <a class="sponsor-kart" href="{{.WebsiteURL}}" target="_blank" rel="noopener noreferrer">
+                  {{if .LogoURL}}<img class="sponsor-logo" src="{{.LogoURL}}" alt="{{.Name}}" loading="lazy">{{end}}
+                  <span class="sponsor-ad">{{.Name}}</span>
+                  <span class="sponsor-duzey">{{.LevelLabel}}</span>
+                </a>
+                {{else}}
+                <div class="sponsor-kart">
+                  {{if .LogoURL}}<img class="sponsor-logo" src="{{.LogoURL}}" alt="{{.Name}}" loading="lazy">{{end}}
+                  <span class="sponsor-ad">{{.Name}}</span>
+                  <span class="sponsor-duzey">{{.LevelLabel}}</span>
+                </div>
+                {{end}}
+              </li>
+              {{end}}
+            </ul>
+          </div>
+          {{end}}
+
+          {{if .CrewGroups}}
+          <div class="destek-altbolum" id="ekip-bolumu">
+            <h3 class="destek-altbaslik">Ekip</h3>
+            <div class="ekip-izgara">
+              {{range .CrewGroups}}
+              <div class="ekip-grup">
+                <h4 class="ekip-rol">{{.RoleLabel}}</h4>
+                <ul class="ekip-liste">
+                  {{range .Names}}<li>{{.}}</li>{{end}}
+                </ul>
+              </div>
+              {{end}}
+            </div>
+          </div>
+          {{end}}
+        </div>
+      </section>
+      {{end}}
+
+      <!-- 2f. Alt Bilgi -->
       <footer class="altbilgi">
-        <p class="altbilgi-telif">Balıkesir Üniversitesi Oyun Geliştirme Topluluğu{{with .Year}} · {{.}}{{end}}</p>
-        <nav class="altbilgi-baglar" aria-label="Altbilgi bağlantıları">
-          {{with .ContactURL}}<a href="{{.}}">İletişim</a>{{end}}
-          <a href="{{.EventURL}}">Kurallar</a>
-          <a href="/arsiv">Arşiv</a>
-          <a href="/sertifika-dogrula">Belge doğrula</a>
-        </nav>
+        <div class="altbilgi-ic">
+          <p class="altbilgi-telif">Balıkesir Üniversitesi Oyun Geliştirme Topluluğu{{with .Year}} · {{.}}{{end}}</p>
+          <nav class="altbilgi-baglar" aria-label="Altbilgi bağlantıları">
+            <a href="/etkinlikler">Etkinlikler</a>
+            <a href="/arsiv">Arşiv</a>
+            <a href="/sertifika-dogrula">Sertifika doğrula</a>
+            {{if .SignedIn}}<a href="/oturumlar">Panelim</a>
+            {{else}}<a href="/giris">Giriş yap</a>{{end}}
+            {{with .ContactURL}}<a href="{{.}}">İletişim</a>{{end}}
+          </nav>
+        </div>
       </footer>
-    </section>
+    </div>
   </main>
 
   <!-- Tıklanabilir Ada Bölge Etiketi (fare imleci yanında) -->
@@ -347,7 +452,7 @@
     </span>
   </div>
 
-  <!-- Oyun HUD (sağ alt; telefonda alt kenar) -->
+  <!-- Oyun HUD (yalnız oyun modunda görünür) -->
   <aside id="oyun-hud" class="oyun-hud" aria-label="Etkileşim araçları">
     <span id="hud-bug" class="hud-sayac" data-sahne-gerekli aria-live="polite" title="Adada gizli bug'ları bul">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -404,45 +509,15 @@
     </div>
   </div>
 
-  <!-- Dokunmatik Sanal Joystick (v2 dümen + v3 oyun modu ortak) -->
+  <!-- Dokunmatik Sanal Joystick -->
   <div id="sanal-joystick" class="sanal-joystick" role="application" aria-label="Gemi yönlendirme kolu" hidden>
     <div class="joystick-taban">
       <div id="joystick-topuz" class="joystick-topuz"></div>
     </div>
   </div>
 
-  <!-- Mod Seçim Kartları (v3) -->
-  <div
-    id="mod-secim-katmani"
-    class="mod-secim-katmani"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="mod-secim-baslik"
-    hidden
-  >
-    <div class="mod-secim-kutu">
-      <p class="mod-secim-ust">BAÜN Game Jam ’27</p>
-      <h2 id="mod-secim-baslik" class="mod-secim-baslik">Adayı nasıl keşfetmek istersin?</h2>
-      <div class="mod-secim-izgara">
-        <button id="mod-oyna-btn" class="mod-kart mod-kart-birincil" type="button">
-          <span class="mod-kart-etiket">Etkileşimli keşif</span>
-          <strong class="mod-kart-baslik">Oyna: adayı gemiyle keşfet</strong>
-          <span class="mod-kart-aciklama">Dört iskeleye yelken aç, karakterlerle konuş, şişelerdeki soruları topla.</span>
-          <span id="mod-oyna-uyari" class="mod-kart-uyari" hidden></span>
-        </button>
-
-        <button id="mod-sade-btn" class="mod-kart" type="button">
-          <span class="mod-kart-etiket">Klasik akış</span>
-          <strong class="mod-kart-baslik">Hızlı bakış: sade sayfa</strong>
-          <span class="mod-kart-aciklama">Tüm etkinlik takvimini, kuralları ve başvuru bilgilerini doğrudan oku.</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Oyun Modu Arayüz Katmanı (v3) -->
+  <!-- Oyun Modu Arayüz Katmanı -->
   <div id="oyun-katmani" class="oyun-katmani" hidden>
-    <!-- Pusula Şeridi (üst orta) -->
     <section id="pusula-serit" class="pusula-serit" aria-label="Hedef pusulası">
       <div class="pusula-ust">
         <span id="pusula-hedef" class="pusula-hedef">Liman</span>
@@ -458,7 +533,6 @@
       </div>
     </section>
 
-    <!-- Oyun Modu Yarış Göstergesi (yalnız yarış başlayınca) -->
     <div id="oyun-yaris-hud" class="oyun-yaris-hud" role="status" aria-live="polite" hidden>
       <span id="oyun-yaris-sure" class="yaris-sure">00:00.00</span>
       <span class="yaris-ayirici" aria-hidden="true">·</span>
@@ -466,12 +540,10 @@
       <span id="oyun-yaris-sonuc" class="yaris-sonuc" hidden></span>
     </div>
 
-    <!-- Hareket Azaltma Bilgi Satırı -->
     <p id="oyun-hareket-uyari" class="oyun-hareket-uyari" role="status" hidden>
       Hareket azaltma açık: kamera geçişleri kısaltıldı
     </p>
 
-    <!-- Görev Günlüğü (sol üst, katlanabilir) -->
     <aside id="oyun-gorev" class="oyun-gorev" aria-label="Oyun görev günlüğü">
       <button
         id="oyun-gorev-ac-btn"
@@ -522,7 +594,6 @@
       </div>
     </aside>
 
-    <!-- Telsiz Kutusu (sol alt, küçük) -->
     <aside id="telsiz-kutu" class="telsiz-kutu" role="status" aria-live="polite" aria-atomic="true" hidden>
       <div class="telsiz-ust">
         <span class="telsiz-etiket">Telsiz · Fener Bekçisi</span>
@@ -536,19 +607,16 @@
       </div>
     </aside>
 
-    <!-- Karaya Çık İstemi (alt orta) -->
     <button id="karaya-cik-btn" class="karaya-cik-btn" type="button" hidden>
       <span id="karaya-cik-bolge" class="karaya-cik-bolge">Liman</span>
       <span class="karaya-cik-yazi">Karaya çık</span>
       <kbd class="karaya-cik-tus">E</kbd>
     </button>
 
-    <!-- Masaüstü Kontrol İpucu -->
     <div id="oyun-kontrol-ipucu" class="oyun-kontrol-ipucu" aria-hidden="true">
       W/S hız · A/D dümen · E karaya çık
     </div>
 
-    <!-- Diyalog Kutusu (alt orta) -->
     <section
       id="diyalog-kutu"
       class="diyalog-kutu"
@@ -572,7 +640,6 @@
       </footer>
     </section>
 
-    <!-- Bilgi Paneli (sağ; telefonda alttan) -->
     <section
       id="bilgi-panel"
       class="bilgi-panel"
@@ -596,7 +663,6 @@
       </footer>
     </section>
 
-    <!-- Şişe Kartı (ortada kısa kart) -->
     <aside id="sise-kart" class="sise-kart" role="status" aria-live="polite" aria-atomic="true" hidden>
       <header class="sise-kart-ust">
         <span id="sise-etiket" class="sise-etiket">Şişe 1/6</span>
@@ -608,7 +674,6 @@
       <p id="sise-cevap" class="sise-cevap"></p>
     </aside>
 
-    <!-- Final Kartı (ada derlendi) -->
     <div
       id="final-kart"
       class="final-kart-katman"
@@ -661,9 +726,7 @@
     </div>
   </dialog>
 
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
   <script type="application/json" id="etkinlik-verisi">{{.Event}}</script>
-  <script type="module" src="/anasayfa/arayuz.js"></script>
+  <script type="module" src="/anasayfa/arayuz.js?v={{.AssetVersion}}"></script>
 </body>
 </html>

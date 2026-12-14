@@ -157,10 +157,10 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
 
             <Errors errors={errors} />
 
-            <section className="rounded border border-slate-300 bg-slate-50 p-4 space-y-2">
+            <section className="rounded-lg border border-cizgi bg-kart p-4 space-y-2">
                 <h2 className="text-lg font-semibold">Geri sayım</h2>
                 <p className="text-2xl font-mono font-semibold">{formatRemaining(remaining)}</p>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-ikincil">
                     Teslim son tarihi: {formatDate(workspace.effective_submission_deadline, workspace.time_zone)}
                 </p>
                 {workspace.game_summary && (
@@ -172,7 +172,7 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                 )}
             </section>
 
-            <section className="rounded border border-slate-300 p-4 space-y-2">
+            <section className="rounded-lg border border-cizgi bg-kart p-4 space-y-2">
                 <h2 className="text-lg font-semibold">Game Jam Teması</h2>
                 {workspace.theme ? (
                     <div className="space-y-2">
@@ -180,18 +180,18 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                         <p className="whitespace-pre-wrap">{workspace.theme.description}</p>
                     </div>
                 ) : (
-                    <p className="text-slate-600">Tema henüz açıklanmadı. Belirlenen saatte burada otomatik olarak görünecektir.</p>
+                    <p className="text-ikincil">Tema henüz açıklanmadı. Belirlenen saatte burada otomatik olarak görünecektir.</p>
                 )}
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <div className="flex flex-wrap items-center gap-4">
                     {workspace.logo_url && (
-                        <img src={workspace.logo_url} alt={`${workspace.team.name} logosu`} className="h-16 w-16 rounded border border-slate-300 object-cover" />
+                        <img src={workspace.logo_url} alt={`${workspace.team.name} logosu`} className="h-16 w-16 rounded border border-cizgi object-cover" />
                     )}
                     <div>
                         <h2 className="text-lg font-semibold">{workspace.team.name}</h2>
-                        {workspace.team.profile && <p className="whitespace-pre-wrap text-sm text-slate-700">{workspace.team.profile}</p>}
+                        {workspace.team.profile && <p className="whitespace-pre-wrap text-sm text-ikincil">{workspace.team.profile}</p>}
                         {workspace.team.repository_url && (
                             <p className="text-sm">
                                 GitHub deposu: <a className="underline" href={workspace.team.repository_url} target="_blank" rel="noreferrer">{workspace.team.repository_url}</a>
@@ -205,7 +205,7 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                         action={teamBase}
                         method="post"
                         encType="multipart/form-data"
-                        className="max-w-2xl space-y-3 rounded border border-slate-200 p-4"
+                        className="max-w-2xl space-y-3 rounded-lg border border-cizgi bg-kart p-4"
                     >
                         {({ processing }) => (
                             <>
@@ -235,10 +235,10 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                 )}
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Takım görevleri</h2>
                 {canWriteTeam && (
-                    <Form action={`${teamBase}/gorevler`} method="post" className="max-w-2xl space-y-2 rounded border border-slate-200 p-4" resetOnSuccess>
+                    <Form action={`${teamBase}/gorevler`} method="post" className="max-w-2xl space-y-2 rounded-lg border border-cizgi bg-kart p-4" resetOnSuccess>
                         {({ processing }) => (
                             <>
                                 <h3 className="font-semibold">Yeni görev ekle</h3>
@@ -267,17 +267,17 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                     </Form>
                 )}
                 {workspace.tasks.length === 0 ? (
-                    <p className="text-sm text-slate-600">Henüz görev eklenmemiş.</p>
+                    <p className="text-sm text-ikincil">Henüz görev eklenmemiş.</p>
                 ) : (
-                    <ul className="divide-y divide-slate-200">
+                    <ul className="divide-y divide-cizgi">
                         {workspace.tasks.map((t) => (
                             <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                                 <div className="space-y-1">
                                     <p className="font-medium">
-                                        {t.title} <span className="text-xs rounded bg-slate-200 px-2 py-0.5">{taskStatusLabels[t.status]}</span>
+                                        {t.title} <span className="text-xs rounded bg-zemin-ikincil px-2 py-0.5">{taskStatusLabels[t.status]}</span>
                                     </p>
-                                    {t.body && <p className="text-sm text-slate-600 whitespace-pre-wrap">{t.body}</p>}
-                                    <p className="text-xs text-slate-500">
+                                    {t.body && <p className="text-sm text-ikincil whitespace-pre-wrap">{t.body}</p>}
+                                    <p className="text-xs text-ikincil">
                                         {t.assignee_name ? `Atanan: ${t.assignee_name}` : 'Atanmadı'}
                                     </p>
                                 </div>
@@ -308,10 +308,10 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                 )}
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Devlog</h2>
                 {canWriteTeam && (
-                    <Form action={`${teamBase}/devlog`} method="post" className="max-w-2xl space-y-2 rounded border border-slate-200 p-4" resetOnSuccess>
+                    <Form action={`${teamBase}/devlog`} method="post" className="max-w-2xl space-y-2 rounded-lg border border-cizgi bg-kart p-4" resetOnSuccess>
                         {({ processing }) => (
                             <>
                                 <label className="block space-y-1">
@@ -326,12 +326,12 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                     </Form>
                 )}
                 {workspace.devlogs.length === 0 ? (
-                    <p className="text-sm text-slate-600">Henüz devlog girişi yok.</p>
+                    <p className="text-sm text-ikincil">Henüz devlog girişi yok.</p>
                 ) : (
                     <ul className="space-y-3">
                         {workspace.devlogs.map((d) => (
-                            <li key={d.id} className="rounded border border-slate-200 p-3 space-y-1">
-                                <p className="text-xs text-slate-500">
+                            <li key={d.id} className="rounded-lg border border-cizgi bg-kart p-3 space-y-1">
+                                <p className="text-xs text-ikincil">
                                     {d.author_name} · {formatDate(d.created_at, workspace.time_zone)}
                                 </p>
                                 <p className="whitespace-pre-wrap text-sm">{d.body}</p>
@@ -341,10 +341,10 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                 )}
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Eğitmen destek talepleri</h2>
                 {canWriteTeam && (
-                    <Form action={`${teamBase}/destek`} method="post" className="max-w-2xl space-y-2 rounded border border-slate-200 p-4" resetOnSuccess>
+                    <Form action={`${teamBase}/destek`} method="post" className="max-w-2xl space-y-2 rounded-lg border border-cizgi bg-kart p-4" resetOnSuccess>
                         {({ processing }) => (
                             <>
                                 <h3 className="font-semibold">Destek talebi aç</h3>
@@ -364,17 +364,17 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                     </Form>
                 )}
                 {workspace.support_requests.length === 0 ? (
-                    <p className="text-sm text-slate-600">Henüz destek talebi açılmamış.</p>
+                    <p className="text-sm text-ikincil">Henüz destek talebi açılmamış.</p>
                 ) : (
                     <ul className="space-y-2">
                         {workspace.support_requests.map((sr) => (
-                            <li key={sr.id} className="rounded border border-slate-200 p-3 space-y-1 text-sm">
+                            <li key={sr.id} className="rounded-lg border border-cizgi bg-kart p-3 space-y-1 text-sm">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="font-medium">{sr.title}</span>
-                                    <span className="rounded bg-slate-200 px-2 py-0.5 text-xs">{supportStatusLabels[sr.status]}</span>
+                                    <span className="rounded bg-zemin-ikincil px-2 py-0.5 text-xs">{supportStatusLabels[sr.status]}</span>
                                 </div>
-                                <p className="whitespace-pre-wrap text-slate-700">{sr.body}</p>
-                                <p className="text-xs text-slate-500">
+                                <p className="whitespace-pre-wrap text-ikincil">{sr.body}</p>
+                                <p className="text-xs text-ikincil">
                                     Açan: {sr.opened_by_name}
                                     {sr.assigned_name ? ` · Üstlenen: ${sr.assigned_name}` : ''}
                                     {sr.resolved_at ? ` · Çözüldü: ${formatDate(sr.resolved_at, workspace.time_zone)}` : ''}
@@ -385,35 +385,35 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                 )}
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Takım üyeleri</h2>
-                <ul className="divide-y divide-slate-200">
+                <ul className="divide-y divide-cizgi">
                     {workspace.team.members.map((m) => (
                         <li key={m.id} className="flex items-center justify-between py-2">
                             <span className="font-medium">{m.public_name}</span>
-                            <span className="text-sm text-slate-600">{categoryLabels[m.category] ?? m.category}</span>
+                            <span className="text-sm text-ikincil">{categoryLabels[m.category] ?? m.category}</span>
                         </li>
                     ))}
                 </ul>
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Takımın yaratıcı girdileri</h2>
                 <div className="space-y-4">
                     {workspace.creative_inputs.map((group) => (
-                        <div key={group.user_id} className="rounded border border-slate-200 p-3 space-y-2">
+                        <div key={group.user_id} className="rounded-lg border border-cizgi bg-kart p-3 space-y-2">
                             <p className="font-medium">
-                                {group.public_name} <span className="text-sm text-slate-600">({categoryLabels[group.category] ?? group.category})</span>
+                                {group.public_name} <span className="text-sm text-ikincil">({categoryLabels[group.category] ?? group.category})</span>
                             </p>
                             {group.items.length === 0 ? (
-                                <p className="text-sm text-slate-500">Henüz yaratıcı girdi girilmemiş.</p>
+                                <p className="text-sm text-ikincil">Henüz yaratıcı girdi girilmemiş.</p>
                             ) : (
                                 <ul className="space-y-1 text-sm">
                                     {group.items.map((it) => (
                                         <li key={`${it.input_type}-${it.position}`} className="flex items-center gap-2">
                                             <span className="font-medium">{it.input_type} #{it.position}:</span>
                                             {(it.input_type === 'renk' || it.input_type.startsWith('renk_')) && /^#[0-9A-Fa-f]{6}$/.test(it.input_value) && (
-                                                <span className="inline-block h-4 w-4 rounded border border-slate-400" style={{ backgroundColor: it.input_value }} />
+                                                <span className="inline-block h-4 w-4 rounded border border-cizgi-koyu" style={{ backgroundColor: it.input_value }} />
                                             )}
                                             <span>{it.input_value}</span>
                                         </li>
@@ -426,23 +426,23 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
             </section>
 
             {workspace.rules_text && (
-                <section className="space-y-2 border-t border-slate-300 pt-5">
+                <section className="space-y-2 border-t border-cizgi pt-5">
                     <h2 className="text-lg font-semibold">Etkinlik kuralları</h2>
                     <p className="whitespace-pre-wrap text-sm">{workspace.rules_text}</p>
                 </section>
             )}
 
             {workspace.is_participant && workspace.event.status !== 'archived' && (
-                <section className="space-y-3 border-t border-slate-300 pt-5">
-                    <h2 className="text-lg font-semibold text-red-800">Etkinlikten ayrıl</h2>
-                    <p className="text-sm text-slate-600">
+                <section className="space-y-3 border-t border-cizgi pt-5">
+                    <h2 className="text-lg font-semibold text-hata">Etkinlikten ayrıl</h2>
+                    <p className="text-sm text-ikincil">
                         Etkinlikten ayrıldığınızda takım üyeliğiniz sonlanır ve bu çalışma alanına erişiminiz anında kapatılır.
                     </p>
                     <Form action={`/etkinlikler/${workspace.event.slug}/ayril`} method="post" className="max-w-lg space-y-2">
                         {({ processing }) => (
                             <>
                                 <input className={inputClass} name="reason" placeholder="Ayrılma gerekçeniz (isteğe bağlı)" maxLength={500} />
-                                <button type="submit" className="rounded bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
+                                <button type="submit" className="rounded bg-hata px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
                                     Etkinlikten ayrıl
                                 </button>
                             </>

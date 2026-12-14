@@ -29,7 +29,7 @@ export default function Degerlendir({ slug, review }: { slug: string; review: {
         {version.description && <p className="whitespace-pre-wrap">{version.description}</p>}
         {version.play_instructions && <p className="whitespace-pre-wrap">{version.play_instructions}</p>}
         {version.html5_play_url && <iframe src={version.html5_play_url} title={version.title} sandbox="allow-scripts allow-pointer-lock"
-            referrerPolicy="no-referrer" className="h-[540px] w-full rounded border border-slate-300 bg-black" />}
+            referrerPolicy="no-referrer" className="h-[540px] w-full rounded border border-cizgi bg-black" />}
         <ul className="space-y-1">
             {version.download_url && <li><a className="underline" href={version.download_url}>Oyun bağlantısı</a></li>}
             {version.assets.filter((asset) => asset.asset_type !== 'html5').map((asset) =>
@@ -38,7 +38,7 @@ export default function Degerlendir({ slug, review }: { slug: string; review: {
         {review.locked && <p>Değerlendirme değişikliğe kapalı.</p>}
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(false); }}>
             <Errors errors={form.errors} />
-            {review.criteria.map((criterion, i) => <fieldset className="space-y-2 rounded border border-slate-300 p-3"
+            {review.criteria.map((criterion, i) => <fieldset className="space-y-2 rounded-lg border border-cizgi bg-kart p-3"
                 key={criterion.id} disabled={review.locked}>
                 <legend className="font-semibold">{criterion.label} · %{criterion.weight}</legend>
                 <label className="block space-y-1">Puan ({criterion.min_score}–{criterion.max_score})

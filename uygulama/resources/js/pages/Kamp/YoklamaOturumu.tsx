@@ -182,7 +182,7 @@ export default function YoklamaOturumu({ detail }: { detail: SessionDetail }) {
             </div>
             <EventErrors />
 
-            <section className="rounded bg-slate-100 p-4 text-sm space-y-2">
+            <section className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
                         <p>
@@ -205,7 +205,7 @@ export default function YoklamaOturumu({ detail }: { detail: SessionDetail }) {
                         </div>
                     )}
                 </div>
-                <p className="text-slate-700">
+                <p className="text-ikincil">
                     Canlı sayaç: <strong>{livePresent}</strong> katıldı · <strong>{liveLate}</strong> geç ·{' '}
                     <strong>{detail.counts.excused}</strong> mazeretli · <strong>{detail.counts.unexcused}</strong> mazeretsiz ·{' '}
                     Toplam <strong>{liveTotal}</strong> aktif katılımcı
@@ -213,7 +213,7 @@ export default function YoklamaOturumu({ detail }: { detail: SessionDetail }) {
             </section>
 
             {session.status === 'scheduled' && (
-                <section className="space-y-4 border-t border-slate-300 pt-5">
+                <section className="space-y-4 border-t border-cizgi pt-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <h2 className="text-lg font-semibold">Süreli QR Yoklama</h2>
                         <button
@@ -225,38 +225,38 @@ export default function YoklamaOturumu({ detail }: { detail: SessionDetail }) {
                             {refreshing ? 'Yenileniyor...' : 'Yeni QR üret'}
                         </button>
                     </div>
-                    {qrError && <p role="alert" className="text-sm text-red-800">{qrError}</p>}
+                    {qrError && <p role="alert" className="text-sm text-hata">{qrError}</p>}
                     {qr ? (
-                        <div className="flex flex-col items-center gap-4 rounded border border-slate-300 bg-white p-6">
+                        <div className="flex flex-col items-center gap-4 rounded-lg border border-cizgi bg-kart p-6">
                             <QRCodeSVG value={qr.url} size={260} level="M" title="Yoklama QR kodu" />
                             <p className="text-base font-semibold">
                                 Kalan süre: <span>{remaining}</span> saniye (yenileme aralığı: {qr.ttl_seconds} sn)
                             </p>
-                            <p className="text-sm text-slate-600">
-                                Katılımcıların taradığı bağlantı: <code className="rounded bg-slate-100 px-2 py-0.5">{qr.url}</code>
+                            <p className="text-sm text-ikincil">
+                                Katılımcıların taradığı bağlantı: <code className="rounded bg-zemin-ikincil px-2 py-0.5">{qr.url}</code>
                             </p>
                         </div>
                     ) : (
-                        <p className="text-sm text-slate-600">
+                        <p className="text-sm text-ikincil">
                             Oturum zaman penceresi dışında olduğu için şu an etkin QR kodu gösterilmiyor.
                         </p>
                     )}
                 </section>
             )}
 
-            <section className="space-y-4 border-t border-slate-300 pt-5">
+            <section className="space-y-4 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Katılımcı yoklama listesi ({records.length})</h2>
                 {records.length === 0 ? (
-                    <p className="text-sm text-slate-600">Bu etkinlikte aktif katılımcı bulunmuyor.</p>
+                    <p className="text-sm text-ikincil">Bu etkinlikte aktif katılımcı bulunmuyor.</p>
                 ) : (
                     <div className="space-y-3">
                         {records.map((row) => {
                             const hasExisting = row.record_id !== null;
                             return (
-                                <div key={row.participant_user_id} className="rounded border border-slate-300 p-4 text-sm space-y-2">
+                                <div key={row.participant_user_id} className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-2">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <p className="font-semibold">{row.public_name}</p>
-                                        <p className="text-slate-600">
+                                        <p className="text-ikincil">
                                             {row.status ? attendanceStatusLabels[row.status] : 'Kayıt yok'}
                                             {row.source ? ` · ${sourceLabels[row.source]}` : ''}
                                             {row.recorded_at ? ` · ${formatDateTime(row.recorded_at, timeZone)}` : ''}
@@ -305,20 +305,20 @@ export default function YoklamaOturumu({ detail }: { detail: SessionDetail }) {
                 )}
             </section>
 
-            <section className="space-y-4 border-t border-slate-300 pt-5">
+            <section className="space-y-4 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Yoklama değişiklik geçmişi ({changes.length})</h2>
                 {changes.length === 0 ? (
-                    <p className="text-sm text-slate-600">Bu oturumda henüz düzeltme yapılmadı.</p>
+                    <p className="text-sm text-ikincil">Bu oturumda henüz düzeltme yapılmadı.</p>
                 ) : (
-                    <ul className="divide-y divide-slate-200 text-sm">
+                    <ul className="divide-y divide-cizgi text-sm">
                         {changes.map((c) => (
                             <li key={c.id} className="py-3 space-y-1">
                                 <p>
                                     <strong>{c.participant_name}</strong>: {attendanceStatusLabels[c.old_status]} →{' '}
                                     <strong>{attendanceStatusLabels[c.new_status]}</strong>
                                 </p>
-                                <p className="text-slate-700">Gerekçe: {c.reason}</p>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-ikincil">Gerekçe: {c.reason}</p>
+                                <p className="text-xs text-ikincil">
                                     Düzeltmeyi yapan: {c.changed_by_name} · {formatDateTime(c.changed_at, timeZone)}
                                 </p>
                             </li>

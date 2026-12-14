@@ -48,13 +48,13 @@ export default function Tema({ page }: { page: PageData }) {
 
             <Errors errors={errors} />
 
-            <section className="space-y-4 rounded border border-slate-300 p-4">
+            <section className="space-y-4 rounded-lg border border-cizgi bg-kart p-4">
                 <h2 className="text-lg font-semibold">Game Jam Teması</h2>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-ikincil">
                     Tema belirlenen açıklama zamanı gelene kadar yalnızca bu etkinliğin organizatörlerine görünür. Açıklandıktan sonra değiştirilemez.
                 </p>
                 {page.is_revealed && (
-                    <p className="rounded bg-slate-100 p-3 text-sm font-medium">
+                    <p className="rounded bg-zemin-ikincil p-3 text-sm font-medium">
                         Tema açıklandı ({page.theme && formatDate(page.theme.reveal_at, page.time_zone)}). Artık salt okunurdur.
                     </p>
                 )}
@@ -84,16 +84,16 @@ export default function Tema({ page }: { page: PageData }) {
                 </Form>
             </section>
 
-            <section className="space-y-4 border-t border-slate-300 pt-5">
+            <section className="space-y-4 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Teslim süresi uzatma</h2>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ikincil">
                     Planlanan teslim son tarihi: <strong>{formatDate(page.event.submission_closes_at, page.time_zone)}</strong>
                     <br />
                     Geçerli (uzatmalar dahil) son tarih: <strong>{formatDate(page.effective_submission_deadline, page.time_zone)}</strong>
                 </p>
 
                 {!readOnly && (
-                    <Form action={`${base}/tema/sure-uzat`} method="post" className="max-w-2xl space-y-3 rounded border border-slate-200 p-4">
+                    <Form action={`${base}/tema/sure-uzat`} method="post" className="max-w-2xl space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                         {({ processing }) => (
                             <>
                                 <label className="block space-y-1">
@@ -115,9 +115,9 @@ export default function Tema({ page }: { page: PageData }) {
                 <div className="space-y-2">
                     <h3 className="font-semibold">Süre uzatma geçmişi</h3>
                     {page.extensions.length === 0 ? (
-                        <p className="text-sm text-slate-600">Henüz süre uzatma kaydı yok.</p>
+                        <p className="text-sm text-ikincil">Henüz süre uzatma kaydı yok.</p>
                     ) : (
-                        <ul className="divide-y divide-slate-200 text-sm">
+                        <ul className="divide-y divide-cizgi text-sm">
                             {page.extensions.map((ext) => (
                                 <li key={ext.id} className="py-2">
                                     <strong>{formatDate(ext.extended_until, page.time_zone)}</strong> · {ext.reason} · {ext.created_by_name}

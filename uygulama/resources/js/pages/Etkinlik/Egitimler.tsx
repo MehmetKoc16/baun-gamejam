@@ -78,7 +78,7 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
             </div>
             <EventErrors />
 
-            <div className="rounded bg-slate-100 p-4 text-sm space-y-1">
+            <div className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">
                 <p>
                     Eğitim kampı aralığı:{' '}
                     <strong>{formatDate(event.training_starts_at, timeZone)}</strong>
@@ -86,13 +86,13 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
                     <strong>{formatDate(event.training_ends_at, timeZone)}</strong>
                     {' · '}Saat dilimi: <strong>{timeZone}</strong>
                 </p>
-                <p className="text-slate-600">
+                <p className="text-ikincil">
                     Zaman veya konum değişikliği ile eğitim iptalleri onaylı katılımcılara ve atanmış eğitmenlere e-posta bildirimi kuyruğuna eklenir.
                 </p>
             </div>
 
             {!readOnly && (
-                <section className="space-y-4 border-t border-slate-300 pt-5">
+                <section className="space-y-4 border-t border-cizgi pt-5">
                     <h2 className="text-lg font-semibold">Yeni eğitim ekle</h2>
                     <Form action={trainingsURL} method="post" className="max-w-3xl space-y-3" resetOnSuccess>
                         {({ processing }) => (
@@ -132,22 +132,22 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
                 </section>
             )}
 
-            <section className="space-y-6 border-t border-slate-300 pt-5">
+            <section className="space-y-6 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Planlanan eğitimler ({trainings.length})</h2>
                 {trainings.length === 0 ? (
-                    <p className="text-sm text-slate-600">Henüz eğitim tanımlanmamış.</p>
+                    <p className="text-sm text-ikincil">Henüz eğitim tanımlanmamış.</p>
                 ) : (
                     <div className="space-y-6">
                         {trainings.map((tr) => {
                             const instructors = tr.instructors ?? [];
                             return (
-                                <article key={tr.id} className="space-y-4 rounded border border-slate-300 p-4">
+                                <article key={tr.id} className="space-y-4 rounded-lg border border-cizgi bg-kart p-4">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div>
                                             <h3 className="text-base font-semibold">
-                                                {tr.title} · <span className="text-sm font-normal text-slate-600">{trainingStatusLabel[tr.status]}</span>
+                                                {tr.title} · <span className="text-sm font-normal text-ikincil">{trainingStatusLabel[tr.status]}</span>
                                             </h3>
-                                            <p className="text-sm text-slate-600">
+                                            <p className="text-sm text-ikincil">
                                                 {formatDate(tr.starts_at, timeZone)} — {formatDate(tr.ends_at, timeZone)}
                                                 {' · '}{tr.planned_minutes} dk
                                                 {tr.location && ` · ${tr.location}`}
@@ -166,7 +166,7 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
                                     </div>
 
                                     {!readOnly && (
-                                        <Form action={`${trainingsURL}/${tr.id}`} method="put" className="space-y-3 border-t border-slate-200 pt-3">
+                                        <Form action={`${trainingsURL}/${tr.id}`} method="put" className="space-y-3 border-t border-cizgi pt-3">
                                             {({ processing }) => (
                                                 <>
                                                     <div className="grid gap-3 sm:grid-cols-2">
@@ -211,12 +211,12 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
                                         </Form>
                                     )}
 
-                                    <div className="space-y-2 border-t border-slate-200 pt-3">
+                                    <div className="space-y-2 border-t border-cizgi pt-3">
                                         <h4 className="text-sm font-semibold">Atanmış eğitmenler</h4>
                                         {instructors.length === 0 ? (
-                                            <p className="text-sm text-slate-600">Henüz eğitmen atanmamış.</p>
+                                            <p className="text-sm text-ikincil">Henüz eğitmen atanmamış.</p>
                                         ) : (
-                                            <ul className="divide-y divide-slate-200 text-sm">
+                                            <ul className="divide-y divide-cizgi text-sm">
                                                 {instructors.map((inst) => (
                                                     <li key={inst.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                                                         <span>{inst.public_name} · {instructorRoleLabel[inst.role]}</span>

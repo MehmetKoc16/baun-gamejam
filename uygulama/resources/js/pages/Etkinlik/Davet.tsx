@@ -43,26 +43,26 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
             </div>
             <EventErrors />
 
-            <dl className="divide-y divide-slate-200 rounded border border-slate-200 p-4 text-sm">
+            <dl className="divide-y divide-cizgi rounded-lg border border-cizgi bg-kart p-4 text-sm">
                 <div className="grid gap-1 py-2 sm:grid-cols-2">
-                    <dt className="text-slate-600">Etkinlik</dt>
+                    <dt className="text-ikincil">Etkinlik</dt>
                     <dd className="font-medium">{invitation.event_name} ({invitation.event_year})</dd>
                 </div>
                 <div className="grid gap-1 py-2 sm:grid-cols-2">
-                    <dt className="text-slate-600">Kategori</dt>
+                    <dt className="text-ikincil">Kategori</dt>
                     <dd className="font-medium">{invitation.category}</dd>
                 </div>
                 <div className="grid gap-1 py-2 sm:grid-cols-2">
-                    <dt className="text-slate-600">Durum</dt>
+                    <dt className="text-ikincil">Durum</dt>
                     <dd className="font-medium">{statusLabels[invitation.status]}</dd>
                 </div>
                 <div className="grid gap-1 py-2 sm:grid-cols-2">
-                    <dt className="text-slate-600">Onay son tarihi</dt>
+                    <dt className="text-ikincil">Onay son tarihi</dt>
                     <dd><time dateTime={invitation.expires_at}>{formatDate(invitation.expires_at)}</time></dd>
                 </div>
                 {invitation.responded_at && (
                     <div className="grid gap-1 py-2 sm:grid-cols-2">
-                        <dt className="text-slate-600">Yanıt zamanı</dt>
+                        <dt className="text-ikincil">Yanıt zamanı</dt>
                         <dd><time dateTime={invitation.responded_at}>{formatDate(invitation.responded_at)}</time></dd>
                     </div>
                 )}
@@ -78,7 +78,7 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                     </Form>
                 </div>
             ) : invitation.is_expired ? (
-                <p className="text-sm text-amber-800">
+                <p className="text-sm text-uyari">
                     Bu davetin onay süresi dolduğu için artık yanıt verilemez.
                 </p>
             ) : null}

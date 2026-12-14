@@ -152,7 +152,7 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                 )}
                 {canDownloadTranscript && app.has_transcript && (
                     <a
-                        className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                        className="rounded bg-vurgu-koyu px-4 py-2 text-sm font-medium text-white"
                         href={`${base}/basvurular/${app.id}/transkript`}
                     >
                         Transkript indir (PDF)
@@ -161,7 +161,7 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
             </div>
             <EventErrors />
 
-            <div className="rounded bg-slate-100 p-4 text-sm space-y-1">
+            <div className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">
                 <p>
                     Toplam puan: <strong>{evaluation.has_score ? `${evaluation.total_score} / 100 (${evaluation.scorer_count} organizatör)` : 'Henüz puanlanmadı'}</strong>
                     {' · '}Güncel karar: <strong>{outcomeLabel(evaluation.current_outcome, evaluation.waitlist_position)}</strong>
@@ -171,7 +171,7 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                 </p>
             </div>
 
-            <dl className="divide-y divide-slate-200">
+            <dl className="divide-y divide-cizgi">
                 <div className="grid gap-1 py-2 sm:grid-cols-2"><dt>Ad soyad</dt><dd>{app.full_name}</dd></div>
                 <div className="grid gap-1 py-2 sm:grid-cols-2"><dt>Öğrenci no</dt><dd>{app.student_number}</dd></div>
                 <div className="grid gap-1 py-2 sm:grid-cols-2"><dt>Üniversite e-postası</dt><dd>{app.university_email}</dd></div>
@@ -183,12 +183,12 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                 <div className="grid gap-1 py-2 sm:grid-cols-2"><dt>Form sürümü</dt><dd>v{app.form_version_no}</dd></div>
             </dl>
 
-            <section className="space-y-3 border-t border-slate-300 pt-4">
+            <section className="space-y-3 border-t border-cizgi pt-4">
                 <h2 className="text-lg font-semibold">Dinamik form yanıtları</h2>
                 {answers.length === 0 ? (
                     <p>Ek yanıt girilmemiş.</p>
                 ) : (
-                    <dl className="divide-y divide-slate-200">
+                    <dl className="divide-y divide-cizgi">
                         {answers.map((ans) => (
                             <div key={ans.field_id} className="grid gap-1 py-2 sm:grid-cols-2">
                                 <dt>{ans.label}</dt>
@@ -199,7 +199,7 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                 )}
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-4">
+            <section className="space-y-3 border-t border-cizgi pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-lg font-semibold">GitHub bilgisi</h2>
                     {evaluation.is_organizer && evaluation.github_username && (
@@ -211,9 +211,9 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                     )}
                 </div>
                 {!evaluation.github_username && !evaluation.github ? (
-                    <p className="text-sm text-slate-600">Geçerli bir GitHub kullanıcı adı bulunmuyor.</p>
+                    <p className="text-sm text-ikincil">Geçerli bir GitHub kullanıcı adı bulunmuyor.</p>
                 ) : !evaluation.github ? (
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-ikincil">
                         Kullanıcı adı: <strong>{evaluation.github_username}</strong> — Henüz sorgulanmadı.
                     </p>
                 ) : evaluation.github.status === 'ok' ? (
@@ -221,11 +221,11 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                         Kullanıcı: <strong>{evaluation.github.username}</strong> · Herkese açık depo: <strong>{evaluation.github.public_repos}</strong> · Takipçi: <strong>{evaluation.github.followers}</strong>
                     </p>
                 ) : evaluation.github.status === 'not_found' ? (
-                    <p className="text-sm text-amber-800">
+                    <p className="text-sm text-uyari">
                         GitHub kullanıcısı ({evaluation.github.username}) bulunamadı.
                     </p>
                 ) : (
-                    <p className="text-sm text-amber-800">
+                    <p className="text-sm text-uyari">
                         GitHub API şu anda erişilemiyor ({evaluation.github.username}); değerlendirme elle devam edebilir.
                     </p>
                 )}
@@ -233,12 +233,12 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
 
             {evaluation.is_organizer && (
                 <>
-                    <section className="space-y-3 border-t border-slate-300 pt-4">
+                    <section className="space-y-3 border-t border-cizgi pt-4">
                         <h2 className="text-lg font-semibold">
                             Bağımsız puanlama {evaluation.active_rubric > 0 ? `(Sürüm v${evaluation.active_rubric})` : ''}
                         </h2>
                         {criteria.length === 0 ? (
-                            <p className="text-sm text-slate-600">
+                            <p className="text-sm text-ikincil">
                                 Puanlama için önce <Link className="underline" href={`${base}/kriterler`}>değerlendirme kriterleri</Link> yayınlayın.
                             </p>
                         ) : (
@@ -266,7 +266,7 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                         )}
                     </section>
 
-                    <section className="space-y-3 border-t border-slate-300 pt-4">
+                    <section className="space-y-3 border-t border-cizgi pt-4">
                         <h2 className="text-lg font-semibold">
                             Özel notlar ({evaluation.notes_shared ? 'Organizatörler arası paylaşımlı' : 'Yalnız size özel'})
                         </h2>
@@ -282,11 +282,11 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                             )}
                         </Form>
                         {notes.length === 0 ? (
-                            <p className="text-sm text-slate-600">Henüz not eklenmedi.</p>
+                            <p className="text-sm text-ikincil">Henüz not eklenmedi.</p>
                         ) : (
                             <ul className="space-y-2">
                                 {notes.map((n) => (
-                                    <li key={n.id} className="rounded border border-slate-200 p-3 text-sm">
+                                    <li key={n.id} className="rounded-lg border border-cizgi bg-kart p-3 text-sm">
                                         <p className="font-medium">{n.author_name}{n.is_mine ? ' (Siz)' : ''}</p>
                                         <p className="whitespace-pre-wrap">{n.body}</p>
                                     </li>
@@ -295,7 +295,7 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                         )}
                     </section>
 
-                    <section className="space-y-3 border-t border-slate-300 pt-4">
+                    <section className="space-y-3 border-t border-cizgi pt-4">
                         <h2 className="text-lg font-semibold">Seçim kararı ve geçmişi</h2>
                         {evaluation.selection_open ? (
                             <Form action={`${base}/basvurular/${app.id}/karar`} method="post" className="max-w-xl space-y-3" resetOnSuccess>
@@ -338,17 +338,17 @@ export default function BasvuruDetay({ event, application: app, canDownloadTrans
                                 )}
                             </Form>
                         ) : (
-                            <p className="text-sm text-amber-800">
+                            <p className="text-sm text-uyari">
                                 Seçim kararı yalnızca başvuru penceresi kapandıktan sonra ve sonuç yayınlanmadan önce verilebilir.
                             </p>
                         )}
 
                         {decisions.length === 0 ? (
-                            <p className="text-sm text-slate-600">Henüz seçim kararı verilmedi.</p>
+                            <p className="text-sm text-ikincil">Henüz seçim kararı verilmedi.</p>
                         ) : (
                             <ul className="space-y-2">
                                 {decisions.map((d) => (
-                                    <li key={d.id} className="rounded border border-slate-200 p-3 text-sm">
+                                    <li key={d.id} className="rounded-lg border border-cizgi bg-kart p-3 text-sm">
                                         <p className="font-medium">
                                             {outcomeLabel(d.outcome, d.waitlist_position)} · {d.organizer_name}
                                         </p>

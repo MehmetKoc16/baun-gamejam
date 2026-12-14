@@ -18,7 +18,7 @@ export default function Giris({ event, emailEnabled, windowOpen }: Props) {
         <Shell title={`${event.name} — Başvuru`}>
             <Link className="underline" href={`/etkinlikler/${event.slug}`}>Etkinlik sayfasına dön</Link>
             {!emailEnabled ? (
-                <p className="rounded bg-slate-100 p-4">
+                <p className="rounded bg-zemin-ikincil p-4">
                     Bu etkinlik için başvuru e-posta doğrulaması henüz yapılandırılmamış. Başvurular şu anda kapalıdır.
                 </p>
             ) : (
@@ -28,7 +28,7 @@ export default function Giris({ event, emailEnabled, windowOpen }: Props) {
                         Adresiniz uygunsa 30 dakika geçerli tek kullanımlık bir giriş bağlantısı gönderilecektir.
                     </p>
                     {!windowOpen && (
-                        <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">
+                        <p className="rounded bg-uyari-zemin p-3 text-sm text-uyari">
                             Başvuru penceresi şu anda açık değil; ancak mevcut başvurunuzun durumunu görüntülemek için giriş yapabilirsiniz.
                         </p>
                     )}

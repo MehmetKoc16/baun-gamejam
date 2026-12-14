@@ -72,7 +72,7 @@ export default function Gorunum({ page }: { page: ThemePage }) {
                                     </div>
                                 ))}
                             </div>
-                            <p className="text-sm text-slate-600">Metin/arka plan kontrastı en az 4.5:1, ana renk/arka plan en az 3:1 olmalıdır.</p>
+                            <p className="text-sm text-ikincil">Metin/arka plan kontrastı en az 4.5:1, ana renk/arka plan en az 3:1 olmalıdır.</p>
                             <button className={buttonClass} type="submit" disabled={processing}>Yeni sürüm olarak kaydet</button>
                         </>
                     )}

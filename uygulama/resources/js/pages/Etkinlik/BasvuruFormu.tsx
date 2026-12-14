@@ -99,9 +99,9 @@ export default function BasvuruFormu({ event, versions }: Props) {
             <EventErrors />
 
             {!readOnly && (
-                <section className="space-y-4 border-t border-slate-300 pt-4">
+                <section className="space-y-4 border-t border-cizgi pt-4">
                     <h2 className="text-lg font-semibold">Yeni form sürümü yayınla</h2>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-ikincil">
                         Yeni sürüm yalnız bundan sonraki başvurular için geçerlidir; eski başvuruların form sürümü değişmez.
                     </p>
                     <Form action={`${base}/form`} method="post" className="space-y-4">
@@ -109,7 +109,7 @@ export default function BasvuruFormu({ event, versions }: Props) {
                             <>
                                 <input type="hidden" name="fields_json" value={serialized} />
                                 {drafts.map((draft, idx) => (
-                                    <div key={idx} className="space-y-2 rounded border border-slate-300 p-3">
+                                    <div key={idx} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3">
                                         <div className="grid gap-3 sm:grid-cols-3">
                                             <label className="block space-y-1">
                                                 <span>Anahtar</span>
@@ -166,7 +166,7 @@ export default function BasvuruFormu({ event, versions }: Props) {
                                                 />
                                                 <span>Zorunlu</span>
                                             </label>
-                                            <button type="button" className="text-sm underline" onClick={() => removeField(idx)}>
+                                            <button type="button" className="text-sm underline border-0 bg-transparent px-1 text-vurgu-koyu hover:bg-transparent hover:text-murekkep" onClick={() => removeField(idx)}>
                                                 Alanı kaldır
                                             </button>
                                         </div>
@@ -184,14 +184,14 @@ export default function BasvuruFormu({ event, versions }: Props) {
                 </section>
             )}
 
-            <section className="space-y-3 border-t border-slate-300 pt-4">
+            <section className="space-y-3 border-t border-cizgi pt-4">
                 <h2 className="text-lg font-semibold">Yayınlanan sürümler</h2>
                 {list.length === 0 ? (
                     <p>Henüz form sürümü yok.</p>
                 ) : (
                     <ul className="space-y-3">
                         {list.map((v) => (
-                            <li key={v.id} className="rounded border border-slate-200 p-3">
+                            <li key={v.id} className="rounded-lg border border-cizgi bg-kart p-3">
                                 <p className="font-medium">Sürüm v{v.version_no}</p>
                                 <ul className="mt-2 list-disc pl-5 text-sm">
                                     {(v.fields ?? []).map((f) => (

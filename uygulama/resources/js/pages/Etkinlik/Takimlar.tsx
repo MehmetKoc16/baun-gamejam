@@ -88,9 +88,9 @@ export default function Takimlar({ overview }: { overview: Overview }) {
 
             <Errors errors={errors} />
 
-            <section className="space-y-3 rounded border border-slate-300 p-4">
+            <section className="space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                 <h2 className="text-lg font-semibold">Aktif katılımcı dağılımı ve ön izleme oluştur</h2>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ikincil">
                     Mevcut katılımcılar:{' '}
                     {Object.keys(overview.category_counts).length === 0
                         ? 'Henüz aktif katılımcı yok.'
@@ -120,9 +120,9 @@ export default function Takimlar({ overview }: { overview: Overview }) {
             </section>
 
             {overview.understaffed_teams.length > 0 && (
-                <section role="alert" className="space-y-2 rounded border border-amber-400 bg-amber-50 p-4">
-                    <h2 className="font-semibold text-amber-900">Takım eksik kaldı uyarısı</h2>
-                    <ul className="list-disc pl-5 text-sm text-amber-900">
+                <section role="alert" className="space-y-2 rounded-lg border border-uyari-cizgi bg-uyari-zemin p-4">
+                    <h2 className="font-semibold text-uyari">Takım eksik kaldı uyarısı</h2>
+                    <ul className="list-disc pl-5 text-sm text-uyari">
                         {overview.understaffed_teams.map((t) => (
                             <li key={t.id}>
                                 <strong>{t.name}</strong>: eksik{' '}
@@ -133,24 +133,24 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                 </section>
             )}
 
-            <section className="space-y-4 border-t border-slate-300 pt-5">
+            <section className="space-y-4 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Aktif takımlar ({overview.active_teams.length})</h2>
-                {overview.active_teams.length === 0 && <p className="text-sm text-slate-600">Henüz uygulanmış aktif takım yok.</p>}
+                {overview.active_teams.length === 0 && <p className="text-sm text-ikincil">Henüz uygulanmış aktif takım yok.</p>}
                 <div className="grid gap-4 md:grid-cols-2">
                     {overview.active_teams.map((team) => (
-                        <div key={team.id} className="space-y-3 rounded border border-slate-300 p-4">
+                        <div key={team.id} className="space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                             <div className="flex items-center justify-between gap-2">
                                 <h3 className="font-semibold">{team.name}</h3>
                                 <Link className="text-sm underline" href={`/etkinlikler/${overview.event.slug}/takim/${team.id}`}>
                                     Çalışma alanı
                                 </Link>
                             </div>
-                            <ul className="divide-y divide-slate-200 text-sm">
+                            <ul className="divide-y divide-cizgi text-sm">
                                 {team.members.map((m) => (
                                     <li key={m.id} className="space-y-2 py-2">
                                         <div className="flex justify-between">
                                             <span>{m.public_name}</span>
-                                            <span className="text-slate-600">{m.category}</span>
+                                            <span className="text-ikincil">{m.category}</span>
                                         </div>
                                         {!readOnly && (
                                             <div className="flex flex-wrap gap-2">
@@ -158,14 +158,14 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                                     {({ processing }) => (
                                                         <>
                                                             <input type="hidden" name="user_id" value={m.user_id} />
-                                                            <select name="target_team_id" className="rounded border border-slate-400 px-2 py-1 text-xs" required>
+                                                            <select name="target_team_id" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
                                                                 <option value="">Hedef takım</option>
                                                                 {overview.active_teams.filter((t) => t.id !== team.id).map((t) => (
                                                                     <option key={t.id} value={t.id}>{t.name}</option>
                                                                 ))}
                                                             </select>
-                                                            <input name="reason" placeholder="Taşıma gerekçesi" className="rounded border border-slate-400 px-2 py-1 text-xs" required />
-                                                            <button type="submit" className="rounded bg-slate-800 px-2 py-1 text-xs text-white" disabled={processing}>Taşı</button>
+                                                            <input name="reason" placeholder="Taşıma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
+                                                            <button type="submit" className="rounded bg-vurgu-koyu px-2 py-1 text-xs text-white" disabled={processing}>Taşı</button>
                                                         </>
                                                     )}
                                                 </Form>
@@ -173,8 +173,8 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                                     {({ processing }) => (
                                                         <>
                                                             <input type="hidden" name="user_id" value={m.user_id} />
-                                                            <input name="reason" placeholder="Çıkarma gerekçesi" className="rounded border border-slate-400 px-2 py-1 text-xs" required />
-                                                            <button type="submit" className="rounded bg-red-700 px-2 py-1 text-xs text-white" disabled={processing}>Çıkar</button>
+                                                            <input name="reason" placeholder="Çıkarma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
+                                                            <button type="submit" className="rounded bg-hata px-2 py-1 text-xs text-white" disabled={processing}>Çıkar</button>
                                                         </>
                                                     )}
                                                 </Form>
@@ -185,17 +185,17 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                             </ul>
 
                             {!readOnly && overview.unassigned_participants.length > 0 && (
-                                <Form action={`${base}/takimlar/${team.id}/uye-ekle`} method="post" className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-2">
+                                <Form action={`${base}/takimlar/${team.id}/uye-ekle`} method="post" className="flex flex-wrap items-center gap-2 border-t border-cizgi pt-2">
                                     {({ processing }) => (
                                         <>
-                                            <select name="user_id" className="rounded border border-slate-400 px-2 py-1 text-xs" required>
+                                            <select name="user_id" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
                                                 <option value="">Boşta katılımcı ekle</option>
                                                 {overview.unassigned_participants.map((u) => (
                                                     <option key={u.user_id} value={u.user_id}>{u.public_name} ({u.category})</option>
                                                 ))}
                                             </select>
-                                            <input name="reason" placeholder="Ekleme gerekçesi" className="rounded border border-slate-400 px-2 py-1 text-xs" required />
-                                            <button type="submit" className="rounded bg-slate-800 px-2 py-1 text-xs text-white" disabled={processing}>Ekle</button>
+                                            <input name="reason" placeholder="Ekleme gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
+                                            <button type="submit" className="rounded bg-vurgu-koyu px-2 py-1 text-xs text-white" disabled={processing}>Ekle</button>
                                         </>
                                     )}
                                 </Form>
@@ -205,7 +205,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                 </div>
 
                 {!readOnly && overview.active_teams.length >= 2 && (
-                    <Form action={`${base}/takimlar/birlestir`} method="post" className="flex flex-wrap items-end gap-3 rounded border border-slate-200 p-3">
+                    <Form action={`${base}/takimlar/birlestir`} method="post" className="flex flex-wrap items-end gap-3 rounded-lg border border-cizgi bg-kart p-3">
                         {({ processing }) => (
                             <>
                                 <label className="block space-y-1 text-sm">
@@ -233,12 +233,12 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                 )}
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Oluşturma geçmişi ve ön izlemeler</h2>
-                {overview.runs.length === 0 && <p className="text-sm text-slate-600">Henüz takım oluşturma çalıştırması yok.</p>}
+                {overview.runs.length === 0 && <p className="text-sm text-ikincil">Henüz takım oluşturma çalıştırması yok.</p>}
                 <div className="space-y-3">
                     {overview.runs.map((run) => (
-                        <div key={run.id} className="space-y-2 rounded border border-slate-300 p-3 text-sm">
+                        <div key={run.id} className="space-y-2 rounded-lg border border-cizgi bg-kart p-3 text-sm">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span>
                                     <strong>#{run.id}</strong> · {runStatusLabels[run.status] ?? run.status} · Tohum: <code>{run.seed}</code> · {run.created_by_name}
@@ -251,13 +251,13 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                     </Form>
                                 )}
                             </div>
-                            {run.reason && <p className="text-red-800">{run.reason}</p>}
+                            {run.reason && <p className="text-hata">{run.reason}</p>}
                             {run.result_snapshot.teams.length > 0 && (
                                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                                     {run.result_snapshot.teams.map((t) => (
-                                        <div key={t.index} className="rounded bg-slate-50 p-2">
+                                        <div key={t.index} className="rounded bg-zemin p-2">
                                             <p className="font-medium">{t.name}</p>
-                                            <ul className="text-xs text-slate-700">
+                                            <ul className="text-xs text-ikincil">
                                                 {t.members.map((m) => <li key={m.user_id}>{m.public_name} ({m.category})</li>)}
                                             </ul>
                                         </div>
@@ -269,34 +269,36 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                 </div>
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Eksik yaratıcı girdi takibi</h2>
-                <p className="text-sm text-slate-600">Yalnızca eksik girdi sayıları gösterilir; katılımcı girdi içerikleri burada yer almaz.</p>
-                <table className="w-full border-collapse text-left text-sm">
-                    <thead>
-                        <tr className="border-b border-slate-300">
-                            <th className="py-2">Katılımcı</th>
-                            <th className="py-2">Kategori</th>
-                            <th className="py-2">Girilen / Gereken</th>
-                            <th className="py-2">Eksik</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                        {overview.missing_inputs.map((row) => (
-                            <tr key={row.user_id}>
-                                <td className="py-2">{row.public_name}</td>
-                                <td className="py-2">{row.category}</td>
-                                <td className="py-2">{row.submitted_count} / {row.required_count}</td>
-                                <td className="py-2 font-medium">{row.missing_count}</td>
+                <p className="text-sm text-ikincil">Yalnızca eksik girdi sayıları gösterilir; katılımcı girdi içerikleri burada yer almaz.</p>
+                <div className="tablo-kapsayici">
+                    <table className="w-full border-collapse text-left text-sm">
+                        <thead>
+                            <tr className="border-b border-cizgi">
+                                <th className="py-2">Katılımcı</th>
+                                <th className="py-2">Kategori</th>
+                                <th className="py-2">Girilen / Gereken</th>
+                                <th className="py-2">Eksik</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="divide-y divide-cizgi">
+                            {overview.missing_inputs.map((row) => (
+                                <tr key={row.user_id}>
+                                    <td className="py-2">{row.public_name}</td>
+                                    <td className="py-2">{row.category}</td>
+                                    <td className="py-2">{row.submitted_count} / {row.required_count}</td>
+                                    <td className="py-2 font-medium">{row.missing_count}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
-            <section className="space-y-3 border-t border-slate-300 pt-5">
+            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Üyelik değişiklik geçmişi</h2>
-                <ul className="divide-y divide-slate-200 text-sm">
+                <ul className="divide-y divide-cizgi text-sm">
                     {overview.member_history.map((h) => (
                         <li key={h.id} className="py-2">
                             <strong>{h.public_name}</strong> ({h.category}) · {h.team_name} ·{' '}

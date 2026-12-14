@@ -16,9 +16,9 @@ export type VisualTheme = {
 };
 
 const fonts = {
-    sans: 'ui-sans-serif, system-ui, sans-serif',
+    sans: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
     serif: 'ui-serif, Georgia, serif',
-    mono: 'ui-monospace, SFMono-Regular, monospace',
+    mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
 };
 
 export const fontLabels: Record<string, string> = { sans: 'Sans-serif', serif: 'Serif', mono: 'Eş aralıklı' };

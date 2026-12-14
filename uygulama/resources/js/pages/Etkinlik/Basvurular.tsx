@@ -82,7 +82,7 @@ export default function Basvurular({
                         <Link className="underline" href={`${base}/kriterler`}>Değerlendirme kriterleri</Link>
                         <Link className="underline" href={`${base}/secim`}>Seçim önerisi</Link>
                         <a
-                            className="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white"
+                            className="rounded bg-vurgu-koyu px-3 py-1.5 text-sm font-medium text-white"
                             href={`${base}/basvurular/disa-aktar`}
                         >
                             CSV indir
@@ -143,17 +143,17 @@ export default function Basvurular({
             {list.length === 0 ? (
                 <p>Eşleşen başvuru bulunmuyor.</p>
             ) : (
-                <ul className="divide-y divide-slate-200">
+                <ul className="divide-y divide-cizgi">
                     {list.map((row) => (
                         <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                             <div className="space-y-1">
                                 <p className="font-medium">
                                     {row.rank}. · #{row.id} · {row.full_name} ({row.student_number})
                                 </p>
-                                <p className="text-sm text-slate-600">
+                                <p className="text-sm text-ikincil">
                                     {row.category} · {statusLabels[row.status] ?? row.status} · {row.faculty_name} / {row.department_name} · {row.class_year}. sınıf · GNO {row.grade_average}
                                 </p>
-                                <p className="text-sm text-slate-700">
+                                <p className="text-sm text-ikincil">
                                     Puan: <strong>{row.has_score ? `${row.total_score} (${row.scorer_count} değerlendirici)` : 'Puanlanmadı'}</strong>
                                     {' · '}Karar: <strong>{outcomeLabel(row.current_outcome, row.waitlist_position)}</strong>
                                     {row.previously_rejected && ' · [Önceki ret önceliği]'}

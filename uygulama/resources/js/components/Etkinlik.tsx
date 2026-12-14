@@ -51,7 +51,7 @@ export function DateFields({ event }: { event?: ManagedEvent }) {
     return (
         <fieldset className="space-y-3">
             <legend className="font-medium">Aşama tarihleri</legend>
-            <p id="tarih-bicimi" className="text-sm text-slate-600">Saat farkını da girin. Örnek: 2027-03-01T09:00:00+03:00</p>
+            <p id="tarih-bicimi" className="text-sm text-ikincil">Saat farkını da girin. Örnek: 2027-03-01T09:00:00+03:00</p>
             <div className="grid gap-3 sm:grid-cols-2">
                 {Object.entries(dates).map(([key, label]) => (
                     <label key={key} className="block space-y-1">
