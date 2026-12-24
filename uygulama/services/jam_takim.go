@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	randv2 "math/rand/v2"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -1056,6 +1057,25 @@ func resolveTeamAccess(ctx context.Context, slug string, requestedTeamID int64) 
 		IsOrganizer:   isOrg,
 		IsParticipant: isPart && ownTeamID == teamID,
 	}, nil
+}
+
+// CurrentTeamURL menüdeki "Takımım" bağlantısıdır: kullanıcının yayındaki etkinlikteki aktif takımı,
+// birden fazlaysa jam'i en geç başlayan. Koşullar resolveTeamAccess ile aynıdır; bağlantı 404'e çıkmaz.
+func CurrentTeamURL(ctx context.Context, userID int64) (string, error) {
+	slug, err := db.SelectOne[string](ctx, `SELECT e.slug FROM team_members tm
+		JOIN teams t ON t.event_id = tm.event_id AND t.id = tm.team_id AND t.archived_at IS NULL
+		JOIN events e ON e.id = tm.event_id AND e.status = 'published'
+		JOIN event_memberships m ON m.event_id = tm.event_id AND m.user_id = tm.user_id
+			AND m.role = 'participant' AND m.revoked_at IS NULL
+		WHERE tm.user_id = ? AND tm.left_at IS NULL
+		ORDER BY e.jam_starts_at DESC, e.id DESC LIMIT 1`, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return "/etkinlikler/" + url.PathEscape(slug) + "/takim", nil
 }
 
 func (Jam) TeamWorkspace(ctx context.Context, slug string, requestedTeamID int64) (TeamWorkspaceView, error) {

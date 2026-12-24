@@ -400,3 +400,49 @@
         text-transform: uppercase;
     }
 }
+
+/* Panel koyu teması: yalnız <Shell variant="panel"> içindeki değişkenler değişir; kamusal gece
+   sayfaları ve etkinliklerin kendi temaları etkilenmez. */
+html[data-tema='koyu'] .panel {
+    color-scheme: dark;
+    --color-zemin: #0b111d;
+    --color-zemin-ikincil: #1b263a;
+    --color-kart: #131c2d;
+    --color-cizgi: #2a364c;
+    --color-cizgi-koyu: #46546e;
+    --color-murekkep: #f0ece3;
+    --color-ikincil: #b9b7b1;
+    --color-vurgu-koyu: #ff9a76;
+    --color-vurgu-acik: #35211c;
+    --color-altin-koyu: #f4c95d;
+    --color-basari: #86d6a8;
+    --color-basari-zemin: #12291d;
+    --color-basari-cizgi: #2c5a41;
+    --color-uyari: #f4c95d;
+    --color-uyari-zemin: #2b2411;
+    --color-uyari-cizgi: #5f4f22;
+    --color-hata: #ffa3a3;
+    --color-hata-zemin: #331a1d;
+    --color-hata-cizgi: #6b3338;
+    --color-bilgi: #a5d3e0;
+    --color-bilgi-zemin: #13272f;
+    --color-bilgi-cizgi: #2c4f5b;
+}
+
+html[data-tema='koyu']:has(.panel) body {
+    background-color: #0b111d;
+}
+
+/* Beyaz yazılı dolu düğmeler: metin için açılan ton zemin olarak okunmaz, koyu ton korunur. */
+html[data-tema='koyu'] .panel .text-white.bg-vurgu-koyu {
+    background-color: #b83d14;
+    border-color: #d9582b;
+}
+
+html[data-tema='koyu'] .panel .text-white.bg-hata {
+    background-color: #991b1b;
+}
+
+html[data-tema='koyu'] .panel .text-white.bg-basari {
+    background-color: #166534;
+}

@@ -1,4 +1,5 @@
-import { Form } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
+import { dugmeSiniflari } from '../../components/Arayuz';
 import { buttonClass, Shell } from '../../components/Kimlik';
 
 type Session = {
@@ -12,7 +13,11 @@ type Session = {
 export default function Oturumlar({ sessions }: { sessions: Session[] | null }) {
     const rows = sessions ?? [];
     return (
-        <Shell title="Aktif oturumlar">
+        <Shell
+            title="Hesabım"
+            description="Hesabınızın açık olduğu cihazlar."
+            actions={<Link className={dugmeSiniflari('ikincil', 'md')} href="/parola-degistir">Parola değiştir</Link>}
+        >
             {rows.some((row) => !row.current) && (
                 <Form method="post" action="/oturumlar/digerlerini-kapat">
                     {({ processing }) => (

@@ -1,8 +1,9 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { type BolgeTuru, KamusalProvider, SayfaBasligi, useKamusal, Uyari } from './Arayuz';
+import { TemaSecici } from './TemaSecici';
 
-type User = { name: string; is_system_admin: boolean; can_manage_events: boolean; unread_notifications?: number };
+type User = { name: string; is_system_admin: boolean; can_manage_events: boolean; unread_notifications?: number; team_url?: string };
 
 export const buttonClass =
     'inline-flex min-h-10 items-center justify-center rounded-md border border-vurgu-koyu bg-vurgu-koyu px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55';
@@ -16,10 +17,15 @@ export const kamusalInputClass =
 
 type NavItem = { href: string; label: string; badge?: number };
 
-function isNavActive(currentUrl: string, href: string): boolean {
+function navMatches(currentUrl: string, href: string): boolean {
     const clean = currentUrl.split('?')[0];
     if (clean === href) return true;
     return href !== '/' && clean.startsWith(`${href}/`);
+}
+
+// Takım sayfası hem "Etkinlikler" hem "Takımım" altındadır; yalnız en özel eşleşme etkin görünür.
+function isNavActive(currentUrl: string, href: string, items: NavItem[]): boolean {
+    return navMatches(currentUrl, href) && !items.some((i) => i.href.length > href.length && navMatches(currentUrl, i.href));
 }
 
 export function Shell({
@@ -68,6 +74,7 @@ export function Shell({
         ];
 
         if (user) {
+            if (user.team_url) publicNavItems.push({ href: user.team_url, label: 'Takımım' });
             publicNavItems.push(
                 { href: '/bildirimler', label: 'Bildirimler', badge: user.unread_notifications || undefined },
                 { href: '/oturumlar', label: 'Panelim' },
@@ -114,7 +121,7 @@ export function Shell({
                                 <div className="hidden items-center gap-6 md:flex">
                                     <nav aria-label="Ana menü" className="flex items-center gap-5 lg:gap-6">
                                         {publicNavItems.map((item) => {
-                                            const active = isNavActive(url, item.href);
+                                            const active = isNavActive(url, item.href, publicNavItems);
                                             return (
                                                 <Link
                                                     key={item.href}
@@ -191,7 +198,7 @@ export function Shell({
                                 >
                                     <div className="flex flex-col gap-1">
                                         {publicNavItems.map((item) => {
-                                            const active = isNavActive(url, item.href);
+                                            const active = isNavActive(url, item.href, publicNavItems);
                                             return (
                                                 <Link
                                                     key={item.href}
@@ -293,10 +300,11 @@ export function Shell({
     ];
 
     if (user) {
+        if (user.team_url) navItems.unshift({ href: user.team_url, label: 'Takımım' });
         navItems.push(
             { href: '/bildirimler', label: 'Bildirimler', badge: user.unread_notifications || undefined },
             { href: '/sertifikalarim', label: 'Sertifikalarım' },
-            { href: '/oturumlar', label: 'Oturumlar' },
+            { href: '/oturumlar', label: 'Hesabım' },
         );
         if (user.can_manage_events) {
             navItems.push(
@@ -304,7 +312,6 @@ export function Shell({
                 { href: '/yonetim/istatistik', label: 'İstatistik' },
             );
         }
-        navItems.push({ href: '/parola-degistir', label: 'Parola değiştir' });
         if (user.is_system_admin) {
             navItems.push(
                 { href: '/yonetim/kullanicilar', label: 'Kullanıcılar' },
@@ -322,7 +329,7 @@ export function Shell({
     const containerClass = wide ? 'mx-auto w-full max-w-6xl px-4 sm:px-6' : 'mx-auto w-full max-w-5xl px-4 sm:px-6';
 
     return (
-        <div className="min-h-screen bg-zemin text-murekkep">
+        <div className="panel min-h-screen bg-zemin text-murekkep">
             <Head title={title} />
             <a
                 href="#icerik"
@@ -352,7 +359,7 @@ export function Shell({
 
                         <nav aria-label="Ana menü" className="hidden flex-1 flex-wrap items-center gap-x-1 gap-y-1 md:flex">
                             {navItems.map((item) => {
-                                const active = isNavActive(url, item.href);
+                                const active = isNavActive(url, item.href, navItems);
                                 return (
                                     <Link
                                         key={item.href}
@@ -376,6 +383,7 @@ export function Shell({
                         </nav>
 
                         <div className="hidden shrink-0 items-center gap-3 md:flex">
+                            <TemaSecici />
                             {user && (
                                 <>
                                     <span className="max-w-36 truncate text-xs text-gece-ikincil" title={user.name}>
@@ -427,7 +435,7 @@ export function Shell({
                         >
                             <div className="flex flex-col gap-1">
                                 {navItems.map((item) => {
-                                    const active = isNavActive(url, item.href);
+                                    const active = isNavActive(url, item.href, navItems);
                                     return (
                                         <Link
                                             key={item.href}
@@ -448,6 +456,10 @@ export function Shell({
                                         </Link>
                                     );
                                 })}
+                                <div className="flex items-center justify-between gap-3 px-3 py-1 text-sm text-gece-murekkep">
+                                    <span>Açık / koyu tema</span>
+                                    <TemaSecici />
+                                </div>
                                 {user && (
                                     <div className="mt-2 flex items-center justify-between gap-3 border-t border-gece-cizgi pt-3">
                                         <span className="truncate text-xs text-gece-ikincil">{user.name}</span>

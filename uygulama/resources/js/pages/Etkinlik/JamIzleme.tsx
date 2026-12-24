@@ -1,7 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { management } from '../../components/Etkinlik';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { kalanSureMetni, useSunucuSaati } from '../../components/GeriSayim';
 
 type VersionOption = {
     id: number;
@@ -58,29 +58,12 @@ function formatDate(iso: string | null, timeZone: string): string {
     }
 }
 
-function formatRemaining(ms: number): string {
-    if (ms <= 0) return 'Süre doldu';
-    const totalSec = Math.floor(ms / 1000);
-    const days = Math.floor(totalSec / 86400);
-    const hours = Math.floor((totalSec % 86400) / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = totalSec % 60;
-    return `${days > 0 ? `${days} gün ` : ''}${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
 export default function JamIzleme({ page }: { page: PageData }) {
     const { errors } = usePage<{ errors: Partial<Record<string, string | string[]>> }>().props;
     const base = `${management}/${page.event.id}`;
     const readOnly = page.event.status === 'archived';
     const deadlineMs = new Date(page.effective_submission_deadline).getTime();
-    const [remaining, setRemaining] = useState(() => deadlineMs - new Date(page.server_now).getTime());
-
-    useEffect(() => {
-        const timer = window.setInterval(() => {
-            setRemaining((prev) => Math.max(0, prev - 1000));
-        }, 1000);
-        return () => window.clearInterval(timer);
-    }, []);
+    const remaining = deadlineMs - useSunucuSaati(page.server_now);
 
     return (
         <Shell title={`${page.event.name} — Geliştirme ve Teslim İzleme`}>
@@ -95,7 +78,7 @@ export default function JamIzleme({ page }: { page: PageData }) {
 
             <section className="rounded-lg border border-cizgi bg-kart p-4 space-y-1">
                 <p className="text-sm text-ikincil">Teslime kalan süre</p>
-                <p className="text-2xl font-mono font-semibold">{formatRemaining(remaining)}</p>
+                <p className="text-2xl font-mono font-semibold">{kalanSureMetni(remaining)}</p>
                 <p className="text-sm text-ikincil">
                     Efektif teslim son tarihi: {formatDate(page.effective_submission_deadline, page.time_zone)}
                 </p>

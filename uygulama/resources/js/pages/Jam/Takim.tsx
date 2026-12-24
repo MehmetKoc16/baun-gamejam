@@ -1,5 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { dugmeSiniflari, Uyari, type UyariTon } from '../../components/Arayuz';
+import { kalanSureMetni, useSunucuSaati } from '../../components/GeriSayim';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
 
 type TeamMember = {
@@ -92,6 +93,7 @@ type Workspace = {
 const categoryLabels: Record<string, string> = {
     programci: 'Programcı',
     tasarimci: 'Tasarımcı',
+    ses: 'Ses',
 };
 
 const taskStatusLabels: Record<TeamTask['status'], string> = {
@@ -115,29 +117,50 @@ function formatDate(iso: string, timeZone: string): string {
     }
 }
 
-function formatRemaining(ms: number): string {
-    if (ms <= 0) return 'Süre doldu';
-    const totalSec = Math.floor(ms / 1000);
-    const days = Math.floor(totalSec / 86400);
-    const hours = Math.floor((totalSec % 86400) / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = totalSec % 60;
-    return `${days > 0 ? `${days} gün ` : ''}${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+// teslimDurumu, takımın teslimde nerede olduğunu ve sıradaki tek işi söyler. Jüri yalnız seçilmiş
+// sürümü gördüğü için "teslim edildi ama sürüm seçilmedi" ayrı bir uyarıdır.
+function teslimDurumu(game: GameSummary | null, bitti: boolean): { ton: UyariTon; baslik: string; aciklama: string; dugme: string } {
+    if (game?.status === 'published') {
+        return { ton: 'basari', baslik: 'Oyununuz yayında', aciklama: 'Oyun sayfası ziyaretçilere açık.', dugme: 'Oyunu görüntüle' };
+    }
+    if (game?.has_jury_choice) {
+        return {
+            ton: 'basari',
+            baslik: 'Teslim tamam',
+            aciklama: bitti ? 'Jüriye gidecek sürüm belli.' : 'Jüriye gidecek sürüm seçildi. Süre dolana kadar yeni sürüm teslim edebilirsiniz.',
+            dugme: 'Oyunu görüntüle',
+        };
+    }
+    if (game && game.version_count > 0) {
+        return {
+            ton: 'uyari',
+            baslik: 'Jüri sürümü seçilmedi',
+            aciklama: bitti
+                ? 'Oyun teslim edildi ama jüriye gidecek sürüm seçilmedi. Organizatöre haber verin.'
+                : `${game.version_count} sürüm teslim edildi, ama jürinin göreceği sürümü seçmeniz gerekiyor.`,
+            dugme: bitti ? 'Oyunu görüntüle' : 'Jüri sürümünü seç',
+        };
+    }
+    if (bitti) {
+        return { ton: 'hata', baslik: 'Oyun teslim edilmedi', aciklama: 'Teslim süresi doldu.', dugme: 'Oyun sayfasını aç' };
+    }
+    return {
+        ton: 'uyari',
+        baslik: 'Henüz teslim edilmedi',
+        aciklama: game ? 'Oyun taslak durumunda. Taslak teslim sayılmaz.' : 'Oyun kaydınızı şimdiden açın; teslimi son dakikaya bırakmayın.',
+        dugme: game ? 'Teslime devam et' : 'Oyun sayfasını aç',
+    };
 }
 
 export default function Takim({ workspace }: { workspace: Workspace }) {
     const { errors } = usePage<{ errors: Partial<Record<string, string | string[]>> }>().props;
     const deadlineMs = new Date(workspace.effective_submission_deadline).getTime();
-    const [remaining, setRemaining] = useState(() => deadlineMs - new Date(workspace.server_now).getTime());
+    const startMs = new Date(workspace.jam_starts_at).getTime();
+    const now = useSunucuSaati(workspace.server_now);
+    const started = now >= startMs;
+    const submission = teslimDurumu(workspace.game_summary, now >= deadlineMs);
     const teamBase = `/etkinlikler/${workspace.event.slug}/takim/${workspace.team.id}`;
     const canWriteTeam = workspace.is_participant && workspace.event.status !== 'archived';
-
-    useEffect(() => {
-        const timer = window.setInterval(() => {
-            setRemaining((prev) => Math.max(0, prev - 1000));
-        }, 1000);
-        return () => window.clearInterval(timer);
-    }, []);
 
     return (
         <Shell title={`${workspace.team.name} — Takım Çalışma Alanı`}>
@@ -157,20 +180,20 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
 
             <Errors errors={errors} />
 
-            <section className="rounded-lg border border-cizgi bg-kart p-4 space-y-2">
-                <h2 className="text-lg font-semibold">Geri sayım</h2>
-                <p className="text-2xl font-mono font-semibold">{formatRemaining(remaining)}</p>
-                <p className="text-sm text-ikincil">
-                    Teslim son tarihi: {formatDate(workspace.effective_submission_deadline, workspace.time_zone)}
-                </p>
-                {workspace.game_summary && (
-                    <p className="text-sm">
-                        Oyun durumu: <strong>{workspace.game_summary.status === 'published' ? 'Yayında' : workspace.game_summary.has_jury_choice ? 'Jüri sürümü seçildi' : workspace.game_summary.version_count > 0 ? `${workspace.game_summary.version_count} sürüm teslim edildi` : 'Taslak'}</strong>
-                        {' · '}
-                        <Link className="underline" href={`${teamBase}/oyun`}>Oyun teslim sayfasına git</Link>
+            <div className="grid gap-4 md:grid-cols-2">
+                <section className="space-y-2 rounded-lg border border-cizgi bg-kart p-5">
+                    <h2 className="text-base font-semibold">{started ? 'Teslime kalan süre' : 'Yarışmanın başlamasına kalan'}</h2>
+                    <p className="font-mono text-3xl font-semibold sm:text-4xl">{kalanSureMetni((started ? deadlineMs : startMs) - now)}</p>
+                    <p className="text-sm text-ikincil">
+                        {started ? 'Son teslim: ' : 'Başlangıç: '}
+                        {formatDate(started ? workspace.effective_submission_deadline : workspace.jam_starts_at, workspace.time_zone)}
                     </p>
-                )}
-            </section>
+                </section>
+                <Uyari ton={submission.ton} title={submission.baslik}>
+                    <p>{submission.aciklama}</p>
+                    <Link className={dugmeSiniflari('birincil', 'md', 'mt-3')} href={`${teamBase}/oyun`}>{submission.dugme}</Link>
+                </Uyari>
+            </div>
 
             <section className="rounded-lg border border-cizgi bg-kart p-4 space-y-2">
                 <h2 className="text-lg font-semibold">Game Jam Teması</h2>
@@ -185,63 +208,13 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
             </section>
 
             <section className="space-y-3 border-t border-cizgi pt-5">
-                <div className="flex flex-wrap items-center gap-4">
-                    {workspace.logo_url && (
-                        <img src={workspace.logo_url} alt={`${workspace.team.name} logosu`} className="h-16 w-16 rounded border border-cizgi object-cover" />
-                    )}
-                    <div>
-                        <h2 className="text-lg font-semibold">{workspace.team.name}</h2>
-                        {workspace.team.profile && <p className="whitespace-pre-wrap text-sm text-ikincil">{workspace.team.profile}</p>}
-                        {workspace.team.repository_url && (
-                            <p className="text-sm">
-                                GitHub deposu: <a className="underline" href={workspace.team.repository_url} target="_blank" rel="noreferrer">{workspace.team.repository_url}</a>
-                            </p>
-                        )}
-                    </div>
-                </div>
-
-                {workspace.can_edit && (
-                    <Form
-                        action={teamBase}
-                        method="post"
-                        encType="multipart/form-data"
-                        className="max-w-2xl space-y-3 rounded-lg border border-cizgi bg-kart p-4"
-                    >
-                        {({ processing }) => (
-                            <>
-                                <h3 className="font-semibold">Takım profilini düzenle</h3>
-                                <label className="block space-y-1">
-                                    <span>Takım adı</span>
-                                    <input className={inputClass} name="name" defaultValue={workspace.team.name} maxLength={120} required />
-                                </label>
-                                <label className="block space-y-1">
-                                    <span>Takım profili / açıklaması</span>
-                                    <textarea className={inputClass} name="profile" rows={3} defaultValue={workspace.team.profile} maxLength={4000} />
-                                </label>
-                                <label className="block space-y-1">
-                                    <span>GitHub depo bağlantısı (yalnız https://github.com/sahip/depo)</span>
-                                    <input className={inputClass} name="repository_url" type="url" placeholder="https://github.com/sahip/depo" defaultValue={workspace.team.repository_url} maxLength={500} />
-                                </label>
-                                <label className="block space-y-1">
-                                    <span>Takım logosu (PNG/JPEG, en fazla 2 MB, isteğe bağlı)</span>
-                                    <input className={inputClass} name="logo" type="file" accept="image/png,image/jpeg" />
-                                </label>
-                                <button type="submit" className={buttonClass} disabled={processing}>
-                                    {processing ? 'Kaydediliyor...' : 'Profili güncelle'}
-                                </button>
-                            </>
-                        )}
-                    </Form>
-                )}
-            </section>
-
-            <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Takım görevleri</h2>
                 {canWriteTeam && (
-                    <Form action={`${teamBase}/gorevler`} method="post" className="max-w-2xl space-y-2 rounded-lg border border-cizgi bg-kart p-4" resetOnSuccess>
+                    <details>
+                        <summary>Yeni görev ekle</summary>
+                        <Form action={`${teamBase}/gorevler`} method="post" className="max-w-2xl space-y-2 pt-3" resetOnSuccess>
                         {({ processing }) => (
                             <>
-                                <h3 className="font-semibold">Yeni görev ekle</h3>
                                 <label className="block space-y-1">
                                     <span>Başlık</span>
                                     <input className={inputClass} name="title" maxLength={200} required />
@@ -265,6 +238,7 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                             </>
                         )}
                     </Form>
+                    </details>
                 )}
                 {workspace.tasks.length === 0 ? (
                     <p className="text-sm text-ikincil">Henüz görev eklenmemiş.</p>
@@ -286,13 +260,13 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                                         {({ processing }) => (
                                             <>
                                                 <input type="hidden" name="update_assignee" value="true" />
-                                                <select className={inputClass} name="assignee_user_id" defaultValue={t.assignee_user_id ?? ''}>
+                                                <select className={`${inputClass} sm:w-auto`} aria-label={`${t.title}: atanan üye`} name="assignee_user_id" defaultValue={t.assignee_user_id ?? ''}>
                                                     <option value="">Atanmadı</option>
                                                     {workspace.team.members.map((m) => (
                                                         <option key={m.user_id} value={m.user_id}>{m.public_name}</option>
                                                     ))}
                                                 </select>
-                                                <select className={inputClass} name="status" defaultValue={t.status}>
+                                                <select className={`${inputClass} sm:w-auto`} aria-label={`${t.title}: durum`} name="status" defaultValue={t.status}>
                                                     <option value="open">Açık</option>
                                                     <option value="in_progress">Devam ediyor</option>
                                                     <option value="done">Tamamlandı</option>
@@ -344,10 +318,11 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
             <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Eğitmen destek talepleri</h2>
                 {canWriteTeam && (
-                    <Form action={`${teamBase}/destek`} method="post" className="max-w-2xl space-y-2 rounded-lg border border-cizgi bg-kart p-4" resetOnSuccess>
+                    <details>
+                        <summary>Destek talebi aç</summary>
+                        <Form action={`${teamBase}/destek`} method="post" className="max-w-2xl space-y-2 pt-3" resetOnSuccess>
                         {({ processing }) => (
                             <>
-                                <h3 className="font-semibold">Destek talebi aç</h3>
                                 <label className="block space-y-1">
                                     <span>Konu</span>
                                     <input className={inputClass} name="title" maxLength={200} required />
@@ -362,6 +337,7 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                             </>
                         )}
                     </Form>
+                    </details>
                 )}
                 {workspace.support_requests.length === 0 ? (
                     <p className="text-sm text-ikincil">Henüz destek talebi açılmamış.</p>
@@ -383,18 +359,6 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                         ))}
                     </ul>
                 )}
-            </section>
-
-            <section className="space-y-3 border-t border-cizgi pt-5">
-                <h2 className="text-lg font-semibold">Takım üyeleri</h2>
-                <ul className="divide-y divide-cizgi">
-                    {workspace.team.members.map((m) => (
-                        <li key={m.id} className="flex items-center justify-between py-2">
-                            <span className="font-medium">{m.public_name}</span>
-                            <span className="text-sm text-ikincil">{categoryLabels[m.category] ?? m.category}</span>
-                        </li>
-                    ))}
-                </ul>
             </section>
 
             <section className="space-y-3 border-t border-cizgi pt-5">
@@ -425,6 +389,71 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                 </div>
             </section>
 
+            <section className="space-y-3 border-t border-cizgi pt-5">
+                <h2 className="text-lg font-semibold">Takım üyeleri</h2>
+                <ul className="divide-y divide-cizgi">
+                    {workspace.team.members.map((m) => (
+                        <li key={m.id} className="flex items-center justify-between py-2">
+                            <span className="font-medium">{m.public_name}</span>
+                            <span className="text-sm text-ikincil">{categoryLabels[m.category] ?? m.category}</span>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section className="space-y-3 border-t border-cizgi pt-5">
+                <div className="flex flex-wrap items-center gap-4">
+                    {workspace.logo_url && (
+                        <img src={workspace.logo_url} alt={`${workspace.team.name} logosu`} className="h-16 w-16 rounded border border-cizgi object-cover" />
+                    )}
+                    <div>
+                        <h2 className="text-lg font-semibold">{workspace.team.name}</h2>
+                        {workspace.team.profile && <p className="whitespace-pre-wrap text-sm text-ikincil">{workspace.team.profile}</p>}
+                        {workspace.team.repository_url && (
+                            <p className="text-sm">
+                                GitHub deposu: <a className="underline" href={workspace.team.repository_url} target="_blank" rel="noreferrer">{workspace.team.repository_url}</a>
+                            </p>
+                        )}
+                    </div>
+                </div>
+
+                {workspace.can_edit && (
+                    <details>
+                        <summary>Takım profilini düzenle</summary>
+                    <Form
+                        action={teamBase}
+                        method="post"
+                        encType="multipart/form-data"
+                        className="max-w-2xl space-y-3 pt-3"
+                    >
+                        {({ processing }) => (
+                            <>
+                                <label className="block space-y-1">
+                                    <span>Takım adı</span>
+                                    <input className={inputClass} name="name" defaultValue={workspace.team.name} maxLength={120} required />
+                                </label>
+                                <label className="block space-y-1">
+                                    <span>Takım profili / açıklaması</span>
+                                    <textarea className={inputClass} name="profile" rows={3} defaultValue={workspace.team.profile} maxLength={4000} />
+                                </label>
+                                <label className="block space-y-1">
+                                    <span>GitHub depo bağlantısı (yalnız https://github.com/sahip/depo)</span>
+                                    <input className={inputClass} name="repository_url" type="url" placeholder="https://github.com/sahip/depo" defaultValue={workspace.team.repository_url} maxLength={500} />
+                                </label>
+                                <label className="block space-y-1">
+                                    <span>Takım logosu (PNG/JPEG, en fazla 2 MB, isteğe bağlı)</span>
+                                    <input className={inputClass} name="logo" type="file" accept="image/png,image/jpeg" />
+                                </label>
+                                <button type="submit" className={buttonClass} disabled={processing}>
+                                    {processing ? 'Kaydediliyor...' : 'Profili güncelle'}
+                                </button>
+                            </>
+                        )}
+                    </Form>
+                    </details>
+                )}
+            </section>
+
             {workspace.rules_text && (
                 <section className="space-y-2 border-t border-cizgi pt-5">
                     <h2 className="text-lg font-semibold">Etkinlik kuralları</h2>
@@ -433,22 +462,22 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
             )}
 
             {workspace.is_participant && workspace.event.status !== 'archived' && (
-                <section className="space-y-3 border-t border-cizgi pt-5">
-                    <h2 className="text-lg font-semibold text-hata">Etkinlikten ayrıl</h2>
-                    <p className="text-sm text-ikincil">
+                <details>
+                    <summary>Etkinlikten ayrıl</summary>
+                    <p className="py-3 text-sm text-ikincil">
                         Etkinlikten ayrıldığınızda takım üyeliğiniz sonlanır ve bu çalışma alanına erişiminiz anında kapatılır.
                     </p>
                     <Form action={`/etkinlikler/${workspace.event.slug}/ayril`} method="post" className="max-w-lg space-y-2">
                         {({ processing }) => (
                             <>
-                                <input className={inputClass} name="reason" placeholder="Ayrılma gerekçeniz (isteğe bağlı)" maxLength={500} />
+                                <input className={inputClass} name="reason" aria-label="Ayrılma gerekçesi" placeholder="Ayrılma gerekçeniz (isteğe bağlı)" maxLength={500} />
                                 <button type="submit" className="rounded bg-hata px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
                                     Etkinlikten ayrıl
                                 </button>
                             </>
                         )}
                     </Form>
-                </section>
+                </details>
             )}
         </Shell>
     );

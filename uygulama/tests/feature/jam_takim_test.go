@@ -360,6 +360,13 @@ func TestKabul12AyrilanUyeninYetkileriAnindaKapanirVeGecmisKorunur(t *testing.T)
 
 	// Ayrılmadan önce erişebilir, adını düzenleyebilir ve PNG logo yükleyip indirebilir.
 	p1Browser.Get("/etkinlikler/jam-kabul12/takim").AssertOK().AssertInertia("Jam/Takim")
+	// Menüdeki "Takımım" bağlantısı yalnız çalıştığı sürece görünür: üye varken sayfaya, ayrılınca hiçbir yere.
+	if got := p1Browser.Get("/bildirimler").AssertOK().Prop[string]("user.team_url"); got != "/etkinlikler/jam-kabul12/takim" {
+		t.Fatalf("takım bağlantısı: %q", got)
+	}
+	if got := orgBrowser.Get("/bildirimler").AssertOK().Prop[string]("user.team_url"); got != "" {
+		t.Fatalf("takımı olmayan organizatöre bağlantı verildi: %q", got)
+	}
 	p1Browser.Upload(teamPath, url.Values{
 		"name":    {"Piksel Ekibi"},
 		"profile": {"2D aksiyon"},
@@ -370,6 +377,10 @@ func TestKabul12AyrilanUyeninYetkileriAnindaKapanirVeGecmisKorunur(t *testing.T)
 	p1Browser.Post("/etkinlikler/jam-kabul12/ayril", url.Values{
 		"reason": {"Sağlık sorunu nedeniyle ayrıldım"},
 	}).AssertRedirect("/oturumlar")
+
+	if got := p1Browser.Get("/bildirimler").AssertOK().Prop[string]("user.team_url"); got != "" {
+		t.Fatalf("ayrılan üyenin menüsünde takım bağlantısı kaldı: %q", got)
+	}
 
 	// ANINDA 404: takım alanı, takım ID yolu, profil düzenleme, logo ve girdilerim.
 	p1Browser.Get("/etkinlikler/jam-kabul12/takim").AssertNotFound()
