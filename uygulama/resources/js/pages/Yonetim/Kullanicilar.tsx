@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { buttonClass, EmailInput, Errors, inputClass, Shell } from '../../components/Kimlik';
 
-type Account = { id: number; name: string; email: string; is_active: boolean; pending: boolean };
+type Account = { id: number; name: string; email: string; is_active: boolean; pending: boolean; activated: boolean };
 
 export default function Kullanicilar({ accounts, next }: { accounts: Account[] | null; next: number }) {
     return (
@@ -26,13 +26,30 @@ export default function Kullanicilar({ accounts, next }: { accounts: Account[] |
                             <p className="font-medium">{account.name} · {account.email}</p>
                             <p className="text-sm">#{account.id} · {account.is_active ? 'Aktif' : account.pending ? 'Aktivasyon bekliyor' : 'Pasif'}</p>
                         </div>
-                        {(account.is_active || account.pending) && (
-                            <Form method="post" action={`/yonetim/kullanicilar/${account.id}/pasiflestir`}>
-                                {({ processing }) => (
-                                    <button className={buttonClass} type="submit" disabled={processing}>Hesabı pasifleştir</button>
-                                )}
-                            </Form>
-                        )}
+                        <div className="flex flex-wrap items-start gap-2">
+                            {!account.is_active && (
+                                <Form method="post" action={`/yonetim/kullanicilar/${account.id}/etkinlestir`}>
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <Errors errors={errors} />
+                                            <button className={buttonClass} type="submit" disabled={processing}>
+                                                {account.activated ? 'Yeniden etkinleştir' : 'Aktivasyon bağlantısını yenile'}
+                                            </button>
+                                        </>
+                                    )}
+                                </Form>
+                            )}
+                            {(account.is_active || account.pending) && (
+                                <Form method="post" action={`/yonetim/kullanicilar/${account.id}/pasiflestir`}>
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <Errors errors={errors} />
+                                            <button className={buttonClass} type="submit" disabled={processing}>Hesabı pasifleştir</button>
+                                        </>
+                                    )}
+                                </Form>
+                            )}
+                        </div>
                     </li>
                 ))}
             </ul>

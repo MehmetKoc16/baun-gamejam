@@ -14,7 +14,9 @@ if (canliYayinHazir) {
 
 void createInertiaApp({
     serverHead: true,
-    live: echo(),
+    // Echo kurulmadan verilirse canlı prop'lu sayfa (duvar) açılırken hata verip boş kalıyor;
+    // anahtar yoksa sayfa 15 saniyelik yoklamayla çalışır.
+    live: canliYayinHazir ? echo() : undefined,
     progress: {
         color: '#F53003',
     },

@@ -82,6 +82,9 @@ func Deactivate(r *web.Request) *web.Response {
 	if errors.Is(err, sql.ErrNoRows) {
 		return web.Abort(http.StatusNotFound)
 	}
+	if errors.Is(err, services.ErrLastAdmin) {
+		return web.Invalid("user", err.Error())
+	}
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -90,6 +93,29 @@ func Deactivate(r *web.Request) *web.Response {
 		return web.Redirect("/giris")
 	}
 	inertia.Flash(r, "notice", "Hesap pasifleştirildi ve oturumları kapatıldı.")
+	return web.Redirect("/yonetim/kullanicilar")
+}
+
+func Reactivate(r *web.Request) *web.Response {
+	id, err := strconv.ParseInt(r.PathValue("user"), 10, 64)
+	if err != nil || id <= 0 {
+		return web.Abort(http.StatusNotFound)
+	}
+	linkSent, err := services.From(r).Kimlik.Reactivate(r, services.Istekten(r), models.CurrentUser(r).ID, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return web.Abort(http.StatusNotFound)
+	}
+	if errors.Is(err, services.ErrAlreadyActive) {
+		return web.Invalid("user", err.Error())
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	if linkSent {
+		inertia.Flash(r, "notice", "Yeni aktivasyon bağlantısı sıraya alındı. Önceki bağlantılar geçersiz oldu.")
+	} else {
+		inertia.Flash(r, "notice", "Hesap yeniden etkinleştirildi. Kullanıcı eski parolasıyla giriş yapabilir.")
+	}
 	return web.Redirect("/yonetim/kullanicilar")
 }
 

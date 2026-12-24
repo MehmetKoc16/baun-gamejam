@@ -270,6 +270,7 @@ func Web(route *routing.Router, _ *config.Config) {
 			route.Get("/kullanicilar", yonetim.Accounts)
 			route.Post("/kullanicilar", yonetim.CreateAccount)
 			route.Post("/kullanicilar/{user}/pasiflestir", yonetim.Deactivate)
+			route.Post("/kullanicilar/{user}/etkinlestir", yonetim.Reactivate)
 			route.Get("/denetim", yonetim.Audit)
 			route.Get("/fakulteler", yonetim.Faculties)
 			route.Post("/fakulteler", yonetim.CreateFaculty)

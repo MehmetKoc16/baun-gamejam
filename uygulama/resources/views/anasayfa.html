@@ -6,7 +6,7 @@
   <title>{{.Name}}</title>
   <meta name="description" content="{{.Description}}">
 
-  <script>
+  <script nonce="{{cspNonce}}">
     document.documentElement.classList.add('js');
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('hareket-azalt');
@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <script type="importmap">
+  <script type="importmap" nonce="{{cspNonce}}">
   {
     "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
@@ -31,25 +31,25 @@
        sayfa açılırken paralel indirilir; modüller yalnız sahnenin başlatıldığı ekranlarda. -->
   <link rel="preload" as="image" href="/anasayfa/ada-gece.webp" fetchpriority="high">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/EffectComposer.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/RenderPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/UnrealBloomPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/OutputPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/sahne.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/kale.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/fener.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/liman.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/kamp.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/volkan.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/doga.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/kuslar.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/gemi.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/buglar.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/havaifisek.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/yaris.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/siseler.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
-  <link rel="modulepreload" href="/anasayfa/karakterler.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/EffectComposer.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/RenderPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/UnrealBloomPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/OutputPass.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/sahne.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/kale.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/fener.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/liman.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/kamp.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/volkan.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/doga.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/kuslar.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/gemi.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/buglar.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/havaifisek.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/yaris.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/siseler.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/karakterler.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
 </head>
 <body>
   <a class="atla-icerik" href="#takvim">İçeriğe geç</a>
@@ -723,6 +723,6 @@
   </dialog>
 
   <script type="application/json" id="etkinlik-verisi">{{.Event}}</script>
-  <script type="module" src="/anasayfa/arayuz.js?v={{.AssetVersion}}"></script>
+  <script type="module" nonce="{{cspNonce}}" src="/anasayfa/arayuz.js?v={{.AssetVersion}}"></script>
 </body>
 </html>

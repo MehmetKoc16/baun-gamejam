@@ -36,6 +36,7 @@ const (
 	KullaniciOlusturuldu = "kullanici_olusturuldu"
 	HesapEtkinlestirildi = "hesap_etkinlestirildi"
 	HesapPasiflestirildi = "hesap_pasiflestirildi"
+	AktivasyonYenilendi  = "aktivasyon_yenilendi"
 	ParolaDegistirildi   = "parola_degistirildi"
 	ParolaSifirlandi     = "parola_sifirlandi"
 	OturumKapatildi      = "oturum_kapatildi"
@@ -48,6 +49,8 @@ var (
 	ErrCurrentPassword = errors.New("Mevcut parola hatalı.")
 	ErrDuplicateEmail  = errors.New("Bu e-posta zaten kayıtlı.")
 	ErrAdminExists     = errors.New("İlk sistem yöneticisi zaten oluşturulmuş.")
+	ErrLastAdmin       = errors.New("Son aktif sistem yöneticisi pasifleştirilemez. Önce başka bir yönetici hesabı etkinleştirin.")
+	ErrAlreadyActive   = errors.New("Bu hesap zaten aktif.")
 	ErrInvalidEmail    = errors.New("Geçerli bir e-posta adresi girin.")
 	ErrThrottled       = &web.Error{Status: http.StatusTooManyRequests, Message: "Çok fazla giriş denemesi. Bir dakika sonra yeniden deneyin."}
 )
@@ -233,6 +236,11 @@ func revokeTokens(ctx context.Context, userID int64) error {
 
 func (Kimlik) Deactivate(ctx context.Context, info IstekBilgisi, actor, id int64) error {
 	return db.Transaction(ctx, func(tx context.Context) error {
+		// İki yönetici aynı anda birbirini kapatırsa ikisi de "başka yönetici var" görmesin:
+		// yönetici sayısını değiştiren işlemler tek kilitte sıralanır (createAccount ile aynı kilit).
+		if _, err := db.Exec(tx, `SELECT pg_advisory_xact_lock(78142, 0)`); err != nil {
+			return err
+		}
 		user, err := lockedUser(tx, id)
 		if err != nil {
 			return err
@@ -241,6 +249,16 @@ func (Kimlik) Deactivate(ctx context.Context, info IstekBilgisi, actor, id int64
 			return sql.ErrNoRows
 		}
 		wasActive := user.IsActive
+		if wasActive && user.IsSystemAdmin {
+			another, err := db.Table("users").Where("is_system_admin", "=", true).Where("is_active", "=", true).
+				Where("id", "<>", id).Exists(tx)
+			if err != nil {
+				return err
+			}
+			if !another {
+				return ErrLastAdmin
+			}
+		}
 		if err := model.Update(tx, user, db.Values{"is_active": false, "remember_token": nil}); err != nil {
 			return err
 		}
@@ -256,16 +274,52 @@ func (Kimlik) Deactivate(ctx context.Context, info IstekBilgisi, actor, id int64
 	})
 }
 
+// Reactivate pasif hesabı yeniden açar. Daha önce etkinleşmiş hesap eski parolasıyla açılır
+// (oturumları pasifleştirmede kapatılmıştır); hiç etkinleşmemiş hesaba yeni aktivasyon bağlantısı
+// gider ve eskileri geçersiz olur. Bağlantı gönderildiyse linkSent true döner.
+func (Kimlik) Reactivate(ctx context.Context, info IstekBilgisi, actor, id int64) (linkSent bool, err error) {
+	err = db.Transaction(ctx, func(tx context.Context) error {
+		user, err := lockedUser(tx, id)
+		if err != nil {
+			return err
+		}
+		if user == nil {
+			return sql.ErrNoRows
+		}
+		if user.IsActive {
+			return ErrAlreadyActive
+		}
+		if user.ActivatedAt == nil {
+			if err := revokeActivationTokens(tx, id); err != nil {
+				return err
+			}
+			if err := issueLink(tx, id, user.Email, Activation, 48*time.Hour, false); err != nil {
+				return err
+			}
+			linkSent = true
+			return audit(tx, info, &actor, &id, AktivasyonYenilendi, "user", nil, &AuditState{Active: new(false)})
+		}
+		if err := model.Update(tx, user, db.Values{"is_active": true}); err != nil {
+			return err
+		}
+		return audit(tx, info, &actor, &id, HesapEtkinlestirildi, "user",
+			&AuditState{Active: new(false)}, &AuditState{Active: new(true)})
+	})
+	return linkSent, err
+}
+
 type AccountRow struct {
 	ID       int64  `json:"id"`
 	Name     string `json:"name"`
 	Email    string `json:"email"`
 	IsActive bool   `json:"is_active"`
 	Pending  bool   `json:"pending"`
+	// Activated, hesabın daha önce en az bir kez etkinleştiğini belirtir.
+	Activated bool `json:"activated"`
 }
 
 func (Kimlik) Accounts(ctx context.Context, after int64) ([]AccountRow, error) {
 	return db.Table("users").Select("id", "name", "email", "is_active").
-		SelectRaw("EXISTS (SELECT 1 FROM auth_tokens WHERE user_id = users.id AND purpose = 'activation' AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?) AS pending", date.Now(ctx)).
+		SelectRaw("EXISTS (SELECT 1 FROM auth_tokens WHERE user_id = users.id AND purpose = 'activation' AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?) AS pending, activated_at IS NOT NULL AS activated", date.Now(ctx)).
 		Where("id", ">", after).OrderBy("id").Limit(AuditPageSize + 1).Get[AccountRow](ctx)
 }

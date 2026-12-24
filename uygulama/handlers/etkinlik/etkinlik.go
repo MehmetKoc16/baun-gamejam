@@ -94,8 +94,13 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
+	canOrganize, err := models.IsEventOrganizer(r, models.CurrentUser(r), event.ID)
+	if err != nil {
+		return respondError(err)
+	}
 	return eventPage("Etkinlik/Panel", inertia.Props{"event": event, "members": members, "settings": settings, "quotas": quotas,
-		"can_manage_finance": models.CurrentUser(r).IsSystemAdmin, "can_see_finance": canSeeFinance})
+		"can_manage_finance": models.CurrentUser(r).IsSystemAdmin, "can_see_finance": canSeeFinance,
+		"can_organize": canOrganize})
 }
 
 func Update(r *web.Request) *web.Response {

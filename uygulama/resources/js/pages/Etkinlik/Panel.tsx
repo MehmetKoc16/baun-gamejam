@@ -1,5 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
-import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart } from '../../components/Arayuz';
+import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart, Uyari } from '../../components/Arayuz';
 import { EventErrors, EventFields, management, statuses, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { EmailInput, inputClass, Shell } from '../../components/Kimlik';
 
@@ -41,7 +41,7 @@ const settingFields = [
 type Member = { id: number; user_id?: number; public_name: string; role: string; revoked_at: string | null };
 type Setting = { key: string; value: string };
 type Quota = { category: string; capacity: number; accepted_count: number };
-type Props = { event: ManagedEvent; members: Member[] | null; settings: Setting[] | null; quotas: Quota[] | null; can_manage_finance: boolean; can_see_finance: boolean };
+type Props = { event: ManagedEvent; members: Member[] | null; settings: Setting[] | null; quotas: Quota[] | null; can_manage_finance: boolean; can_see_finance: boolean; can_organize: boolean };
 
 const controlsClass = 'flex flex-wrap items-end gap-3';
 
@@ -184,7 +184,7 @@ function Quotas({ base, readOnly, quotas }: { base: string; readOnly: boolean; q
 const navLinkClass =
     'inline-flex min-h-10 items-center rounded-md border border-cizgi bg-zemin/50 px-3 py-1.5 text-sm font-medium text-murekkep transition hover:border-vurgu-koyu/50 hover:bg-vurgu-acik hover:text-vurgu-koyu';
 
-export default function Panel({ event, members, settings, quotas, can_manage_finance, can_see_finance }: Props) {
+export default function Panel({ event, members, settings, quotas, can_manage_finance, can_see_finance, can_organize }: Props) {
     const base = management + '/' + event.id;
     const readOnly = event.status === 'archived';
     return (
@@ -228,35 +228,44 @@ export default function Panel({ event, members, settings, quotas, can_manage_fin
         >
             <EventErrors />
 
+            {!can_organize && (
+                <Uyari ton="bilgi">
+                    Bu etkinliğin organizatörü değilsiniz. Değerlendirme, eğitim, takım, jüri ve duyuru ekranları yalnız etkinliğin
+                    organizatörlerine açıktır; gerekirse aşağıdaki üyeler bölümünden organizatör atayabilirsiniz.
+                </Uyari>
+            )}
+
             <div className="grid gap-4 md:grid-cols-2">
                 <Kart className="space-y-3" padding="sm">
                     <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Başvuru ve katılımcılar</h2>
                     <div className="flex flex-wrap gap-2">
                         <Link className={navLinkClass} href={base + '/basvurular'}>Başvurular</Link>
                         <Link className={navLinkClass} href={base + '/form'}>Başvuru formu</Link>
-                        <Link className={navLinkClass} href={base + '/kriterler'}>Değerlendirme kriterleri</Link>
-                        <Link className={navLinkClass} href={base + '/secim'}>Seçim önerisi</Link>
-                        <Link className={navLinkClass} href={base + '/kabul'}>Kabul ve davetler</Link>
+                        {can_organize && <Link className={navLinkClass} href={base + '/kriterler'}>Değerlendirme kriterleri</Link>}
+                        {can_organize && <Link className={navLinkClass} href={base + '/secim'}>Seçim önerisi</Link>}
+                        {can_organize && <Link className={navLinkClass} href={base + '/kabul'}>Kabul ve davetler</Link>}
                     </div>
                 </Kart>
 
-                <Kart className="space-y-3" padding="sm">
-                    <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Eğitim ve Game Jam</h2>
-                    <div className="flex flex-wrap gap-2">
-                        <Link className={navLinkClass} href={base + '/egitimler'}>Eğitim kampı</Link>
-                        <Link className={navLinkClass} href={base + '/devam'}>Devam raporu</Link>
-                        <Link className={navLinkClass} href={base + '/takimlar'}>Takımlar</Link>
-                        <Link className={navLinkClass} href={base + '/tema'}>Tema ve süre</Link>
-                        <Link className={navLinkClass} href={base + '/izleme'}>Jam izleme</Link>
-                        <Link className={navLinkClass} href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
-                    </div>
-                </Kart>
+                {can_organize && (
+                    <Kart className="space-y-3" padding="sm">
+                        <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Eğitim ve Game Jam</h2>
+                        <div className="flex flex-wrap gap-2">
+                            <Link className={navLinkClass} href={base + '/egitimler'}>Eğitim kampı</Link>
+                            <Link className={navLinkClass} href={base + '/devam'}>Devam raporu</Link>
+                            <Link className={navLinkClass} href={base + '/takimlar'}>Takımlar</Link>
+                            <Link className={navLinkClass} href={base + '/tema'}>Tema ve süre</Link>
+                            <Link className={navLinkClass} href={base + '/izleme'}>Jam izleme</Link>
+                            <Link className={navLinkClass} href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
+                        </div>
+                    </Kart>
+                )}
 
                 <Kart className="space-y-3" padding="sm">
                     <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Jüri, sonuç ve medya</h2>
                     <div className="flex flex-wrap gap-2">
-                        <Link className={navLinkClass} href={base + '/juri-kriterleri'}>Jüri kriterleri</Link>
-                        <Link className={navLinkClass} href={base + '/juri-atamalari'}>Jüri atamaları</Link>
+                        {can_organize && <Link className={navLinkClass} href={base + '/juri-kriterleri'}>Jüri kriterleri</Link>}
+                        {can_organize && <Link className={navLinkClass} href={base + '/juri-atamalari'}>Jüri atamaları</Link>}
                         <Link className={navLinkClass} href={base + '/sonuclar'}>Sonuç yönetimi</Link>
                         <Link className={navLinkClass} href={base + '/medya'}>Medya moderasyonu</Link>
                         <Link className={navLinkClass} href={'/etkinlikler/' + event.slug + '/duvar'}>Paylaşım duvarı</Link>
@@ -267,11 +276,11 @@ export default function Panel({ event, members, settings, quotas, can_manage_fin
                 <Kart className="space-y-3" padding="sm">
                     <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">İletişim ve yönetim</h2>
                     <div className="flex flex-wrap gap-2">
-                        <Link className={navLinkClass} href={base + '/duyurular'}>Duyurular</Link>
-                        <Link className={navLinkClass} href={base + '/eposta-sablonlari'}>E-posta şablonları</Link>
+                        {can_organize && <Link className={navLinkClass} href={base + '/duyurular'}>Duyurular</Link>}
+                        {can_organize && <Link className={navLinkClass} href={base + '/eposta-sablonlari'}>E-posta şablonları</Link>}
                         {can_see_finance && <Link className={navLinkClass} href={base + '/butce'}>Bütçe ve sponsorlar</Link>}
-                        <Link className={navLinkClass} href={base + '/envanter'}>Envanter</Link>
-                        <Link className={navLinkClass} href={base + '/gorevler'}>Organizatör görevleri</Link>
+                        {can_organize && <Link className={navLinkClass} href={base + '/envanter'}>Envanter</Link>}
+                        {can_organize && <Link className={navLinkClass} href={base + '/gorevler'}>Organizatör görevleri</Link>}
                         <Link className={navLinkClass} href={base + '/gorunum'}>Görsel tema</Link>
                         <Link className={navLinkClass} href={base + '/istatistik'}>İstatistik</Link>
                         <Link className={navLinkClass} href={base + '/kopyala'}>Etkinliği kopyala</Link>

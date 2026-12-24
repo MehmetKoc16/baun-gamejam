@@ -27,6 +27,7 @@ import (
 func Options() laravel.Options {
 	var trustedProxies []string
 	var gameSandboxHost string
+	var reverbHost, reverbScheme, reverbPort string
 
 	return laravel.Options{
 		Configure: func(cfg *config.Config, env *config.Env) {
@@ -36,6 +37,11 @@ func Options() laravel.Options {
 			cfg.Session.HTTPOnly = true
 			trustedProxies = env.List("TRUSTED_PROXIES")
 			gameSandboxHost = strings.TrimSpace(env.String("GAME_SANDBOX_HOST", ""))
+			if env.String("BROADCAST_CONNECTION", "discard") == "reverb" {
+				reverbHost = strings.TrimSpace(env.String("REVERB_HOST", ""))
+				reverbScheme = env.String("REVERB_SCHEME", "https")
+				reverbPort = env.String("REVERB_PORT", "")
+			}
 		},
 		Register: func(app *laravel.Registrar) error {
 			app.Mailer("log", services.PrivateMailLog{})
@@ -61,7 +67,7 @@ func Options() laravel.Options {
 				m.Proxies = trustedProxies
 			}
 
-			m.Web.Append(GuvenlikBasliklari{})
+			m.Web.Append(yeniGuvenlikBasliklari(cfg, gameSandboxHost, reverbHost, reverbScheme, reverbPort))
 			m.Web.Append(auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{

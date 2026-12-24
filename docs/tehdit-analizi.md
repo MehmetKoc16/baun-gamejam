@@ -104,7 +104,7 @@ flowchart LR
 
 ## 4. Öncelikli Kalan Riskler ve Öneriler
 
-1. **`GET /api/version` sürüm sızıntısı (Düşük-Orta):** `uygulama/routes/api.go` çerçeve sürümünü kamuya döndürür. Üretim öncesi kaldırılması önerilir.
-2. **Küresel `Referrer-Policy` ve genel HTML CSP (Orta):** Duyarlı sayfalarda ve oyun/medyada başlıklar mevcut; tüm HTML yanıtlarına küresel `Referrer-Policy: strict-origin-when-cross-origin` (duyarlı sayfalarda `no-referrer` baskın kalır) eklenmesi önerilir.
-3. **`SESSION_SECURE_COOKIE` açık ayarı (Düşük-Orta):** `render.yaml` içinde `SESSION_SECURE_COOKIE: "true"` açıkça tanımlanırsa `TRUSTED_PROXIES` CIDR sapmasına karşı derinlemesine savunma sağlanır.
+1. **`GET /api/version` sürüm sızıntısı — kapatıldı:** Uç kaldırıldı (`TestAPISurumBilgisiKamuyaAcikDegil`).
+2. **Küresel `Referrer-Policy`, CSP ve HSTS — kapatıldı:** `uygulama/bootstrap/guvenlik_basliklari.go` tüm web yanıtlarına istek başına nonce'lu CSP, `Referrer-Policy` ve https adreste HSTS ekler. Kalan: satır içi stile izin var.
+3. **`SESSION_SECURE_COOKIE` — kapatıldı:** `render.yaml` içinde açıkça `"true"`.
 4. **Ayrı `GAME_SANDBOX_HOST` alan adı (Orta):** Üretimde HTML5 oyunları ayrı alan adından (`oyun.<alan-adi>`) sunmak aynı köken riskini tamamen ortadan kaldırır (`render.yaml` yorumlu örnek hazırdır).
