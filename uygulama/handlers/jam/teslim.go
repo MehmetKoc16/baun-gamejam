@@ -378,10 +378,16 @@ func GameSubmit(r *web.Request) *web.Response {
 	if err != nil || teamID <= 0 {
 		return web.Abort(http.StatusNotFound)
 	}
-	if _, err := services.From(r).Jam.SubmitGameVersion(r, slug, teamID, services.Istekten(r)); err != nil {
+	sub, err := services.From(r).Jam.SubmitGameVersion(r, slug, teamID, services.Istekten(r))
+	if err != nil {
 		return respondError(err)
 	}
-	inertia.Flash(r, "notice", "Oyun sürümü teslim edildi.")
+	notice := fmt.Sprintf("v%d teslim edildi ve jüri sürümü oldu.", sub.VersionNo)
+	if sub.JuryVersionNo != sub.VersionNo {
+		notice = fmt.Sprintf("v%d teslim edildi. Jüri hâlâ v%d sürümünü görecek; yenisini göstermek için teslim geçmişinden seçin.",
+			sub.VersionNo, sub.JuryVersionNo)
+	}
+	inertia.Flash(r, "notice", notice)
 	return web.Redirect(teamGameURL(slug, teamID))
 }
 

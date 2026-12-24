@@ -164,8 +164,9 @@ func TestKabul13SureSonrasiTeslimEngellenirVeUzatmaKabulEdilir(t *testing.T) {
 
 	// v2 taslağı son tarihten önce oluşturulur.
 	env.u1Browser.Post(gameURL, url.Values{
-		"title":       {"Karanlık Labirent v2"},
-		"description": {"İkinci sürüm taslağı."},
+		"title":        {"Karanlık Labirent v2"},
+		"description":  {"İkinci sürüm taslağı."},
+		"download_url": {"https://example.com/indir/v2.zip"},
 	}).AssertRedirect(gameURL)
 	v2ID, err := db.SelectOne[int64](env.c.Context(), `SELECT id FROM game_versions WHERE event_id = ? AND version_no = 2`, env.evID)
 	if err != nil {
@@ -205,22 +206,52 @@ func TestKabul13SureSonrasiTeslimEngellenirVeUzatmaKabulEdilir(t *testing.T) {
 	}
 }
 
+func TestOyunDosyasizTeslimReddedilir(t *testing.T) {
+	// NEDEN: Yalnız başlığı olan taslak "teslim edildi" sayılıyor, jüriye oynanamayan oyun gidiyordu.
+	// Kapak görseli ve kaynak kod oynanabilir içerik değildir; derleme paketi ya da indirme bağlantısı yeterlidir.
+	env := jamTeslimOrtamHazirla(t, "jam-dosyasiz")
+	gameURL := fmt.Sprintf("/etkinlikler/%s/takim/%d/oyun", env.slug, env.team1ID)
+	env.u1Browser.Post(gameURL, url.Values{"title": {"Boş Oyun"}}).AssertRedirect(gameURL)
+	paket := zipOlustur(t, map[string]string{"main.gd": "extends Node"})
+	yukle := func(tur, ad string, icerik []byte) {
+		env.u1Browser.Upload(gameURL+"/dosyalar", url.Values{"asset_type": {tur}}, webtest.File{Field: "file", Name: ad, Content: icerik}).
+			AssertRedirect(gameURL)
+	}
+
+	env.u1Browser.From(gameURL).Post(gameURL+"/teslim", url.Values{}).AssertRedirectBackWithErrors("game_file")
+	yukle("cover", "kapak.png", ornekPNG())
+	yukle("source", "kaynak.zip", paket)
+	env.u1Browser.From(gameURL).Post(gameURL+"/teslim", url.Values{}).AssertRedirectBackWithErrors("game_file")
+	env.c.AssertDatabaseMissing("audit_logs", db.Values{"action": "oyun_teslim_edildi"})
+
+	yukle("build", "oyun.zip", paket)
+	env.u1Browser.Post(gameURL+"/teslim", url.Values{}).AssertRedirect(gameURL)
+	env.c.AssertDatabaseHas("game_versions", db.Values{"event_id": env.evID, "title": "Boş Oyun", "is_jury_submission": true})
+}
+
 func TestJuriSurumuTekOlurVeSureSonrasiYalnizOrganizatorGerekceyleDegistirir(t *testing.T) {
 	// NEDEN: Oyun başına tek jüri sürümü olabilir; yeni seçim eskisini kaldırır; son tarihten sonra takım değiştiremez (403), organizatör gerekçeyle değiştirebilir ve denetim kaydı oluşur.
 	env := jamTeslimOrtamHazirla(t, "jam-juri")
 	gameURL := fmt.Sprintf("/etkinlikler/%s/takim/%d/oyun", env.slug, env.team1ID)
 
-	// v1 ve v2 teslim et.
-	env.u1Browser.Post(gameURL, url.Values{"title": {"Yıldız Sürüm 1"}}).AssertRedirect(gameURL)
-	env.u1Browser.Post(gameURL+"/teslim", url.Values{}).AssertRedirect(gameURL)
-
-	env.u1Browser.Post(gameURL, url.Values{"title": {"Yıldız Sürüm 2"}}).AssertRedirect(gameURL)
-	env.u1Browser.Post(gameURL+"/teslim", url.Values{}).AssertRedirect(gameURL)
-
+	indirme := []string{"https://example.com/indir/yildiz.zip"}
+	env.u1Browser.Post(gameURL, url.Values{"title": {"Yıldız Sürüm 1"}, "download_url": indirme}).AssertRedirect(gameURL)
 	gameID, err := db.SelectOne[int64](env.c.Context(), `SELECT id FROM games WHERE event_id = ? AND team_id = ?`, env.evID, env.team1ID)
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Jüri sürümü olmadan (yalnız taslak varken) oyun yayınlanamaz.
+	izlemeURL := etkinlikYolu(env.evID) + "/izleme"
+	env.orgBrowser.From(izlemeURL).Post(fmt.Sprintf("%s/oyunlar/%d/yayinla", etkinlikYolu(env.evID), gameID), url.Values{}).
+		AssertRedirectBackWithErrors("game")
+
+	// İlk teslim kendiliğinden jüri sürümü olur; ikincisi seçimi sessizce değiştirmez ve takıma söylenir.
+	env.u1Browser.Post(gameURL+"/teslim", url.Values{}).AssertRedirect(gameURL).
+		AssertFlash("notice", "v1 teslim edildi ve jüri sürümü oldu.")
+	env.u1Browser.Post(gameURL, url.Values{"title": {"Yıldız Sürüm 2"}, "download_url": indirme}).AssertRedirect(gameURL)
+	env.u1Browser.Post(gameURL+"/teslim", url.Values{}).AssertRedirect(gameURL).
+		AssertFlash("notice", "v2 teslim edildi. Jüri hâlâ v1 sürümünü görecek; yenisini göstermek için teslim geçmişinden seçin.")
+
 	v1ID, err := db.SelectOne[int64](env.c.Context(), `SELECT id FROM game_versions WHERE game_id = ? AND version_no = 1`, gameID)
 	if err != nil {
 		t.Fatal(err)
@@ -230,13 +261,11 @@ func TestJuriSurumuTekOlurVeSureSonrasiYalnizOrganizatorGerekceyleDegistirir(t *
 		t.Fatal(err)
 	}
 
-	// Jüri sürümü seçilmeden oyun yayınlanamaz.
-	izlemeURL := etkinlikYolu(env.evID) + "/izleme"
-	env.orgBrowser.From(izlemeURL).Post(fmt.Sprintf("%s/oyunlar/%d/yayinla", etkinlikYolu(env.evID), gameID), url.Values{}).
-		AssertRedirectBackWithErrors("game")
+	env.c.AssertDatabaseHas("game_versions", db.Values{"id": v1ID, "is_jury_submission": true})
+	env.c.AssertDatabaseHas("game_versions", db.Values{"id": v2ID, "is_jury_submission": false})
+	env.c.AssertDatabaseHas("audit_logs", db.Values{"action": "juri_surumu_secildi", "resource_id": v1ID, "actor_user_id": env.u1.ID})
 
-	// Takım önce v1'i, sonra v2'yi jüri sürümü seçer -> v1 otomatik false, v2 true olur.
-	env.u1Browser.Post(fmt.Sprintf("%s/surumler/%d/juri", gameURL, v1ID), url.Values{}).AssertRedirect(gameURL)
+	// Takım v2'yi jüri sürümü seçer -> v1 otomatik false, v2 true olur.
 	env.u1Browser.Post(fmt.Sprintf("%s/surumler/%d/juri", gameURL, v2ID), url.Values{}).AssertRedirect(gameURL)
 
 	env.c.AssertDatabaseHas("game_versions", db.Values{"id": v1ID, "is_jury_submission": false})
@@ -511,7 +540,7 @@ func TestJamTeslimYetkiIzolasyonuAyrilanUyeVeKaliciSayfa(t *testing.T) {
 	env.u1Browser.Post(team1URL+"/devlog", url.Values{
 		"body": {"GIZLI-DEVLOG-TAKIM1-882"},
 	}).AssertRedirect(team1URL)
-	env.u1Browser.Post(game1URL, url.Values{
+	env.u1Browser.Post(game1URL, url.Values{"download_url": {"https://example.com/indir/oyun.zip"},
 		"title": {"Piksel Macerası"},
 	}).AssertRedirect(game1URL)
 

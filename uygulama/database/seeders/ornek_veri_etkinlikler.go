@@ -450,11 +450,8 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		if err != nil {
 			return 0, err
 		}
-		verID, err := svc.Jam.SubmitGameVersion(memberCtx, demoSlugB, teams[i].ID, services.IstekBilgisi{})
-		if err != nil {
-			return 0, err
-		}
-		if err := svc.Jam.SelectJuryVersionByTeam(memberCtx, demoSlugB, teams[i].ID, verID, services.IstekBilgisi{}); err != nil {
+		// İlk teslim kendiliğinden jüri sürümü olur.
+		if _, err := svc.Jam.SubmitGameVersion(memberCtx, demoSlugB, teams[i].ID, services.IstekBilgisi{}); err != nil {
 			return 0, err
 		}
 		gameID, err := db.SelectOne[int64](ctx, `SELECT id FROM games WHERE event_id = ? AND team_id = ?`, eventID, teams[i].ID)
@@ -881,11 +878,8 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		if err != nil {
 			return 0, err
 		}
-		verID, err := svc.Jam.SubmitGameVersion(memberCtx, demoSlugC, teams[i].ID, services.IstekBilgisi{})
-		if err != nil {
-			return 0, err
-		}
-		if err := svc.Jam.SelectJuryVersionByTeam(memberCtx, demoSlugC, teams[i].ID, verID, services.IstekBilgisi{}); err != nil {
+		// İlk teslim kendiliğinden jüri sürümü olur.
+		if _, err := svc.Jam.SubmitGameVersion(memberCtx, demoSlugC, teams[i].ID, services.IstekBilgisi{}); err != nil {
 			return 0, err
 		}
 		gameRow, err := db.SelectOne[struct {

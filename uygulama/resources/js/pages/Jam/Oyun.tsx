@@ -1,5 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { Uyari } from '../../components/Arayuz';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
 
 type TeamMember = {
@@ -96,6 +97,11 @@ export default function Oyun({ page, jury_feedback }: {
     const creditsJSON = JSON.stringify(
         page.members.map((m) => ({ user_id: m.user_id, role: memberRoles[m.user_id] ?? '' })),
     );
+
+    // Sunucudaki teslim koşulunun aynısı; asıl denetim SubmitGameVersion içindedir.
+    const playable = Boolean(page.draft && (page.draft.download_url || page.draft.assets.some((a) => a.asset_type === 'build' || a.asset_type === 'html5')));
+    const juryVersion = page.versions.find((v) => v.is_jury_submission);
+    const latestNo = Math.max(0, ...page.versions.map((v) => v.version_no));
 
     return (
         <Shell title={`${page.team_name} — Oyun Teslimi`}>
@@ -253,11 +259,19 @@ export default function Oyun({ page, jury_feedback }: {
                             )}
 
                             {page.can_submit && (
-                                <Form action={`${base}/teslim`} method="post" className="pt-2 border-t border-cizgi">
+                                <Form action={`${base}/teslim`} method="post" className="space-y-3 border-t border-cizgi pt-3">
                                     {({ processing }) => (
-                                        <button type="submit" className="rounded bg-basari px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
+                                        <>
+                                        {!playable && (
+                                            <Uyari ton="uyari" title="Oyun dosyası eksik">
+                                                Teslim için yukarıdan “Oyun derlemesi” ya da “HTML5 web paketi” yükleyin; dosya büyükse indirme
+                                                bağlantısını yazıp taslağı kaydedin.
+                                            </Uyari>
+                                        )}
+                                        <button type="submit" className="rounded bg-basari px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing || !playable}>
                                             {processing ? 'Teslim ediliyor...' : `Sürüm v${page.draft?.version_no} olarak teslim et`}
                                         </button>
+                                        </>
                                     )}
                                 </Form>
                             )}
@@ -268,6 +282,11 @@ export default function Oyun({ page, jury_feedback }: {
 
             <section className="space-y-3 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Teslim geçmişi</h2>
+                {juryVersion && latestNo > juryVersion.version_no && page.can_select_jury && (
+                    <Uyari ton="uyari" title={`Jüri v${juryVersion.version_no} sürümünü görecek`}>
+                        Daha yeni bir sürüm teslim ettiniz. Jürinin onu görmesini istiyorsanız aşağıdan “Jüri sürümü seç” düğmesine basın.
+                    </Uyari>
+                )}
                 {page.versions.length === 0 ? (
                     <p className="text-sm text-ikincil">Henüz teslim edilmiş sürüm bulunmuyor.</p>
                 ) : (

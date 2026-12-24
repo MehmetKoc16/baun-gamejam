@@ -822,8 +822,19 @@ func (Jam) DeleteGameAsset(ctx context.Context, slug string, teamID, assetID int
 	})
 }
 
-func (Jam) SubmitGameVersion(ctx context.Context, slug string, teamID int64, info IstekBilgisi) (int64, error) {
-	var submittedID int64
+// GameSubmission teslimin sonucudur. JuryVersionNo, teslimden sonra jürinin göreceği sürümdür;
+// VersionNo'dan küçükse takım yeni sürümü ayrıca seçmelidir.
+type GameSubmission struct {
+	VersionID     int64
+	VersionNo     int
+	JuryVersionNo int
+}
+
+// SubmitGameVersion taslağı teslim eder. Oynanabilir içerik (oyun dosyası ya da indirme bağlantısı)
+// şarttır. Jüri sürümü henüz yoksa bu teslim jüri sürümü olur: seçmeyi unutan takımın oyunu
+// değerlendirme dışında kalmasın. Var olan seçim değişmez; onu yalnız takım ya da organizatör değiştirir.
+func (Jam) SubmitGameVersion(ctx context.Context, slug string, teamID int64, info IstekBilgisi) (GameSubmission, error) {
+	var submitted GameSubmission
 	err := runWithDeadlockRetry(ctx, func(tx context.Context) error {
 		access, err := resolveTeamAccess(tx, slug, teamID)
 		if err != nil {
@@ -859,9 +870,12 @@ func (Jam) SubmitGameVersion(ctx context.Context, slug string, teamID int64, inf
 		draft, err := db.SelectOne[struct {
 			ID        int64
 			VersionNo int
-		}](tx, `SELECT id, version_no FROM game_versions
-			WHERE event_id = ? AND game_id = ? AND submitted_at IS NULL
-			ORDER BY version_no DESC LIMIT 1 FOR UPDATE`, access.Event.ID, gameID)
+			Playable  bool
+		}](tx, `SELECT v.id, v.version_no, (v.download_url IS NOT NULL OR EXISTS (SELECT 1 FROM game_version_assets a
+				WHERE a.event_id = v.event_id AND a.game_version_id = v.id AND a.asset_type IN ('build', 'html5'))) AS playable
+			FROM game_versions v
+			WHERE v.event_id = ? AND v.game_id = ? AND v.submitted_at IS NULL
+			ORDER BY v.version_no DESC LIMIT 1 FOR UPDATE`, access.Event.ID, gameID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return eventInput("title", "Teslim edilecek bir taslak sürüm bulunamadı.")
 		}
@@ -869,17 +883,36 @@ func (Jam) SubmitGameVersion(ctx context.Context, slug string, teamID int64, inf
 			return err
 		}
 
-		if _, err := db.Exec(tx, `UPDATE game_versions SET submitted_by = ?, submitted_at = ?
-			WHERE event_id = ? AND id = ?`, access.User.ID, now, access.Event.ID, draft.ID); err != nil {
+		if !draft.Playable {
+			return eventInput("game_file", "Teslim için oyun derlemesi veya HTML5 paketi yükleyin ya da indirme bağlantısı ekleyip taslağı kaydedin.")
+		}
+
+		juryNo, err := db.SelectOne[int](tx, `SELECT version_no FROM game_versions
+			WHERE event_id = ? AND game_id = ? AND is_jury_submission`, access.Event.ID, gameID)
+		firstChoice := errors.Is(err, sql.ErrNoRows)
+		if err != nil && !firstChoice {
+			return err
+		}
+		if firstChoice {
+			juryNo = draft.VersionNo
+		}
+		if _, err := db.Exec(tx, `UPDATE game_versions SET submitted_by = ?, submitted_at = ?, is_jury_submission = ?
+			WHERE event_id = ? AND id = ?`, access.User.ID, now, firstChoice, access.Event.ID, draft.ID); err != nil {
 			return err
 		}
 
-		submittedID = draft.ID
+		submitted = GameSubmission{VersionID: draft.ID, VersionNo: draft.VersionNo, JuryVersionNo: juryNo}
 		vno := draft.VersionNo
+		if firstChoice {
+			if err := auditScoped(tx, info, &access.User.ID, &draft.ID, &access.Event.ID, "juri_surumu_secildi", "game_version",
+				nil, &AuditState{GameID: &gameID, GameVersionID: &draft.ID, VersionNo: &vno}); err != nil {
+				return err
+			}
+		}
 		return auditScoped(tx, info, &access.User.ID, &draft.ID, &access.Event.ID, "oyun_teslim_edildi", "game_version",
 			nil, &AuditState{GameID: &gameID, GameVersionID: &draft.ID, VersionNo: &vno})
 	})
-	return submittedID, err
+	return submitted, err
 }
 
 func selectJuryVersionTx(tx context.Context, eventID, gameID, versionID int64) (int, error) {
