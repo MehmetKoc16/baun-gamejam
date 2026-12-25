@@ -287,9 +287,6 @@
     .kamusal {
         background-color: var(--color-gece);
         color: var(--color-gece-murekkep);
-        background-image:
-            radial-gradient(64rem 32rem at 12% -6%, rgba(17, 57, 70, 0.36), transparent 62%),
-            radial-gradient(44rem 24rem at 92% 4%, rgba(255, 107, 53, 0.08), transparent 60%);
     }
 
     .kamusal :where(a) {
@@ -309,7 +306,7 @@
             select,
             textarea
         ) {
-        border-color: rgba(240, 236, 227, 0.2);
+        border-color: rgba(var(--murekkep-rgb), 0.2);
         background-color: var(--color-gece-yuzey);
         color: var(--color-gece-murekkep);
     }
@@ -320,7 +317,7 @@
     }
 
     .kamusal :where(input, select, textarea)::placeholder {
-        color: rgba(240, 236, 227, 0.52);
+        color: rgba(var(--murekkep-rgb), 0.52);
     }
 
     .kamusal :where(
@@ -338,11 +335,11 @@
     }
 
     .kamusal :where(input[type='file']) {
-        color: rgba(240, 236, 227, 0.78);
+        color: rgba(var(--murekkep-rgb), 0.78);
     }
 
     .kamusal :where(details) {
-        border-color: rgba(240, 236, 227, 0.16);
+        border-color: rgba(var(--murekkep-rgb), 0.16);
         background-color: var(--color-gece-kart);
         color: var(--color-gece-murekkep);
     }
@@ -352,7 +349,7 @@
     }
 
     .kamusal :where(hr) {
-        border-top-color: rgba(240, 236, 227, 0.16);
+        border-top-color: rgba(var(--murekkep-rgb), 0.16);
     }
 
     .kamusal :where(code) {
@@ -366,22 +363,22 @@
     }
 
     .kamusal .tablo-kapsayici {
-        border-color: rgba(240, 236, 227, 0.16);
+        border-color: rgba(var(--murekkep-rgb), 0.16);
         background-color: var(--color-gece-kart);
     }
 
     .kamusal :where(thead th) {
         background-color: var(--color-gece-yuzey);
         color: var(--color-gece-murekkep);
-        border-bottom-color: rgba(240, 236, 227, 0.18);
+        border-bottom-color: rgba(var(--murekkep-rgb), 0.18);
     }
 
     .kamusal :where(tbody td, tbody th) {
-        border-bottom-color: rgba(240, 236, 227, 0.12);
+        border-bottom-color: rgba(var(--murekkep-rgb), 0.12);
     }
 
     .kamusal :where(tbody tr:hover) {
-        background-color: rgba(240, 236, 227, 0.04);
+        background-color: rgba(var(--murekkep-rgb), 0.04);
     }
 
     .bolge-rozet {
@@ -401,14 +398,20 @@
     }
 }
 
-/* Panel koyu teması: yalnız <Shell variant="panel"> içindeki değişkenler değişir; kamusal gece
-   sayfaları ve etkinliklerin kendi temaları etkilenmez. */
-html[data-tema='koyu'] .panel {
+/* ---- Tek tema: site koyu başlar, <html data-tema="acik"> açık yapar ----
+   Bütün sayfalar .site içindedir. Renkler yalnız burada değişir; bileşenler anlamlı adları kullanır.
+   .gece-sahne: temadan bağımsız koyu kalan küçük resim alanları (etkinlik kartı görseli). */
+:root {
+    --murekkep-rgb: 240, 236, 227;
+}
+
+html:not([data-tema='acik']) .site,
+html:not([data-tema='acik']) body:has(.site) {
     color-scheme: dark;
-    --color-zemin: #0b111d;
+    --color-zemin: #080d17;
     --color-zemin-ikincil: #1b263a;
-    --color-kart: #131c2d;
-    --color-cizgi: #2a364c;
+    --color-kart: #101929;
+    --color-cizgi: #263248;
     --color-cizgi-koyu: #46546e;
     --color-murekkep: #f0ece3;
     --color-ikincil: #b9b7b1;
@@ -429,20 +432,91 @@ html[data-tema='koyu'] .panel {
     --color-bilgi-cizgi: #2c4f5b;
 }
 
-html[data-tema='koyu']:has(.panel) body {
-    background-color: #0b111d;
+html[data-tema='acik'] .site {
+    --murekkep-rgb: 16, 22, 34;
+    --color-gece: #f4f0e6;
+    --color-gece-kart: #ffffff;
+    --color-gece-yuzey: #ffffff;
+    --color-gece-yuzey-acik: #ebe6d9;
+    --color-gece-su: #dfeaec;
+    --color-gece-kara: #e3ebe4;
+    --color-gece-murekkep: #101622;
+    --color-gece-ikincil: #4a5262;
+    --color-gece-cizgi: #dcd6c8;
+    --color-vurgu: #b83d14;
+    --color-altin: #7a5400;
 }
 
-/* Beyaz yazılı dolu düğmeler: metin için açılan ton zemin olarak okunmaz, koyu ton korunur. */
-html[data-tema='koyu'] .panel .text-white.bg-vurgu-koyu {
+html[data-tema='acik'] .site .gece-sahne {
+    --murekkep-rgb: 240, 236, 227;
+    --color-gece: #080d17;
+    --color-altin: #f4c95d;
+    --color-altin-koyu: #f4c95d;
+}
+
+/* Etkinliğin kendi teması (kabul 20) site temasından etkilenmez: içi hep kendi renklerindedir. */
+.site .etkinlik-tema {
+    color-scheme: light;
+    --murekkep-rgb: 16, 22, 34;
+    --color-altin: var(--tema-vurgu);
+    --color-vurgu: var(--tema-vurgu);
+    --color-zemin: #f4f0e6;
+    --color-zemin-ikincil: #ebe6d9;
+    --color-kart: #ffffff;
+    --color-cizgi: #dcd6c8;
+    --color-cizgi-koyu: #bfb7a6;
+    --color-murekkep: #101622;
+    --color-ikincil: #4a5262;
+    --color-vurgu-koyu: #b83d14;
+    --color-altin-koyu: #8a5f00;
+    --color-basari: #166534;
+    --color-basari-zemin: #edf7f0;
+    --color-basari-cizgi: #aad4b9;
+    --color-uyari: #8a5f00;
+    --color-uyari-zemin: #fdf7e3;
+    --color-uyari-cizgi: #e3c878;
+    --color-hata: #991b1b;
+    --color-hata-zemin: #fef2f2;
+    --color-hata-cizgi: #e5b2b2;
+    --color-bilgi: #113946;
+    --color-bilgi-zemin: #edf4f6;
+    --color-bilgi-cizgi: #b2ccd4;
+}
+
+/* Beyaz yazılı dolu düğmeler: koyu temada metin için açılan ton zemin olarak okunmaz. */
+html:not([data-tema='acik']) .site .text-white.bg-vurgu-koyu {
     background-color: #b83d14;
     border-color: #d9582b;
 }
 
-html[data-tema='koyu'] .panel .text-white.bg-hata {
+html:not([data-tema='acik']) .site .text-white.bg-hata {
     background-color: #991b1b;
 }
 
-html[data-tema='koyu'] .panel .text-white.bg-basari {
+html:not([data-tema='acik']) .site .text-white.bg-basari {
     background-color: #166534;
+}
+
+.ilerleme {
+    appearance: none;
+    display: block;
+    width: 100%;
+    max-width: 24rem;
+    height: 0.5rem;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--color-cizgi);
+}
+
+.ilerleme::-webkit-progress-bar {
+    background: var(--color-cizgi);
+}
+
+.ilerleme::-webkit-progress-value {
+    background: var(--color-vurgu);
+}
+
+.ilerleme::-moz-progress-bar {
+    background: var(--color-vurgu);
 }

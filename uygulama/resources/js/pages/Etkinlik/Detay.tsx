@@ -1,7 +1,8 @@
-import { Link } from '@inertiajs/react';
-import { dugmeSiniflari, DurumRozeti, Uyari } from '../../components/Arayuz';
+import { Link, usePage } from '@inertiajs/react';
+import { dugmeSiniflari, Uyari } from '../../components/Arayuz';
 import { dates, type PublicEvent, type StageDates } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
+import type { User } from '../../components/UstMenu';
 import { themeStyle, type VisualTheme } from '../../components/Tema';
 
 type PublicEventWithJam = PublicEvent & {
@@ -26,10 +27,28 @@ export default function Detay({ event, jam_links }: { event: PublicEventWithJam;
     const nextStageIndex = stageEntries.findIndex(([key]) => new Date(event[key]).getTime() >= nowMs);
     const activeStageIndex = nextStageIndex === -1 ? stageEntries.length - 1 : nextStageIndex;
 
-    const borderCls = hasCustomTheme ? 'border-current/20' : 'border-[rgba(240,236,227,0.16)]';
+    // Sayfanın tek ana düğmesi aşamaya ve kişiye göre değişir; kapanmış başvuruya çağırmaz.
+    const user = usePage<{ user?: User | null }>().props.user;
+    const base = `/etkinlikler/${event.slug}`;
+    const teamUrl = user?.team_url?.startsWith(`${base}/`) ? user.team_url : null;
+    const opens = new Date(event.application_opens_at).getTime();
+    const closes = new Date(event.application_closes_at).getTime();
+    const cta = teamUrl
+        ? { href: teamUrl, label: 'Takımıma git', ton: 'birincil' as const }
+        : jam_links.jury
+          ? { href: `${base}/juri/oyunlar`, label: 'Oyunları değerlendir', ton: 'birincil' as const }
+          : nowMs < opens
+            ? null
+            : nowMs < closes
+              ? { href: `${base}/basvuru`, label: 'Başvuru yap', ton: 'birincil' as const }
+              : jam_links.results
+                ? { href: `${base}/sonuclar`, label: 'Sonuçları gör', ton: 'birincil' as const }
+                : { href: `${base}/basvuru`, label: 'Başvurumu takip et', ton: 'ikincil' as const };
+
+    const borderCls = hasCustomTheme ? 'border-current/20' : 'border-[rgba(var(--murekkep-rgb),0.16)]';
     const subtleCardCls = hasCustomTheme
         ? 'rounded-xl border border-current/20 bg-current/[0.04]'
-        : 'rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-yuzey/70';
+        : 'rounded-xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey/70';
 
     return (
         <Shell
@@ -44,16 +63,18 @@ export default function Detay({ event, jam_links }: { event: PublicEventWithJam;
                 </>
             }
             actions={
-                <Link className={dugmeSiniflari('birincil', 'md', '', true)} href={`/etkinlikler/${event.slug}/basvuru`}>
-                    Başvuru yap / Başvurumu takip et
-                </Link>
+                cta && (
+                    <Link className={dugmeSiniflari(cta.ton, 'md', '', true)} href={cta.href}>
+                        {cta.label}
+                    </Link>
+                )
             }
         >
             <div
                 className={
                     hasCustomTheme
-                        ? 'etkinlik-tema space-y-8 rounded-2xl border border-[rgba(240,236,227,0.18)] p-6 sm:p-8'
-                        : 'space-y-8 rounded-2xl border border-[rgba(240,236,227,0.16)] bg-gece-kart p-6 text-gece-murekkep sm:p-8'
+                        ? 'etkinlik-tema space-y-8 rounded-2xl border border-[rgba(var(--murekkep-rgb),0.18)] p-6 sm:p-8'
+                        : 'space-y-8 rounded-2xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart p-6 text-gece-murekkep sm:p-8'
                 }
                 style={themeStyle(event.visual_theme)}
             >
@@ -73,9 +94,6 @@ export default function Detay({ event, jam_links }: { event: PublicEventWithJam;
                 )}
 
                 <nav aria-label="Etkinlik bağlantıları" className={`flex flex-wrap items-center gap-2 border-b ${borderCls} pb-5 text-sm`}>
-                    <Link className={dugmeSiniflari('ikincil', 'sm', '', !hasCustomTheme)} href="/etkinlikler">
-                        Tüm etkinlikler
-                    </Link>
                     <Link className={dugmeSiniflari('ikincil', 'sm', '', !hasCustomTheme)} href={`/etkinlikler/${event.slug}/duvar`}>
                         Paylaşım duvarı
                     </Link>
@@ -87,19 +105,7 @@ export default function Detay({ event, jam_links }: { event: PublicEventWithJam;
                             Sonuçlar
                         </Link>
                     )}
-                    {jam_links.jury && (
-                        <Link className={dugmeSiniflari('ikincil', 'sm', '', !hasCustomTheme)} href={`/etkinlikler/${event.slug}/juri/oyunlar`}>
-                            Jüri oyunlarım
-                        </Link>
-                    )}
                 </nav>
-
-                <div className="flex flex-wrap items-center gap-2.5 text-sm">
-                    <DurumRozeti ton="altin" className="font-mono">
-                        {event.event_year}
-                    </DurumRozeti>
-                    {event.location && <span className="font-medium opacity-90">{event.location}</span>}
-                </div>
 
                 {event.description && (
                     <p className="max-w-4xl whitespace-pre-wrap text-base leading-relaxed opacity-90">{event.description}</p>
@@ -149,7 +155,7 @@ export default function Detay({ event, jam_links }: { event: PublicEventWithJam;
                                                 : 'border-vurgu/70 bg-gece-yuzey-acik'
                                             : hasCustomTheme
                                               ? 'border-current/20 bg-current/[0.03]'
-                                              : 'border-[rgba(240,236,227,0.14)] bg-gece-yuzey/60'
+                                              : 'border-[rgba(var(--murekkep-rgb),0.14)] bg-gece-yuzey/60'
                                     }`}
                                 >
                                     <div className="flex items-center justify-between gap-2 font-mono text-xs">

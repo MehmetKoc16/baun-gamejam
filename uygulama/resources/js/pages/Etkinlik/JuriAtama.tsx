@@ -23,7 +23,6 @@ export default function JuriAtama({ page }: { page: {
 
     return (
         <Shell title={`Jüri atamaları · ${page.event.name}`}>
-            <Link className="underline" href={base}>Etkinlik yönetimi</Link>
             {!page.locked && (
                 <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); form.post(path); }}>
                     <Errors errors={form.errors} />

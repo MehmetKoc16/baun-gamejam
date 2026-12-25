@@ -53,7 +53,7 @@ export default function Liste({ archive }: { archive: ArchiveList }) {
             <Kart padding="md">
                 <form method="get" className="flex flex-wrap items-end gap-3.5" role="search" aria-label="Arşivde ara">
                     <label className="min-w-48 flex-1 space-y-1.5">
-                        <span className="text-xs font-medium uppercase tracking-wider text-[rgba(240,236,227,0.74)]">
+                        <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">
                             Etkinlik adı
                         </span>
                         <input
@@ -65,7 +65,7 @@ export default function Liste({ archive }: { archive: ArchiveList }) {
                         />
                     </label>
                     <label className="w-full space-y-1.5 sm:w-40">
-                        <span className="text-xs font-medium uppercase tracking-wider text-[rgba(240,236,227,0.74)]">
+                        <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">
                             Yıl
                         </span>
                         <select className={kamusalInputClass} name="yil" defaultValue={archive.year || ''}>
@@ -113,10 +113,10 @@ export default function Liste({ archive }: { archive: ArchiveList }) {
                                 >
                                     {year}
                                 </h2>
-                                <span className="rounded-full border border-[rgba(240,236,227,0.16)] bg-gece-yuzey px-2.5 py-0.5 font-mono text-xs text-[rgba(240,236,227,0.78)]">
+                                <span className="rounded-full border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey px-2.5 py-0.5 font-mono text-xs text-[rgba(var(--murekkep-rgb),0.78)]">
                                     {rows.length} kayıt
                                 </span>
-                                <div className="h-px flex-1 bg-[rgba(240,236,227,0.14)]" aria-hidden="true" />
+                                <div className="h-px flex-1 bg-[rgba(var(--murekkep-rgb),0.14)]" aria-hidden="true" />
                             </div>
 
                             <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -127,10 +127,10 @@ export default function Liste({ archive }: { archive: ArchiveList }) {
                                         <li key={row.slug} className="min-w-0">
                                             <Link
                                                 href={`/arsiv/${row.slug}`}
-                                                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[rgba(240,236,227,0.16)] bg-gece-kart text-gece-murekkep no-underline transition duration-200 hover:-translate-y-0.5 hover:border-altin/60 hover:text-gece-murekkep"
+                                                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart text-gece-murekkep no-underline transition duration-200 hover:-translate-y-0.5 hover:border-altin/60 hover:text-gece-murekkep"
                                             >
                                                 <div
-                                                    className={`relative flex h-40 flex-col justify-between overflow-hidden bg-gradient-to-br ${palette.bg} p-5`}
+                                                    className={`gece-sahne relative flex h-40 flex-col justify-between overflow-hidden bg-gradient-to-br ${palette.bg} p-5`}
                                                 >
                                                     <div
                                                         aria-hidden="true"
@@ -157,12 +157,12 @@ export default function Liste({ archive }: { archive: ArchiveList }) {
                                                     </div>
 
                                                     <div className="relative flex items-end justify-between gap-3">
-                                                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[rgba(240,236,227,0.2)] bg-gece/65 font-baslik text-sm font-extrabold text-altin backdrop-blur-sm">
+                                                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[rgba(var(--murekkep-rgb),0.2)] bg-gece/65 font-baslik text-sm font-extrabold text-altin backdrop-blur-sm">
                                                             {archiveInitials(row.name)}
                                                         </span>
                                                         <span
                                                             aria-hidden="true"
-                                                            className="font-baslik text-3xl font-extrabold leading-none tracking-tighter text-[rgba(240,236,227,0.14)]"
+                                                            className="font-baslik text-3xl font-extrabold leading-none tracking-tighter text-[rgba(var(--murekkep-rgb),0.14)]"
                                                         >
                                                             {row.event_year}
                                                         </span>
@@ -171,17 +171,17 @@ export default function Liste({ archive }: { archive: ArchiveList }) {
 
                                                 <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                                                     <div className="space-y-2">
-                                                        <h3 className="font-baslik text-xl font-bold leading-snug text-gece-murekkep transition group-hover:text-white">
+                                                        <h3 className="font-baslik text-xl font-bold leading-snug text-gece-murekkep transition group-hover:text-gece-murekkep">
                                                             {row.name}
                                                         </h3>
                                                         {archivedText && (
-                                                            <p className="font-mono text-xs text-[rgba(240,236,227,0.74)]">
+                                                            <p className="font-mono text-xs text-[rgba(var(--murekkep-rgb),0.74)]">
                                                                 Arşiv kaydı · {archivedText}
                                                             </p>
                                                         )}
                                                     </div>
 
-                                                    <div className="flex items-center justify-between border-t border-[rgba(240,236,227,0.12)] pt-3.5 text-sm font-semibold text-altin group-hover:text-vurgu">
+                                                    <div className="flex items-center justify-between border-t border-[rgba(var(--murekkep-rgb),0.12)] pt-3.5 text-sm font-semibold text-altin group-hover:text-vurgu">
                                                         <span>Arşivi aç</span>
                                                         <span
                                                             aria-hidden="true"

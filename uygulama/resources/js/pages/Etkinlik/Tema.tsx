@@ -41,10 +41,6 @@ export default function Tema({ page }: { page: PageData }) {
 
     return (
         <Shell title={`${page.event.name} — Tema ve Süre Uzatma`}>
-            <div className="flex flex-wrap items-center gap-4 text-sm">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/takimlar`}>Takımlar</Link>
-            </div>
 
             <Errors errors={errors} />
 

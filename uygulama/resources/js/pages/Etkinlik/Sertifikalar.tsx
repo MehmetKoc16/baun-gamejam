@@ -57,7 +57,6 @@ export default function Sertifikalar({ page }: { page: Page }) {
     const labels = Object.fromEntries(page.kinds.map((k) => [k.kind, k.label]));
     return (
         <Shell title={`Sertifikalar · ${page.event.name}`}>
-            <Link className="underline" href={`${management}/${page.event.id}`}>Etkinlik yönetimi</Link>
             <EventErrors />
             <p className="text-sm">
                 Koşullar: devam eşiği %{page.rules.devam_esigi_yuzde} · teslim {page.rules.teslim_zorunlu ? 'zorunlu' : 'zorunlu değil'} ·

@@ -38,10 +38,10 @@ export default function Liste({ events }: { events: PublicSummary[] | null }) {
                             <li key={event.slug} className="min-w-0">
                                 <Link
                                     href={'/etkinlikler/' + event.slug}
-                                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[rgba(240,236,227,0.16)] bg-gece-kart text-gece-murekkep no-underline transition duration-200 hover:-translate-y-0.5 hover:border-vurgu/60 hover:text-gece-murekkep"
+                                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart text-gece-murekkep no-underline transition duration-200 hover:-translate-y-0.5 hover:border-vurgu/60 hover:text-gece-murekkep"
                                 >
                                     <div
-                                        className={`relative flex h-44 flex-col justify-between overflow-hidden bg-gradient-to-br ${palette.bg} p-5`}
+                                        className={`gece-sahne relative flex h-44 flex-col justify-between overflow-hidden bg-gradient-to-br ${palette.bg} p-5`}
                                     >
                                         <div
                                             aria-hidden="true"
@@ -74,12 +74,12 @@ export default function Liste({ events }: { events: PublicSummary[] | null }) {
                                         </div>
 
                                         <div className="relative flex items-end justify-between gap-3">
-                                            <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[rgba(240,236,227,0.2)] bg-gece/65 font-baslik text-base font-extrabold tracking-tight text-altin backdrop-blur-sm">
+                                            <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[rgba(var(--murekkep-rgb),0.2)] bg-gece/65 font-baslik text-base font-extrabold tracking-tight text-altin backdrop-blur-sm">
                                                 {eventInitials(event.name)}
                                             </span>
                                             <span
                                                 aria-hidden="true"
-                                                className="font-baslik text-4xl font-extrabold leading-none tracking-tighter text-[rgba(240,236,227,0.14)]"
+                                                className="font-baslik text-4xl font-extrabold leading-none tracking-tighter text-[rgba(var(--murekkep-rgb),0.14)]"
                                             >
                                                 {event.event_year}
                                             </span>
@@ -91,12 +91,12 @@ export default function Liste({ events }: { events: PublicSummary[] | null }) {
                                             <p className="font-mono text-xs uppercase tracking-wider text-altin">
                                                 {event.event_year} Dönemi
                                             </p>
-                                            <h2 className="font-baslik text-xl font-bold leading-snug text-gece-murekkep transition group-hover:text-white">
+                                            <h2 className="font-baslik text-xl font-bold leading-snug text-gece-murekkep transition group-hover:text-gece-murekkep">
                                                 {event.name}
                                             </h2>
                                         </div>
 
-                                        <div className="flex items-center justify-between border-t border-[rgba(240,236,227,0.12)] pt-3.5 text-sm font-semibold text-vurgu">
+                                        <div className="flex items-center justify-between border-t border-[rgba(var(--murekkep-rgb),0.12)] pt-3.5 text-sm font-semibold text-vurgu">
                                             <span>Etkinliğe git</span>
                                             <span
                                                 aria-hidden="true"

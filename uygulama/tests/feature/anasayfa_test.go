@@ -140,8 +140,8 @@ func TestAnaSayfaOturumaGoreBaglantiGosterirVeEPostaSizdirmaz(t *testing.T) {
 	other := kullanici(t, c, "anasayfa-diger", true, false)
 	c.Get("/").AssertOK().AssertSeeHTML(`href="/giris" class="menu-sade-link">Giriş yap</a>`).
 		AssertDontSee("Panelim").AssertDontSee(user.Email).AssertDontSee(other.Email)
-	c.Post("/giris", url.Values{"email": {user.Email}, "password": {eskiParola}}).AssertRedirect("/oturumlar")
-	c.Get("/").AssertOK().AssertSeeHTML(`href="/oturumlar" class="menu-sade-link">Panelim</a>`).
+	c.Post("/giris", url.Values{"email": {user.Email}, "password": {eskiParola}}).AssertRedirect("/etkinlikler")
+	c.Get("/").AssertOK().AssertSeeHTML(`href="/oturumlar" class="menu-sade-link">Hesabım</a>`).
 		AssertDontSee("Giriş yap").AssertDontSee(user.Email).AssertDontSee(other.Email)
 	c.Get("/anasayfa/icerik.json").AssertOK().AssertDontSee(user.Email).AssertDontSee(other.Email)
 }

@@ -102,7 +102,7 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                 <>
                     <Link
                         href={`/etkinlikler/${invitation.event_slug}`}
-                        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(240,236,227,0.82)] no-underline transition hover:text-altin"
+                        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(var(--murekkep-rgb),0.82)] no-underline transition hover:text-altin"
                     >
                         <span aria-hidden="true">←</span>
                         <span>{invitation.event_name}</span>
@@ -123,18 +123,18 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                     </div>
 
                     {showCountdown && (
-                        <div className="rounded-xl border border-[rgba(240,236,227,0.14)] bg-gece-yuzey p-5 text-center sm:p-6">
-                            <p className="font-mono text-xs uppercase tracking-wider text-[rgba(240,236,227,0.72)]">
+                        <div className="rounded-xl border border-[rgba(var(--murekkep-rgb),0.14)] bg-gece-yuzey p-5 text-center sm:p-6">
+                            <p className="font-mono text-xs uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.72)]">
                                 Kalan yanıt süresi
                             </p>
                             <p
                                 className={`mt-2 font-mono text-3xl font-bold tracking-tight tabular-nums sm:text-4xl ${
-                                    remaining.expired ? 'text-red-300' : 'text-altin'
+                                    remaining.expired ? 'text-hata' : 'text-altin'
                                 }`}
                             >
                                 {remaining.text}
                             </p>
-                            <p className="mt-2 text-xs text-[rgba(240,236,227,0.74)]">
+                            <p className="mt-2 text-xs text-[rgba(var(--murekkep-rgb),0.74)]">
                                 Onay son tarihi:{' '}
                                 <time className="font-mono text-gece-murekkep" dateTime={invitation.expires_at}>
                                     {formatDate(invitation.expires_at)}
@@ -143,19 +143,19 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                         </div>
                     )}
 
-                    <dl className="divide-y divide-[rgba(240,236,227,0.12)] text-sm">
+                    <dl className="divide-y divide-[rgba(var(--murekkep-rgb),0.12)] text-sm">
                         <div className="grid gap-1 py-3 sm:grid-cols-2">
-                            <dt className="text-[rgba(240,236,227,0.72)]">Etkinlik</dt>
+                            <dt className="text-[rgba(var(--murekkep-rgb),0.72)]">Etkinlik</dt>
                             <dd className="font-medium text-gece-murekkep">
                                 {invitation.event_name} ({invitation.event_year})
                             </dd>
                         </div>
                         <div className="grid gap-1 py-3 sm:grid-cols-2">
-                            <dt className="text-[rgba(240,236,227,0.72)]">Kategori</dt>
+                            <dt className="text-[rgba(var(--murekkep-rgb),0.72)]">Kategori</dt>
                             <dd className="font-medium text-gece-murekkep">{invitation.category}</dd>
                         </div>
                         <div className="grid gap-1 py-3 sm:grid-cols-2">
-                            <dt className="text-[rgba(240,236,227,0.72)]">Durum</dt>
+                            <dt className="text-[rgba(var(--murekkep-rgb),0.72)]">Durum</dt>
                             <dd>
                                 <DurumRozeti ton={statusTones[invitation.status]}>
                                     {statusLabels[invitation.status]}
@@ -163,14 +163,14 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                             </dd>
                         </div>
                         <div className="grid gap-1 py-3 sm:grid-cols-2">
-                            <dt className="text-[rgba(240,236,227,0.72)]">Onay son tarihi</dt>
+                            <dt className="text-[rgba(var(--murekkep-rgb),0.72)]">Onay son tarihi</dt>
                             <dd className="font-mono text-gece-murekkep">
                                 <time dateTime={invitation.expires_at}>{formatDate(invitation.expires_at)}</time>
                             </dd>
                         </div>
                         {invitation.responded_at && (
                             <div className="grid gap-1 py-3 sm:grid-cols-2">
-                                <dt className="text-[rgba(240,236,227,0.72)]">Yanıt zamanı</dt>
+                                <dt className="text-[rgba(var(--murekkep-rgb),0.72)]">Yanıt zamanı</dt>
                                 <dd className="font-mono text-gece-murekkep">
                                     <time dateTime={invitation.responded_at}>{formatDate(invitation.responded_at)}</time>
                                 </dd>
@@ -179,7 +179,7 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                     </dl>
 
                     {invitation.can_respond ? (
-                        <div className="flex flex-col gap-3 border-t border-[rgba(240,236,227,0.14)] pt-5 sm:flex-row sm:items-center">
+                        <div className="flex flex-col gap-3 border-t border-[rgba(var(--murekkep-rgb),0.14)] pt-5 sm:flex-row sm:items-center">
                             <Form action={`${base}/onayla`} method="post" className="w-full sm:w-auto">
                                 {({ processing }) => (
                                     <Dugme

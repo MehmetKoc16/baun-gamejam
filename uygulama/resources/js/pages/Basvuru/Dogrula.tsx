@@ -23,7 +23,7 @@ export default function Dogrula({ event }: { event: EventInfo }) {
             meta={
                 <Link
                     href={`/etkinlikler/${event.slug}`}
-                    className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(240,236,227,0.82)] no-underline transition hover:text-altin"
+                    className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(var(--murekkep-rgb),0.82)] no-underline transition hover:text-altin"
                 >
                     <span aria-hidden="true">←</span>
                     <span>{event.name}</span>
@@ -33,7 +33,7 @@ export default function Dogrula({ event }: { event: EventInfo }) {
             <div className="mx-auto w-full max-w-lg space-y-5">
                 {!token ? (
                     <>
-                        <p className="text-sm leading-relaxed text-[rgba(240,236,227,0.84)]">
+                        <p className="text-sm leading-relaxed text-[rgba(var(--murekkep-rgb),0.84)]">
                             Devam etmek için üniversite e-postanıza gelen doğrulama bağlantısını açın.
                         </p>
                         <Kart className="space-y-4" padding="lg">
@@ -47,7 +47,7 @@ export default function Dogrula({ event }: { event: EventInfo }) {
                     </>
                 ) : (
                     <>
-                        <p className="text-sm leading-relaxed text-[rgba(240,236,227,0.84)]">
+                        <p className="text-sm leading-relaxed text-[rgba(var(--murekkep-rgb),0.84)]">
                             E-posta doğrulamasını tamamlamak ve başvuru sayfanıza geçmek için devam edin.
                         </p>
                         <Kart className="space-y-6" padding="lg">

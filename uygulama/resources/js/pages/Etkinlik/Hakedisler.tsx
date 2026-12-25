@@ -61,8 +61,6 @@ export default function Hakedisler({ report }: { report: PayoutReport }) {
     return (
         <Shell title={`${report.event.name} — Hakedişler`}>
             <nav className="flex flex-wrap gap-4 text-sm">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/tarifeler`}>Ücret tarifeleri</Link>
                 <a className="underline" href={`${payoutURL}/disa-aktar`}>CSV indir</a>
             </nav>
 

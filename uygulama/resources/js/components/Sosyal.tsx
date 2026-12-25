@@ -73,7 +73,7 @@ export function PostCard({ post, slug, canInteract, timeZone }: { post: MediaPos
 
     if (kamusal) {
         return (
-            <article className="flex flex-col overflow-hidden rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-kart transition hover:border-[rgba(240,236,227,0.3)]">
+            <article className="flex flex-col overflow-hidden rounded-xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart transition hover:border-[rgba(var(--murekkep-rgb),0.3)]">
                 {post.kind === 'image' ? (
                     <Link href={detail} className="block overflow-hidden bg-gece-yuzey">
                         <img
@@ -84,7 +84,7 @@ export function PostCard({ post, slug, canInteract, timeZone }: { post: MediaPos
                         />
                     </Link>
                 ) : (
-                    <div className="border-b border-[rgba(240,236,227,0.12)] bg-gece-yuzey/80 p-4 text-sm">
+                    <div className="border-b border-[rgba(var(--murekkep-rgb),0.12)] bg-gece-yuzey/80 p-4 text-sm">
                         <span className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-altin">Fotoğraf/video bağlantısı</span>
                         <ExternalLink href={post.link_url} />
                     </div>
@@ -92,19 +92,19 @@ export function PostCard({ post, slug, canInteract, timeZone }: { post: MediaPos
                 <div className="flex flex-1 flex-col justify-between gap-3 p-4">
                     <div className="space-y-2">
                         {post.caption && <p className="whitespace-pre-wrap text-sm leading-relaxed text-gece-murekkep">{post.caption}</p>}
-                        <p className="text-xs text-[rgba(240,236,227,0.74)]">
+                        <p className="text-xs text-[rgba(var(--murekkep-rgb),0.74)]">
                             <span className="font-semibold text-gece-murekkep">{post.author_name}</span>
                             {post.team_name && ` · ${post.team_name}`}
                             {post.approved_at && ` · ${formatDate(post.approved_at, timeZone)}`}
                             {post.visibility === 'event' && ' · Etkinliğe özel'}
                         </p>
                         {post.tags.length > 0 && (
-                            <p className="text-xs text-[rgba(240,236,227,0.72)]">
+                            <p className="text-xs text-[rgba(var(--murekkep-rgb),0.72)]">
                                 Etiketler: <span className="text-gece-murekkep">{post.tags.map((tag) => tag.public_name).join(', ')}</span>
                             </p>
                         )}
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(240,236,227,0.12)] pt-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(var(--murekkep-rgb),0.12)] pt-3 text-sm">
                         {canInteract ? (
                             <Form action={`${detail}/begeni`} method="post" options={{ preserveScroll: true }}>
                                 {({ processing }) => (
@@ -119,10 +119,10 @@ export function PostCard({ post, slug, canInteract, timeZone }: { post: MediaPos
                                 )}
                             </Form>
                         ) : (
-                            <span className="font-mono text-xs text-[rgba(240,236,227,0.74)]">Beğeni: {post.like_count}</span>
+                            <span className="font-mono text-xs text-[rgba(var(--murekkep-rgb),0.74)]">Beğeni: {post.like_count}</span>
                         )}
                         <Link
-                            className="inline-flex min-h-10 items-center font-medium text-gece-murekkep underline decoration-[rgba(240,236,227,0.3)] hover:text-altin"
+                            className="inline-flex min-h-10 items-center font-medium text-gece-murekkep underline decoration-[rgba(var(--murekkep-rgb),0.3)] hover:text-altin"
                             href={detail}
                         >
                             Yorumlar ({post.comment_count})

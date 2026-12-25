@@ -376,7 +376,7 @@ func TestKabul12AyrilanUyeninYetkileriAnindaKapanirVeGecmisKorunur(t *testing.T)
 	// Katılımcı etkinlikten ayrılır.
 	p1Browser.Post("/etkinlikler/jam-kabul12/ayril", url.Values{
 		"reason": {"Sağlık sorunu nedeniyle ayrıldım"},
-	}).AssertRedirect("/oturumlar")
+	}).AssertRedirect("/panelim")
 
 	if got := p1Browser.Get("/bildirimler").AssertOK().Prop[string]("user.team_url"); got != "" {
 		t.Fatalf("ayrılan üyenin menüsünde takım bağlantısı kaldı: %q", got)

@@ -42,7 +42,7 @@ const settingFields = [
 type Member = { id: number; user_id?: number; public_name: string; role: string; revoked_at: string | null };
 type Setting = { key: string; value: string };
 type Quota = { category: string; capacity: number; accepted_count: number };
-type Props = { event: ManagedEvent; members: Member[] | null; settings: Setting[] | null; quotas: Quota[] | null; can_manage_finance: boolean; can_see_finance: boolean; can_organize: boolean };
+type Props = { event: ManagedEvent; members: Member[] | null; settings: Setting[] | null; quotas: Quota[] | null; can_manage_finance: boolean; can_organize: boolean; section: 'ozet' | 'ayarlar'; pending: Pending | null };
 
 const controlsClass = 'flex flex-wrap items-end gap-3';
 
@@ -182,22 +182,80 @@ function Quotas({ base, readOnly, quotas }: { base: string; readOnly: boolean; q
     );
 }
 
-const navLinkClass =
-    'inline-flex min-h-10 items-center rounded-md border border-cizgi bg-zemin/50 px-3 py-1.5 text-sm font-medium text-murekkep transition hover:border-vurgu-koyu/50 hover:bg-vurgu-acik hover:text-vurgu-koyu';
+type Pending = {
+    undecided_applications: number; open_support: number; teams_not_submitted: number;
+    pending_posts: number; open_reviews: number; server_now: string;
+};
 
-export default function Panel({ event, members, settings, quotas, can_manage_finance, can_see_finance, can_organize }: Props) {
+// Dört aşama, etkinliğin kendi tarihlerinden hesaplanır; saat sunucudan gelir.
+function Asamalar({ event, now }: { event: ManagedEvent; now: number }) {
+    const bicim = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' });
+    const asamalar = [
+        { ad: 'Başvuru', bas: event.application_opens_at, son: event.application_closes_at },
+        { ad: 'Eğitim kampı', bas: event.training_starts_at, son: event.training_ends_at },
+        { ad: 'Game jam', bas: event.jam_starts_at, son: event.submission_closes_at },
+        { ad: 'Sonuçlar', bas: event.results_publish_at, son: null },
+    ];
+    return (
+        <section aria-label="Etkinlik aşamaları">
+            <ol className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
+                {asamalar.map(({ ad, bas, son }) => {
+                    const basladi = now >= new Date(bas).getTime();
+                    const bitti = son !== null && now >= new Date(son).getTime();
+                    const suruyor = basladi && !bitti;
+                    return (
+                        <li key={ad} aria-current={suruyor ? 'step' : undefined}
+                            className={`border-t-4 pt-3 ${suruyor ? 'border-vurgu' : bitti ? 'border-cizgi-koyu' : 'border-cizgi'}`}>
+                            <p className={`font-baslik text-base ${suruyor ? 'font-bold text-murekkep' : 'font-semibold text-ikincil'}`}>{ad}</p>
+                            <p className="text-sm text-ikincil">{bicim.format(new Date(bas))}{son && ` – ${bicim.format(new Date(son))}`}</p>
+                            <p className={`text-sm font-medium ${suruyor ? 'text-vurgu-koyu' : 'text-ikincil'}`}>
+                                {suruyor ? (son ? 'Sürüyor' : 'Açıklandı') : bitti ? 'Bitti' : 'Başlamadı'}
+                            </p>
+                        </li>
+                    );
+                })}
+            </ol>
+        </section>
+    );
+}
+
+function BekleyenIsler({ base, slug, pending }: { base: string; slug: string; pending: Pending }) {
+    const isler = [
+        { n: pending.undecided_applications, metin: 'başvuru için seçim kararı verilmedi', href: `${base}/basvurular`, eylem: 'Başvurulara git' },
+        { n: pending.open_support, metin: 'destek talebi sahipsiz bekliyor', href: `/etkinlikler/${slug}/destek`, eylem: 'Taleplere git' },
+        { n: pending.teams_not_submitted, metin: 'takım oyununu teslim etmedi', href: `${base}/izleme`, eylem: 'Takımları izle' },
+        { n: pending.open_reviews, metin: 'jüri değerlendirmesi onaylanmadı', href: `${base}/juri-atamalari`, eylem: 'Atamalara git' },
+        { n: pending.pending_posts, metin: 'paylaşım onay bekliyor', href: `${base}/medya`, eylem: 'Paylaşımlara git' },
+    ].filter((is) => is.n > 0);
+    return (
+        <section className="space-y-3">
+            <h2 className="font-baslik text-xl font-bold">Bekleyen işler</h2>
+            {isler.length === 0 ? (
+                <p className="rounded-lg border border-cizgi bg-kart p-5 text-ikincil">Şu an sizi bekleyen bir iş yok.</p>
+            ) : (
+                <ul className="divide-y divide-cizgi rounded-lg border border-cizgi bg-kart">
+                    {isler.map((is) => (
+                        <li key={is.href} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+                            <span className="min-w-10 font-baslik text-2xl font-bold tabular-nums text-murekkep">{is.n}</span>
+                            <span className="min-w-40 flex-1">{is.metin}</span>
+                            <Link className={dugmeSiniflari('ikincil', 'sm')} href={is.href}>{is.eylem}</Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
+
+export default function Panel({ event, members, settings, quotas, can_manage_finance, can_organize, section, pending }: Props) {
     const base = management + '/' + event.id;
     const readOnly = event.status === 'archived';
     return (
         <Shell
-            title={event.name}
+            title={section === 'ayarlar' ? 'Etkinlik bilgileri' : event.name}
             wide
             meta={
                 <>
-                    <Link className="text-gece-ikincil underline hover:text-white" href={management}>
-                        Etkinlik yönetimi
-                    </Link>
-                    <span>·</span>
                     <DurumRozeti ton={durumTonu(event.status)}>{statuses[event.status]}</DurumRozeti>
                     <span className="font-mono">{event.event_year}</span>
                 </>
@@ -236,77 +294,33 @@ export default function Panel({ event, members, settings, quotas, can_manage_fin
             {!can_organize && (
                 <Uyari ton="bilgi">
                     Bu etkinliğin organizatörü değilsiniz. Değerlendirme, eğitim, takım, jüri ve duyuru ekranları yalnız etkinliğin
-                    organizatörlerine açıktır; gerekirse aşağıdaki üyeler bölümünden organizatör atayabilirsiniz.
+                    organizatörlerine açıktır; gerekirse Ayarlar → Etkinlik bilgileri sayfasından organizatör atayabilirsiniz.
                 </Uyari>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <Kart className="space-y-3" padding="sm">
-                    <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Başvuru ve katılımcılar</h2>
-                    <div className="flex flex-wrap gap-2">
-                        <Link className={navLinkClass} href={base + '/basvurular'}>Başvurular</Link>
-                        <Link className={navLinkClass} href={base + '/form'}>Başvuru formu</Link>
-                        {can_organize && <Link className={navLinkClass} href={base + '/kriterler'}>Değerlendirme kriterleri</Link>}
-                        {can_organize && <Link className={navLinkClass} href={base + '/secim'}>Seçim önerisi</Link>}
-                        {can_organize && <Link className={navLinkClass} href={base + '/kabul'}>Kabul ve davetler</Link>}
-                    </div>
-                </Kart>
-
-                {can_organize && (
-                    <Kart className="space-y-3" padding="sm">
-                        <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Eğitim ve Game Jam</h2>
-                        <div className="flex flex-wrap gap-2">
-                            <Link className={navLinkClass} href={base + '/egitimler'}>Eğitim kampı</Link>
-                            <Link className={navLinkClass} href={base + '/devam'}>Devam raporu</Link>
-                            <Link className={navLinkClass} href={base + '/takimlar'}>Takımlar</Link>
-                            <Link className={navLinkClass} href={base + '/tema'}>Tema ve süre</Link>
-                            <Link className={navLinkClass} href={base + '/izleme'}>Jam izleme</Link>
-                            <Link className={navLinkClass} href={'/etkinlikler/' + event.slug + '/destek'}>Destek talepleri</Link>
-                        </div>
+            {section === 'ozet' ? (
+                <>
+                    <Asamalar event={event} now={pending ? new Date(pending.server_now).getTime() : Date.now()} />
+                    {pending && <BekleyenIsler base={base} slug={event.slug} pending={pending} />}
+                </>
+            ) : (
+                <>
+                    <Kart className="space-y-4">
+                        <h2 className="font-baslik text-lg font-bold">Ad, tarih ve görünürlük</h2>
+                        <Form action={base} method="put" className="max-w-3xl">
+                            {({ processing }) => (
+                                <fieldset className="space-y-4 border-0 bg-transparent p-0" disabled={readOnly}>
+                                    <EventFields event={event} />
+                                    {!readOnly && <Submit processing={processing}>Etkinliği kaydet</Submit>}
+                                </fieldset>
+                            )}
+                        </Form>
                     </Kart>
-                )}
-
-                <Kart className="space-y-3" padding="sm">
-                    <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">Jüri, sonuç ve medya</h2>
-                    <div className="flex flex-wrap gap-2">
-                        {can_organize && <Link className={navLinkClass} href={base + '/juri-kriterleri'}>Jüri kriterleri</Link>}
-                        {can_organize && <Link className={navLinkClass} href={base + '/juri-atamalari'}>Jüri atamaları</Link>}
-                        <Link className={navLinkClass} href={base + '/sonuclar'}>Sonuç yönetimi</Link>
-                        <Link className={navLinkClass} href={base + '/medya'}>Medya moderasyonu</Link>
-                        <Link className={navLinkClass} href={'/etkinlikler/' + event.slug + '/duvar'}>Paylaşım duvarı</Link>
-                        <Link className={navLinkClass} href={base + '/sertifikalar'}>Sertifikalar</Link>
-                    </div>
-                </Kart>
-
-                <Kart className="space-y-3" padding="sm">
-                    <h2 className="font-baslik text-sm font-bold uppercase tracking-wide text-ikincil">İletişim ve yönetim</h2>
-                    <div className="flex flex-wrap gap-2">
-                        {can_organize && <Link className={navLinkClass} href={base + '/duyurular'}>Duyurular</Link>}
-                        {can_organize && <Link className={navLinkClass} href={base + '/eposta-sablonlari'}>E-posta şablonları</Link>}
-                        {can_see_finance && <Link className={navLinkClass} href={base + '/butce'}>Bütçe ve sponsorlar</Link>}
-                        {can_organize && <Link className={navLinkClass} href={base + '/envanter'}>Envanter</Link>}
-                        {can_organize && <Link className={navLinkClass} href={base + '/gorevler'}>Organizatör görevleri</Link>}
-                        <Link className={navLinkClass} href={base + '/gorunum'}>Görsel tema</Link>
-                        <Link className={navLinkClass} href={base + '/istatistik'}>İstatistik</Link>
-                        <Link className={navLinkClass} href={base + '/kopyala'}>Etkinliği kopyala</Link>
-                    </div>
-                </Kart>
-            </div>
-
-            <Kart className="space-y-4">
-                <h2 className="font-baslik text-lg font-bold">Etkinlik bilgileri</h2>
-                <Form action={base} method="put" className="max-w-3xl">
-                    {({ processing }) => (
-                        <fieldset className="space-y-4 border-0 bg-transparent p-0" disabled={readOnly}>
-                            <EventFields event={event} />
-                            {!readOnly && <Submit processing={processing}>Etkinliği kaydet</Submit>}
-                        </fieldset>
-                    )}
-                </Form>
-            </Kart>
-            <Members base={base} readOnly={readOnly} members={members ?? []} />
-            <Settings base={base} readOnly={readOnly} settings={settings ?? []} canManageFinance={can_manage_finance} />
-            <Quotas base={base} readOnly={readOnly} quotas={quotas ?? []} />
+                    <Members base={base} readOnly={readOnly} members={members ?? []} />
+                    <Settings base={base} readOnly={readOnly} settings={settings ?? []} canManageFinance={can_manage_finance} />
+                    <Quotas base={base} readOnly={readOnly} quotas={quotas ?? []} />
+                </>
+            )}
         </Shell>
     );
 }

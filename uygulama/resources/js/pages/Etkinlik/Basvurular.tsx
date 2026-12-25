@@ -75,12 +75,8 @@ export default function Basvurular({
     return (
         <Shell title={`${event.name} — Başvurular`}>
             <div className="flex flex-wrap items-center gap-4">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/form`}>Başvuru formu</Link>
                 {isOrganizer && (
                     <>
-                        <Link className="underline" href={`${base}/kriterler`}>Değerlendirme kriterleri</Link>
-                        <Link className="underline" href={`${base}/secim`}>Seçim önerisi</Link>
                         <a
                             className="rounded bg-vurgu-koyu px-3 py-1.5 text-sm font-medium text-white"
                             href={`${base}/basvurular/disa-aktar`}

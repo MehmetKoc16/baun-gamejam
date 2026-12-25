@@ -87,7 +87,20 @@ func Login(r *web.Request) *web.Response {
 	case err != nil:
 		return web.Fail(err)
 	}
-	return done(r, "/oturumlar")
+	path, err := services.LandingPath(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return done(r, path)
+}
+
+// Home oturumu açık kullanıcıyı kendi işine götürür (giriş sayfası da buraya yönlendirir).
+func Home(r *web.Request) *web.Response {
+	path, err := services.LandingPath(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.Redirect(path)
 }
 
 func Logout(r *web.Request) *web.Response {

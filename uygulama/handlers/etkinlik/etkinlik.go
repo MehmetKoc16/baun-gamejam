@@ -3,6 +3,7 @@ package etkinlik
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"go.laravel.com/auth"
@@ -51,7 +52,12 @@ func eventPage(page string, props inertia.Props) *web.Response {
 
 func saved(r *web.Request, id int64, message string) *web.Response {
 	inertia.Flash(r, "notice", message)
-	return web.Redirect(management + "/" + strconv.FormatInt(id, 10))
+	path := management + "/" + strconv.FormatInt(id, 10)
+	// Ayarlar sayfasından gönderilen form kullanıcıyı özete atmasın, aynı yerde bıraksın.
+	if ref, err := url.Parse(r.Header.Get("Referer")); err == nil && ref.Path == path+"/ayarlar" {
+		path = ref.Path
+	}
+	return web.Redirect(path)
 }
 
 func Index(r *web.Request) *web.Response {
@@ -85,7 +91,11 @@ func Store(r *web.Request) *web.Response {
 	return saved(r, id, "Taslak etkinlik oluşturuldu.")
 }
 
-func Edit(r *web.Request) *web.Response {
+func Edit(r *web.Request) *web.Response { return eventPanel(r, "ozet") }
+
+func EditSettings(r *web.Request) *web.Response { return eventPanel(r, "ayarlar") }
+
+func eventPanel(r *web.Request, section string) *web.Response {
 	event, members, settings, quotas, err := services.From(r).Etkinlik.Panel(r, eventID(r))
 	if err != nil {
 		return respondError(err)
@@ -98,9 +108,15 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
+	var pending *services.PendingWork
+	if section == "ozet" && canOrganize && event.Status == models.EventPublished {
+		if pending, err = services.From(r).Etkinlik.PendingWork(r, event); err != nil {
+			return respondError(err)
+		}
+	}
 	return eventPage("Etkinlik/Panel", inertia.Props{"event": event, "members": members, "settings": settings, "quotas": quotas,
 		"can_manage_finance": models.CurrentUser(r).IsSystemAdmin, "can_see_finance": canSeeFinance,
-		"can_organize": canOrganize})
+		"can_organize": canOrganize, "section": section, "pending": pending})
 }
 
 func Update(r *web.Request) *web.Response {
@@ -192,7 +208,7 @@ func DestroyMembership(r *web.Request) *web.Response {
 			return respondError(err)
 		}
 		if !canManage {
-			return web.Redirect("/oturumlar")
+			return web.Redirect("/panelim")
 		}
 		return web.Redirect(management)
 	}

@@ -22,7 +22,7 @@ export default function Sayfa({
             title={`Sonuçlar · ${page.event.name}`}
             description="Etkinlikte ödül kazanan yapımlar ve yayınlanan tüm oyunlar."
             meta={
-                <Link className="text-altin underline hover:text-white" href={base}>
+                <Link className="text-altin underline hover:text-gece-murekkep" href={base}>
                     ← {page.event.name}
                 </Link>
             }
@@ -31,7 +31,7 @@ export default function Sayfa({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 className="font-baslik text-2xl font-bold text-gece-murekkep">Ödüller</h2>
                     {page.awards.length > 0 && (
-                        <span className="font-mono text-xs text-[rgba(240,236,227,0.74)]">{page.awards.length} ödül</span>
+                        <span className="font-mono text-xs text-[rgba(var(--murekkep-rgb),0.74)]">{page.awards.length} ödül</span>
                     )}
                 </div>
                 {page.awards.length ? (
@@ -43,17 +43,17 @@ export default function Sayfa({
                                     className={`group flex h-full flex-col justify-between gap-4 rounded-xl border p-5 no-underline transition hover:-translate-y-0.5 ${
                                         award.placement === 1
                                             ? 'border-altin/45 bg-altin/[0.07] text-gece-murekkep hover:border-altin'
-                                            : 'border-[rgba(240,236,227,0.16)] bg-gece-yuzey/70 text-gece-murekkep hover:border-vurgu/60'
+                                            : 'border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey/70 text-gece-murekkep hover:border-vurgu/60'
                                     }`}
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <DurumRozeti ton={award.placement === 1 ? 'altin' : 'vurgu'} className="font-mono">
                                             {award.placement}. sıra
                                         </DurumRozeti>
-                                        <span className="text-xs font-medium text-[rgba(240,236,227,0.74)]">{award.title}</span>
+                                        <span className="text-xs font-medium text-[rgba(var(--murekkep-rgb),0.74)]">{award.title}</span>
                                     </div>
                                     <div className="flex items-end justify-between gap-3">
-                                        <span className="font-baslik text-xl font-bold text-gece-murekkep group-hover:text-white">
+                                        <span className="font-baslik text-xl font-bold text-gece-murekkep group-hover:text-gece-murekkep">
                                             {award.game_title}
                                         </span>
                                         <span
@@ -76,7 +76,7 @@ export default function Sayfa({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 className="font-baslik text-2xl font-bold text-gece-murekkep">Yayınlanan oyunlar</h2>
                     {page.games.length > 0 && (
-                        <span className="font-mono text-xs text-[rgba(240,236,227,0.74)]">{page.games.length} oyun</span>
+                        <span className="font-mono text-xs text-[rgba(var(--murekkep-rgb),0.74)]">{page.games.length} oyun</span>
                     )}
                 </div>
                 {page.games.length ? (
@@ -84,7 +84,7 @@ export default function Sayfa({
                         {page.games.map((game, index) => (
                             <li key={game.slug} className="min-w-0">
                                 <Link
-                                    className="group flex min-h-20 items-center justify-between gap-3 rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-yuzey/70 px-5 py-4 text-gece-murekkep no-underline transition hover:-translate-y-0.5 hover:border-vurgu/60 hover:bg-gece-yuzey-acik hover:text-white"
+                                    className="group flex min-h-20 items-center justify-between gap-3 rounded-xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey/70 px-5 py-4 text-gece-murekkep no-underline transition hover:-translate-y-0.5 hover:border-vurgu/60 hover:bg-gece-yuzey-acik hover:text-gece-murekkep"
                                     href={`${base}/oyunlar/${game.slug}`}
                                 >
                                     <div className="min-w-0 space-y-1">

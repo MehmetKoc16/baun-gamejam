@@ -69,9 +69,6 @@ export default function JamIzleme({ page }: { page: PageData }) {
     return (
         <Shell title={`${page.event.name} — Geliştirme ve Teslim İzleme`}>
             <div className="flex flex-wrap items-center gap-4 text-sm">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/takimlar`}>Takımlar</Link>
-                <Link className="underline" href={`${base}/tema`}>Tema ve süre</Link>
                 <Link className="underline" href={`/etkinlikler/${page.event.slug}/destek`}>Destek talepleri</Link>
             </div>
 

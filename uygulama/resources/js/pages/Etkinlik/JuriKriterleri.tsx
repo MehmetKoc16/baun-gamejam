@@ -19,7 +19,6 @@ export default function JuriKriterleri({ event, active_version, criteria }: {
 
     return (
         <Shell title={`Jüri kriterleri · ${event.name}`}>
-            <Link className="underline" href={base}>Etkinlik yönetimi</Link>
             <p>{active_version ? `Etkin kriter sürümü v${active_version}` : 'Etkin kriter sürümü yok.'}</p>
             <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); form.post(base + '/juri-kriterleri'); }}>
                 <Errors errors={form.errors} />

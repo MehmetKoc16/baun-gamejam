@@ -267,15 +267,15 @@ html.js.acilis-aktif .menu-sarici {
   border-color: var(--renk-vurgu-2);
 }
 
-.tema-dugme .ikon-gunes {
-  display: none;
-}
-
-[data-tema="gunduz"] .tema-dugme .ikon-ay {
+.tema-dugme .ikon-ay {
   display: none;
 }
 
 [data-tema="gunduz"] .tema-dugme .ikon-gunes {
+  display: none;
+}
+
+[data-tema="gunduz"] .tema-dugme .ikon-ay {
   display: block;
 }
 

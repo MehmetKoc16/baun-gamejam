@@ -70,11 +70,6 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
 
     return (
         <Shell title={`${event.name} — Kabul ve davetler`}>
-            <div className="flex flex-wrap items-center gap-4">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/basvurular`}>Başvurular</Link>
-                <Link className="underline" href={`${base}/secim`}>Seçim önerisi</Link>
-            </div>
             <EventErrors />
 
             <div className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">

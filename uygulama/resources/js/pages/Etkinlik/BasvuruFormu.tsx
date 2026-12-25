@@ -92,10 +92,6 @@ export default function BasvuruFormu({ event, versions }: Props) {
 
     return (
         <Shell title={`${event.name} — Başvuru formu`}>
-            <div className="flex flex-wrap items-center gap-4">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/basvurular`}>Başvurular</Link>
-            </div>
             <EventErrors />
 
             {!readOnly && (

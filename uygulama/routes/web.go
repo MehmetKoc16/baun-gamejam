@@ -71,7 +71,8 @@ func Web(route *routing.Router, _ *config.Config) {
 		route.Post("/cikis", kimlik.Logout)
 		route.Get("/parola-degistir", kimlik.PasswordPage)
 		route.Post("/parola-degistir", kimlik.ChangePassword)
-		route.Get("/oturumlar", kimlik.Sessions).Name("dashboard")
+		route.Get("/panelim", kimlik.Home).Name("dashboard")
+		route.Get("/oturumlar", kimlik.Sessions)
 		route.Post("/oturumlar/digerlerini-kapat", kimlik.CloseOthers)
 		route.Delete("/oturumlar/{session}", kimlik.CloseOne)
 		route.Get("/bildirimler", bildirim.Index)
@@ -146,6 +147,7 @@ func Web(route *routing.Router, _ *config.Config) {
 			})
 			route.Prefix("/{event}").Middleware(etkinlik.RequireOrganizer{}).Group(func(route *routing.Router) {
 				route.Get("/", etkinlik.Edit)
+				route.Get("/ayarlar", etkinlik.EditSettings)
 				route.Put("/", etkinlik.Update)
 				route.Post("/durum", etkinlik.StoreStatus)
 				route.Post("/arsivden-kaldirmalar", etkinlik.ArchiveRemovalStore)

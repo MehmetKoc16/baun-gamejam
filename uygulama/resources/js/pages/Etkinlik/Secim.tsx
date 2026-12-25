@@ -54,10 +54,6 @@ export default function Secim({ proposal }: { proposal: SelectionProposal }) {
     return (
         <Shell title={`${event.name} — Seçim önerisi`}>
             <div className="flex flex-wrap items-center gap-4">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/basvurular`}>Başvurular</Link>
-                <Link className="underline" href={`${base}/kriterler`}>Değerlendirme kriterleri</Link>
-                <Link className="underline" href={`${base}/kabul`}>Kabul ve davetler</Link>
                 <a className="underline" href={`${base}/basvurular/disa-aktar`}>CSV indir</a>
             </div>
             <EventErrors />

@@ -38,7 +38,6 @@ export default function Istatistik({ stats }: { stats: Stats }) {
     return (
         <Shell title={`${stats.event.name} — İstatistik`}>
             <nav className="flex flex-wrap items-center gap-4 text-sm">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
                 <Link className="underline" href="/yonetim/istatistik">Yıllar arası karşılaştırma</Link>
                 <DisaAktarBaglantilari url={exportURL} />
             </nav>

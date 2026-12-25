@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { BosDurum } from '../../components/Arayuz';
 import { buttonClass, Shell } from '../../components/Kimlik';
 import { formatDate } from '../../components/Sosyal';
 
@@ -12,15 +13,17 @@ const kinds: Record<Notification['kind'], string> = { duyuru: 'Duyuru', sertifik
 export default function Liste({ page }: { page: { notifications: Notification[]; unread: number } }) {
     return (
         <Shell title="Bildirimler">
-            <div className="flex flex-wrap items-center gap-4">
-                <p>{page.unread > 0 ? `${page.unread} okunmamış bildirim` : 'Okunmamış bildirim yok.'}</p>
-                {page.unread > 0 && (
+            {page.notifications.length === 0 && (
+                <BosDurum title="Henüz bildiriminiz yok." description="Duyuru, hatırlatma ve sertifika haberleri burada görünür." />
+            )}
+            {page.unread > 0 && (
+                <div className="flex flex-wrap items-center gap-4">
+                    <p>{page.unread} okunmamış bildirim</p>
                     <Form action="/bildirimler/tumunu-okundu" method="post">
                         {({ processing }) => <button className={buttonClass} disabled={processing}>Tümünü okundu say</button>}
                     </Form>
-                )}
-            </div>
-            {page.notifications.length === 0 && <p>Henüz bildiriminiz yok.</p>}
+                </div>
+            )}
             <ul className="divide-y divide-cizgi">
                 {page.notifications.map((n) => (
                     <li key={n.id} className={'space-y-1 py-3' + (n.read_at ? ' text-ikincil' : '')}>

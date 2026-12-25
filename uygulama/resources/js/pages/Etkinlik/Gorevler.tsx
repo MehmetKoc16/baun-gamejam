@@ -63,7 +63,6 @@ export default function Gorevler({ page }: { page: TaskPage }) {
     const writable = !page.read_only;
     return (
         <Shell title={`${page.event.name} — Organizatör görevleri`}>
-            <nav className="flex flex-wrap gap-4 text-sm"><Link className="underline" href={base}>Etkinlik paneli</Link></nav>
             {writable && (
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">Yeni görev</h2>

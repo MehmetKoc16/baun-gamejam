@@ -128,6 +128,7 @@ type page struct {
 	HasFacts                             bool
 	HasSupporters                        bool
 	SignedIn                             bool
+	Nav                                  []services.NavItem
 	Event                                *eventData
 	AssetVersion                         string
 }
@@ -152,6 +153,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	p.SignedIn = models.CurrentUser(r) != nil
+	if p.Nav, err = services.Navigation(r, models.CurrentUser(r)); err != nil {
+		return web.Fail(err)
+	}
 	p.AssetVersion = assetVersion()
 	return web.View("anasayfa", p).WithHeader("Cache-Control", "private, no-store")
 }

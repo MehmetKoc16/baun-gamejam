@@ -82,10 +82,6 @@ export default function Takimlar({ overview }: { overview: Overview }) {
 
     return (
         <Shell title={`${overview.event.name} — Takımlar ve Yaratıcı Girdiler`}>
-            <div className="flex flex-wrap items-center gap-4 text-sm">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/tema`}>Tema ve süre uzatma</Link>
-            </div>
 
             <Errors errors={errors} />
 
@@ -159,13 +155,13 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                                     {({ processing }) => (
                                                         <>
                                                             <input type="hidden" name="user_id" value={m.user_id} />
-                                                            <select name="target_team_id" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
+                                                            <select name="target_team_id" aria-label={`${m.public_name} için hedef takım`} className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
                                                                 <option value="">Hedef takım</option>
                                                                 {overview.active_teams.filter((t) => t.id !== team.id).map((t) => (
                                                                     <option key={t.id} value={t.id}>{t.name}</option>
                                                                 ))}
                                                             </select>
-                                                            <input name="reason" placeholder="Taşıma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
+                                                            <input name="reason" aria-label={`${m.public_name} için taşıma gerekçesi`} placeholder="Taşıma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
                                                             <button type="submit" className="rounded bg-vurgu-koyu px-2 py-1 text-xs text-white" disabled={processing}>Taşı</button>
                                                         </>
                                                     )}
@@ -174,7 +170,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                                     {({ processing }) => (
                                                         <>
                                                             <input type="hidden" name="user_id" value={m.user_id} />
-                                                            <input name="reason" placeholder="Çıkarma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
+                                                            <input name="reason" aria-label={`${m.public_name} için çıkarma gerekçesi`} placeholder="Çıkarma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
                                                             <OnayDugmesi disabled={processing} className="rounded bg-hata px-2 py-1 text-xs text-white" baslik={`${m.public_name} takımdan çıkarılsın mı?`} aciklama="Takım alanına erişimi hemen kapanır. Kişi etkinlikte kalır, başka bir takıma eklenebilir." onayMetni="Takımdan çıkar">Çıkar</OnayDugmesi>
                                                         </>
                                                     )}
@@ -189,13 +185,13 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                 <Form action={`${base}/takimlar/${team.id}/uye-ekle`} method="post" className="flex flex-wrap items-center gap-2 border-t border-cizgi pt-2">
                                     {({ processing }) => (
                                         <>
-                                            <select name="user_id" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
+                                            <select name="user_id" aria-label={`${team.name} takımına eklenecek katılımcı`} className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
                                                 <option value="">Boşta katılımcı ekle</option>
                                                 {overview.unassigned_participants.map((u) => (
                                                     <option key={u.user_id} value={u.user_id}>{u.public_name} ({u.category})</option>
                                                 ))}
                                             </select>
-                                            <input name="reason" placeholder="Ekleme gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
+                                            <input name="reason" aria-label={`${team.name} takımına ekleme gerekçesi`} placeholder="Ekleme gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
                                             <button type="submit" className="rounded bg-vurgu-koyu px-2 py-1 text-xs text-white" disabled={processing}>Ekle</button>
                                         </>
                                     )}

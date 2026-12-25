@@ -590,7 +590,7 @@ func TestJamTeslimYetkiIzolasyonuAyrilanUyeVeKaliciSayfa(t *testing.T) {
 
 	// Ayrılan üye artık görev, devlog ve oyun teslimine erişemez (404).
 	env.u1Browser.Post(fmt.Sprintf("/etkinlikler/%s/ayril", env.slug), url.Values{"reason": {"Ayrıldım"}}).
-		AssertRedirect("/oturumlar")
+		AssertRedirect("/panelim")
 	env.u1Browser.Post(team1URL+"/gorevler", url.Values{"title": {"Ayrılan Görev"}}).AssertNotFound()
 	env.u1Browser.Post(team1URL+"/devlog", url.Values{"body": {"Ayrılan Devlog"}}).AssertNotFound()
 	env.u1Browser.Get(game1URL).AssertNotFound()

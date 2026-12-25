@@ -49,7 +49,7 @@ function RemovalForm({ action, kind, id, hasCustomTheme }: { action: string; kin
                             <textarea className={fieldClass} name="reason" required maxLength={500} />
                         </label>
                         {Object.values(errors).map((error, i) => (
-                            <p key={i} role="alert" className={hasCustomTheme ? 'text-xs font-medium text-hata' : 'text-xs font-medium text-red-300'}>
+                            <p key={i} role="alert" className={hasCustomTheme ? 'text-xs font-medium text-hata' : 'text-xs font-medium text-hata'}>
                                 {error}
                             </p>
                         ))}
@@ -92,7 +92,7 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
             title={`${s.event.name} (Arşiv)`}
             meta={
                 <>
-                    <Link className="text-altin underline hover:text-white" href="/arsiv">
+                    <Link className="text-altin underline hover:text-gece-murekkep" href="/arsiv">
                         ← Tüm arşiv
                     </Link>
                     <span>·</span>
@@ -104,8 +104,8 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
             <div
                 className={
                     hasCustomTheme
-                        ? 'etkinlik-tema space-y-8 rounded-2xl border border-[rgba(240,236,227,0.18)] p-6 sm:p-8'
-                        : 'space-y-8 rounded-2xl border border-[rgba(240,236,227,0.16)] bg-gece-kart p-6 text-gece-murekkep sm:p-8'
+                        ? 'etkinlik-tema space-y-8 rounded-2xl border border-[rgba(var(--murekkep-rgb),0.18)] p-6 sm:p-8'
+                        : 'space-y-8 rounded-2xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart p-6 text-gece-murekkep sm:p-8'
                 }
                 style={themeStyle(theme)}
             >

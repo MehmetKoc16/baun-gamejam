@@ -14,7 +14,7 @@ export default function Album({ page }: { page: { event: EventRef; album: AlbumD
             title={`${page.event.name} — ${page.album.title}`}
             description={page.album.description ? <span className="whitespace-pre-wrap">{page.album.description}</span> : undefined}
             meta={
-                <Link className="text-altin underline hover:text-white" href={`/etkinlikler/${slug}/albumler`}>
+                <Link className="text-altin underline hover:text-gece-murekkep" href={`/etkinlikler/${slug}/albumler`}>
                     ← Tüm albümler
                 </Link>
             }

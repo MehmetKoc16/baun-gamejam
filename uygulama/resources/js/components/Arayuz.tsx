@@ -61,7 +61,7 @@ const dugmeVaryantSinif: Record<DugmeVaryant, string> = {
 const dugmeKamusalVaryantSinif: Record<DugmeVaryant, string> = {
     birincil: 'border-vurgu bg-vurgu text-gece hover:brightness-110',
     ikincil:
-        'border-[rgba(240,236,227,0.2)] bg-gece-yuzey text-gece-murekkep hover:border-altin/60 hover:bg-gece-yuzey-acik hover:text-white',
+        'border-[rgba(var(--murekkep-rgb),0.2)] bg-gece-yuzey text-gece-murekkep hover:border-altin/60 hover:bg-gece-yuzey-acik hover:text-gece-murekkep',
     tehlike: 'border-red-500/70 bg-red-600 text-white hover:bg-red-500',
     baglanti: 'border-transparent bg-transparent px-1 text-altin underline hover:bg-transparent hover:text-gece-murekkep',
 };
@@ -103,8 +103,6 @@ export function SayfaBasligi({
     meta,
     zone,
     zoneLabel,
-    onDark = false,
-    kamusal = false,
 }: {
     title: string;
     description?: ReactNode;
@@ -112,51 +110,20 @@ export function SayfaBasligi({
     meta?: ReactNode;
     zone?: BolgeTuru;
     zoneLabel?: string;
-    onDark?: boolean;
-    kamusal?: boolean;
 }) {
-    if (kamusal) {
-        return (
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                <div className="min-w-0 space-y-3">
-                    {(zone && zoneLabel) || meta ? (
-                        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[rgba(240,236,227,0.78)]">
-                            {zone && zoneLabel && <BolgeRozeti zone={zone} label={zoneLabel} />}
-                            {meta && <div className="flex flex-wrap items-center gap-2">{meta}</div>}
-                        </div>
-                    ) : null}
-                    <h1 className="font-baslik text-[clamp(1.9rem,4vw,3.15rem)] font-extrabold leading-[1.08] tracking-[-0.025em] text-gece-murekkep">
-                        {title}
-                    </h1>
-                    {description && (
-                        <div className="max-w-2xl text-base leading-relaxed text-[rgba(240,236,227,0.78)] sm:text-[1.05rem]">
-                            {description}
-                        </div>
-                    )}
-                </div>
-                {actions && <div className="flex shrink-0 flex-wrap items-center gap-2.5">{actions}</div>}
-            </div>
-        );
-    }
-
     return (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0 space-y-1.5">
-                {meta && (
-                    <div className={`flex flex-wrap items-center gap-2 text-xs font-medium ${onDark ? 'text-gece-ikincil' : 'text-ikincil'}`}>
-                        {meta}
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0 space-y-3">
+                {(zone && zoneLabel) || meta ? (
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-ikincil">
+                        {zone && zoneLabel && <BolgeRozeti zone={zone} label={zoneLabel} />}
+                        {meta && <div className="flex flex-wrap items-center gap-2">{meta}</div>}
                     </div>
-                )}
-                <h1 className={`font-baslik text-2xl font-bold tracking-tight sm:text-3xl ${onDark ? 'text-gece-murekkep' : 'text-murekkep'}`}>
-                    {title}
-                </h1>
-                {description && (
-                    <div className={`max-w-3xl text-sm ${onDark ? 'text-gece-ikincil' : 'text-ikincil'}`}>
-                        {description}
-                    </div>
-                )}
+                ) : null}
+                <h1 className="font-baslik text-[clamp(1.7rem,3.2vw,2.5rem)] font-extrabold leading-[1.12] tracking-[-0.02em] text-murekkep">{title}</h1>
+                {description && <div className="max-w-2xl text-base leading-relaxed text-ikincil">{description}</div>}
             </div>
-            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2.5">{actions}</div>}
         </div>
     );
 }
@@ -182,7 +149,7 @@ export function Kart({
     const kamusal = useKamusal();
     const Etiket = as;
     const base = kamusal
-        ? 'rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-kart text-gece-murekkep'
+        ? 'rounded-xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart text-gece-murekkep'
         : 'rounded-lg border border-cizgi bg-kart';
     return <Etiket className={`${base} ${kartDolgu[padding]} ${className}`.trim()}>{children}</Etiket>;
 }
@@ -213,9 +180,9 @@ export function Alan({
                 {required && <span className={`ml-0.5 ${kamusal ? 'text-vurgu' : 'text-vurgu-koyu'}`} aria-hidden="true">*</span>}
             </label>
             {children}
-            {hint && <p className={`text-xs ${kamusal ? 'text-[rgba(240,236,227,0.72)]' : 'text-ikincil'}`}>{hint}</p>}
+            {hint && <p className={`text-xs ${kamusal ? 'text-[rgba(var(--murekkep-rgb),0.72)]' : 'text-ikincil'}`}>{hint}</p>}
             {errorText && (
-                <p role="alert" className={`text-xs font-medium ${kamusal ? 'text-red-300' : 'text-hata'}`}>
+                <p role="alert" className={`text-xs font-medium text-hata`}>
                     {errorText}
                 </p>
             )}
@@ -243,13 +210,13 @@ export function BosDurum({
         <div
             className={
                 kamusal
-                    ? `rounded-xl border border-dashed border-[rgba(240,236,227,0.22)] bg-gece-kart/80 px-6 py-12 text-center ${className}`.trim()
+                    ? `rounded-xl border border-dashed border-[rgba(var(--murekkep-rgb),0.22)] bg-gece-kart/80 px-6 py-12 text-center ${className}`.trim()
                     : `rounded-lg border border-dashed border-cizgi-koyu bg-kart/70 px-6 py-8 text-center ${className}`.trim()
             }
         >
             <p className={`font-baslik text-lg font-semibold ${kamusal ? 'text-gece-murekkep' : 'text-base text-murekkep'}`}>{title}</p>
             {description && (
-                <p className={`mx-auto mt-1.5 max-w-md text-sm ${kamusal ? 'text-[rgba(240,236,227,0.74)]' : 'text-ikincil'}`}>
+                <p className={`mx-auto mt-1.5 max-w-md text-sm ${kamusal ? 'text-[rgba(var(--murekkep-rgb),0.74)]' : 'text-ikincil'}`}>
                     {description}
                 </p>
             )}
@@ -271,13 +238,8 @@ const rozetSinif: Record<RozetTon, string> = {
 };
 
 const rozetKamusalSinif: Record<RozetTon, string> = {
-    notr: 'border-[rgba(240,236,227,0.2)] bg-gece-yuzey text-[rgba(240,236,227,0.88)]',
-    basari: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200',
-    uyari: 'border-altin/40 bg-altin/15 text-altin',
-    hata: 'border-red-400/40 bg-red-500/15 text-red-200',
-    bilgi: 'border-cyan-300/30 bg-gece-su/60 text-cyan-100',
+    ...rozetSinif,
     altin: 'border-altin/40 bg-altin/15 text-altin',
-    vurgu: 'border-vurgu/45 bg-vurgu/18 text-[#ffb294]',
 };
 
 export function durumTonu(status: string): RozetTon {
@@ -342,13 +304,6 @@ const uyariSinif: Record<UyariTon, string> = {
     hata: 'border-hata-cizgi border-l-hata bg-hata-zemin text-hata',
 };
 
-const uyariKamusalSinif: Record<UyariTon, string> = {
-    bilgi: 'border-cyan-300/25 border-l-cyan-300 bg-gece-su/40 text-gece-murekkep',
-    basari: 'border-emerald-400/30 border-l-emerald-400 bg-emerald-950/50 text-emerald-100',
-    uyari: 'border-altin/35 border-l-altin bg-amber-950/40 text-amber-100',
-    hata: 'border-red-400/35 border-l-red-400 bg-red-950/45 text-red-100',
-};
-
 export function Uyari({
     children,
     ton = 'bilgi',
@@ -362,13 +317,12 @@ export function Uyari({
     role?: 'status' | 'alert';
     className?: string;
 }) {
-    const kamusal = useKamusal();
     const resolvedRole = role ?? (ton === 'hata' ? 'alert' : 'status');
     return (
         <div
             role={resolvedRole}
             className={`rounded-lg border border-l-4 px-4 py-3 text-sm ${
-                kamusal ? uyariKamusalSinif[ton] : uyariSinif[ton]
+                uyariSinif[ton]
             } ${className}`.trim()}
         >
             {title && <p className="font-semibold">{title}</p>}
@@ -399,13 +353,13 @@ export function Sekmeler({
     return (
         <nav
             aria-label={label}
-            className={`flex flex-wrap gap-1.5 border-b pb-2 ${kamusal ? 'border-[rgba(240,236,227,0.16)]' : 'border-cizgi'} ${className}`.trim()}
+            className={`flex flex-wrap gap-1.5 border-b pb-2 ${kamusal ? 'border-[rgba(var(--murekkep-rgb),0.16)]' : 'border-cizgi'} ${className}`.trim()}
         >
             {items.map((item) => {
                 const cls = kamusal
                     ? item.active
                         ? 'inline-flex min-h-10 items-center gap-1.5 rounded-md border border-vurgu bg-vurgu px-3.5 py-2 text-sm font-semibold text-gece'
-                        : 'inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[rgba(240,236,227,0.16)] bg-gece-yuzey px-3.5 py-2 text-sm font-medium text-gece-murekkep hover:border-altin/50'
+                        : 'inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey px-3.5 py-2 text-sm font-medium text-gece-murekkep hover:border-altin/50'
                     : item.active
                       ? 'inline-flex min-h-10 items-center gap-1.5 rounded-md border border-vurgu-koyu bg-vurgu-koyu px-3.5 py-2 text-sm font-semibold text-white'
                       : 'inline-flex min-h-10 items-center gap-1.5 rounded-md border border-cizgi bg-kart px-3.5 py-2 text-sm font-medium text-murekkep hover:bg-zemin-ikincil';
@@ -420,7 +374,7 @@ export function Sekmeler({
                                             ? 'text-gece/80'
                                             : 'text-white/85'
                                         : kamusal
-                                          ? 'text-[rgba(240,236,227,0.72)]'
+                                          ? 'text-[rgba(var(--murekkep-rgb),0.72)]'
                                           : 'text-ikincil'
                                 }`}
                             >

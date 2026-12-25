@@ -1209,8 +1209,14 @@ function heroGorunurlukGozlemcisiniKur() {
 // --- Tema ve Menü ---
 
 function temaVeMenuyuKur() {
+  if (kok.getAttribute('data-tema') === 'gunduz') {
+    temaBtn.setAttribute('aria-pressed', 'true');
+    temaBtn.setAttribute('aria-label', 'Gece temasına geç');
+  }
   temaBtn.addEventListener('click', () => {
     const gunduzMu = kok.getAttribute('data-tema') === 'gunduz';
+    // Tercih sitenin diğer sayfalarıyla ortaktır (TemaSecici.tsx aynı anahtarı kullanır).
+    try { localStorage.setItem('panel-tema', gunduzMu ? 'koyu' : 'acik'); } catch { /* depolama kapalı */ }
     if (gunduzMu) {
       kok.removeAttribute('data-tema');
       temaBtn.setAttribute('aria-pressed', 'false');

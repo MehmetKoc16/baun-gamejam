@@ -66,8 +66,8 @@ export function Sayac({ label, value, inheritTheme = false }: { label: string; v
     }
     if (kamusal) {
         return (
-            <div className="rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-yuzey/80 p-4">
-                <dt className="text-xs font-medium text-[rgba(240,236,227,0.74)]">{label}</dt>
+            <div className="rounded-xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey/80 p-4">
+                <dt className="text-xs font-medium text-[rgba(var(--murekkep-rgb),0.74)]">{label}</dt>
                 <dd className="mt-1 font-mono text-2xl font-semibold text-gece-murekkep">{value}</dd>
             </div>
         );

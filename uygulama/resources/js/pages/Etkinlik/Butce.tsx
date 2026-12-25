@@ -154,9 +154,6 @@ export default function Butce({ page }: { page: BudgetPage }) {
     return (
         <Shell title={`${page.event.name} — Bütçe ve sponsorlar`}>
             <nav className="flex flex-wrap gap-4 text-sm">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/hakedisler`}>Hakedişler</Link>
-                <Link className="underline" href={`${base}/envanter`}>Envanter</Link>
                 <DisaAktarBaglantilari url={`${base}/butce/disa-aktar`} />
             </nav>
             {page.read_only && <p className="rounded-lg border border-uyari-cizgi bg-uyari-zemin p-3 text-sm text-uyari">Etkinlik arşivlendi; mali kayıtlar salt okunur.</p>}

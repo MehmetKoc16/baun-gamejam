@@ -23,8 +23,8 @@ export default function SifirlamaIstegi() {
                         </>
                     )}
                 </Form>
-                <div className="border-t border-[rgba(240,236,227,0.14)] pt-4 text-sm">
-                    <Link href="/giris" className="font-medium text-altin underline hover:text-white">
+                <div className="border-t border-[rgba(var(--murekkep-rgb),0.14)] pt-4 text-sm">
+                    <Link href="/giris" className="font-medium text-altin underline hover:text-gece-murekkep">
                         Giriş sayfasına dön
                     </Link>
                 </div>

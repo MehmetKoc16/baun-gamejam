@@ -29,7 +29,7 @@ export default function Gonderi({ page }: { page: DetailPage }) {
             zoneLabel="Kamp · Paylaşım"
             title={`${event.name} — Paylaşım`}
             meta={
-                <Link className="text-altin underline hover:text-white" href={`/etkinlikler/${event.slug}/duvar`}>
+                <Link className="text-altin underline hover:text-gece-murekkep" href={`/etkinlikler/${event.slug}/duvar`}>
                     ← Paylaşım duvarı
                 </Link>
             }
@@ -56,33 +56,33 @@ export default function Gonderi({ page }: { page: DetailPage }) {
                         alt={post.caption || 'Etkinlik fotoğrafı'}
                         width={post.width ?? undefined}
                         height={post.height ?? undefined}
-                        className="h-auto max-w-full rounded-xl border border-[rgba(240,236,227,0.14)] bg-gece-yuzey"
+                        className="h-auto max-w-full rounded-xl border border-[rgba(var(--murekkep-rgb),0.14)] bg-gece-yuzey"
                     />
                 ) : (
-                    <p className="rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-yuzey p-4">
+                    <p className="rounded-xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey p-4">
                         <ExternalLink href={post.link_url} />
                     </p>
                 )}
                 {post.caption && (
                     <p className="whitespace-pre-wrap text-base leading-relaxed text-gece-murekkep">{post.caption}</p>
                 )}
-                <p className="text-sm text-[rgba(240,236,227,0.74)]">
+                <p className="text-sm text-[rgba(var(--murekkep-rgb),0.74)]">
                     <span className="font-semibold text-gece-murekkep">{post.author_name}</span>
                     {post.team_name && ` · ${post.team_name}`} · {visibilities[post.visibility]}
                     {post.approved_at && ` · ${formatDate(post.approved_at, page.time_zone)}`}
                 </p>
                 {post.tags.length > 0 && (
-                    <p className="text-sm text-[rgba(240,236,227,0.74)]">
+                    <p className="text-sm text-[rgba(var(--murekkep-rgb),0.74)]">
                         Etiketler: <span className="text-gece-murekkep">{post.tags.map((tag) => tag.public_name).join(', ')}</span>
                     </p>
                 )}
                 {page.albums.length > 0 && (
-                    <p className="text-sm text-[rgba(240,236,227,0.74)]">
+                    <p className="text-sm text-[rgba(var(--murekkep-rgb),0.74)]">
                         Albümler:{' '}
                         {page.albums.map((album) => (
                             <Link
                                 key={album.id}
-                                className="mr-2 font-medium text-altin underline hover:text-white"
+                                className="mr-2 font-medium text-altin underline hover:text-gece-murekkep"
                                 href={`/etkinlikler/${event.slug}/albumler/${album.id}`}
                             >
                                 {album.name}
@@ -90,14 +90,14 @@ export default function Gonderi({ page }: { page: DetailPage }) {
                         ))}
                     </p>
                 )}
-                <div className="flex flex-wrap gap-3 border-t border-[rgba(240,236,227,0.12)] pt-3.5 text-sm">
+                <div className="flex flex-wrap gap-3 border-t border-[rgba(var(--murekkep-rgb),0.12)] pt-3.5 text-sm">
                     {page.can_interact && (
                         <Form action={`${base}/begeni`} method={post.liked ? 'delete' : 'post'} options={{ preserveScroll: true }}>
                             {({ processing }) => (
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="min-h-10 border-0 bg-transparent px-1 font-medium text-altin underline hover:bg-transparent hover:text-white"
+                                    className="min-h-10 border-0 bg-transparent px-1 font-medium text-altin underline hover:bg-transparent hover:text-gece-murekkep"
                                 >
                                     {post.liked ? 'Beğeniyi geri al' : 'Beğen'} ({post.like_count})
                                 </button>
@@ -110,7 +110,7 @@ export default function Gonderi({ page }: { page: DetailPage }) {
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="min-h-10 border-0 bg-transparent px-1 font-medium text-altin underline hover:bg-transparent hover:text-white"
+                                    className="min-h-10 border-0 bg-transparent px-1 font-medium text-altin underline hover:bg-transparent hover:text-gece-murekkep"
                                 >
                                     Etiketimi kaldır
                                 </button>
@@ -129,10 +129,10 @@ export default function Gonderi({ page }: { page: DetailPage }) {
                         {page.comments.map((comment) => (
                             <li
                                 key={comment.id}
-                                className="rounded-xl border border-[rgba(240,236,227,0.14)] bg-gece-yuzey/60 p-4 text-sm"
+                                className="rounded-xl border border-[rgba(var(--murekkep-rgb),0.14)] bg-gece-yuzey/60 p-4 text-sm"
                             >
                                 <p className="whitespace-pre-wrap text-gece-murekkep">{comment.body}</p>
-                                <p className="mt-1.5 text-xs text-[rgba(240,236,227,0.74)]">
+                                <p className="mt-1.5 text-xs text-[rgba(var(--murekkep-rgb),0.74)]">
                                     <span className="font-semibold text-gece-murekkep">{comment.author_name}</span> ·{' '}
                                     <span className="font-mono">{formatDate(comment.created_at, page.time_zone)}</span>
                                     {comment.hidden_at && ` · Gizlendi: ${comment.hidden_reason}`}
@@ -145,7 +145,7 @@ export default function Gonderi({ page }: { page: DetailPage }) {
                     <Form
                         action={`${base}/yorumlar`}
                         method="post"
-                        className="space-y-3 border-t border-[rgba(240,236,227,0.12)] pt-4"
+                        className="space-y-3 border-t border-[rgba(var(--murekkep-rgb),0.12)] pt-4"
                         resetOnSuccess
                     >
                         {({ processing }) => (
@@ -181,10 +181,10 @@ export default function Gonderi({ page }: { page: DetailPage }) {
             {page.history.length > 0 && (
                 <Kart className="space-y-3">
                     <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Moderasyon geçmişi</h2>
-                    <ul className="divide-y divide-[rgba(240,236,227,0.12)] text-sm">
+                    <ul className="divide-y divide-[rgba(var(--murekkep-rgb),0.12)] text-sm">
                         {page.history.map((item) => (
                             <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
-                                <span className="font-mono text-xs text-[rgba(240,236,227,0.74)]">
+                                <span className="font-mono text-xs text-[rgba(var(--murekkep-rgb),0.74)]">
                                     {formatDate(item.occurred_at, page.time_zone)}
                                 </span>
                                 {' · '}

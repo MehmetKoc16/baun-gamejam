@@ -74,11 +74,6 @@ export default function Kriterler({ event, versions, activeRubric }: Props) {
 
     return (
         <Shell title={`${event.name} — Değerlendirme kriterleri`}>
-            <div className="flex flex-wrap items-center gap-4">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/basvurular`}>Başvurular</Link>
-                <Link className="underline" href={`${base}/secim`}>Seçim önerisi</Link>
-            </div>
             <EventErrors />
 
             {!readOnly && (

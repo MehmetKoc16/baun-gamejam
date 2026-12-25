@@ -160,7 +160,7 @@ func TestSonAktifOrganizatorunRoluGeriAlinamaz(t *testing.T) {
 	ilkTarayici.DeleteJSON(ilkYol, nil).AssertUnprocessable().AssertInvalid("role")
 	etkinlikRolVer(ilkTarayici, id, strings.ToUpper(ikinci.Email), "organizer")
 	ikinciRol := uyelikID(t, c, id, ikinci.ID, "organizer")
-	ilkTarayici.Delete(ilkYol).AssertRedirect("/oturumlar")
+	ilkTarayici.Delete(ilkYol).AssertRedirect("/panelim")
 	ilkTarayici.Get(path).AssertNotFound()
 	ikinciTarayici := c.NewBrowser()
 	girisYap(ikinciTarayici, ikinci.Email, eskiParola)

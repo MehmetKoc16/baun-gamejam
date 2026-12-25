@@ -8,6 +8,7 @@
 
   <script nonce="{{cspNonce}}">
     document.documentElement.classList.add('js');
+    try { if (localStorage.getItem('panel-tema') === 'acik') document.documentElement.setAttribute('data-tema', 'gunduz'); } catch (e) {}
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('hareket-azalt');
     }
@@ -95,11 +96,8 @@
         </button>
 
         <nav id="ana-menu" class="ana-menu" aria-label="Ana gezinme">
-          <a href="#takvim" class="menu-sade-link">Takvim</a>
-          <a href="#basvuru" class="menu-sade-link">Başvuru</a>
-          <a href="#sss" class="menu-sade-link">SSS</a>
-          <a href="{{.GamesNavURL}}" class="menu-sade-link">Oyunlar</a>
-          {{if .SignedIn}}<a href="/oturumlar" class="menu-sade-link">Panelim</a>
+          {{range .Nav}}<a href="{{.Href}}" class="menu-sade-link">{{.Label}}</a>
+          {{end}}{{if .SignedIn}}<a href="/oturumlar" class="menu-sade-link">Hesabım</a>
           {{else}}<a href="/giris" class="menu-sade-link">Giriş yap</a>{{end}}
           <a href="{{.ApplyURL}}" id="ust-basvur-bag" class="menu-vurgu basvur-tetik">Başvur</a>
         </nav>
@@ -421,7 +419,7 @@
             <a href="/etkinlikler">Etkinlikler</a>
             <a href="/arsiv">Arşiv</a>
             <a href="/sertifika-dogrula">Sertifika doğrula</a>
-            {{if .SignedIn}}<a href="/oturumlar">Panelim</a>
+            {{if .SignedIn}}<a href="/panelim">Panelim</a>
             {{else}}<a href="/giris">Giriş yap</a>{{end}}
             {{with .ContactURL}}<a href="{{.}}">İletişim</a>{{end}}
           </nav>

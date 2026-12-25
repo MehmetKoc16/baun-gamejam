@@ -26,7 +26,7 @@ export default function Giris({ event, emailEnabled, windowOpen }: Props) {
                 <>
                     <Link
                         href={`/etkinlikler/${event.slug}`}
-                        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(240,236,227,0.82)] no-underline transition hover:text-altin"
+                        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(var(--murekkep-rgb),0.82)] no-underline transition hover:text-altin"
                     >
                         <span aria-hidden="true">←</span>
                         <span>{event.name}</span>
@@ -42,7 +42,7 @@ export default function Giris({ event, emailEnabled, windowOpen }: Props) {
                     </Uyari>
                 ) : (
                     <>
-                        <p className="text-sm leading-relaxed text-[rgba(240,236,227,0.84)]">
+                        <p className="text-sm leading-relaxed text-[rgba(var(--murekkep-rgb),0.84)]">
                             Başvuru yapmak veya mevcut başvurunuzu takip etmek için üniversite e-posta adresinizi girin.
                             Adresiniz uygunsa 30 dakika geçerli tek kullanımlık bir giriş bağlantısı gönderilecektir.
                         </p>

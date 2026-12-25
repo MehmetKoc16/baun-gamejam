@@ -24,7 +24,7 @@ export default function Albumler({ page }: { page: { event: EventRef; albums: Al
             title={`${page.event.name} — Albümler`}
             description="Etkinlikten derlenen fotoğraf ve paylaşım albümleri."
             meta={
-                <Link className="text-altin underline hover:text-white" href={`/etkinlikler/${slug}/duvar`}>
+                <Link className="text-altin underline hover:text-gece-murekkep" href={`/etkinlikler/${slug}/duvar`}>
                     ← Paylaşım duvarı
                 </Link>
             }
@@ -37,7 +37,7 @@ export default function Albumler({ page }: { page: { event: EventRef; albums: Al
                         <li key={album.id} className="min-w-0">
                             <Link
                                 href={`/etkinlikler/${slug}/albumler/${album.id}`}
-                                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[rgba(240,236,227,0.16)] bg-gece-kart text-gece-murekkep no-underline transition hover:-translate-y-0.5 hover:border-altin/60 hover:text-gece-murekkep"
+                                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart text-gece-murekkep no-underline transition hover:-translate-y-0.5 hover:border-altin/60 hover:text-gece-murekkep"
                             >
                                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-gece-yuzey">
                                     {album.cover_url ? (
@@ -48,8 +48,8 @@ export default function Albumler({ page }: { page: { event: EventRef; albums: Al
                                             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                                         />
                                     ) : (
-                                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#113946] via-[#0e1f2e] to-[#080d17]">
-                                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-[rgba(240,236,227,0.35)]">
+                                        <div className="flex h-full w-full items-center justify-center gece-sahne bg-gradient-to-br from-[#113946] via-[#0e1f2e] to-[#080d17]">
+                                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-[rgba(var(--murekkep-rgb),0.35)]">
                                                 <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
                                                 <circle cx="9" cy="10" r="1.5" fill="currentColor" />
                                                 <path d="M5 17l4.5-4.5 3.5 3.5 2.5-2.5L19 17" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
@@ -65,14 +65,14 @@ export default function Albumler({ page }: { page: { event: EventRef; albums: Al
 
                                 <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                                     <div className="space-y-1">
-                                        <h2 className="font-baslik text-xl font-bold text-gece-murekkep group-hover:text-white">
+                                        <h2 className="font-baslik text-xl font-bold text-gece-murekkep group-hover:text-gece-murekkep">
                                             {album.title}
                                         </h2>
                                         {album.description && (
-                                            <p className="line-clamp-2 text-sm text-[rgba(240,236,227,0.74)]">{album.description}</p>
+                                            <p className="line-clamp-2 text-sm text-[rgba(var(--murekkep-rgb),0.74)]">{album.description}</p>
                                         )}
                                     </div>
-                                    <div className="flex items-center justify-between border-t border-[rgba(240,236,227,0.12)] pt-3 text-xs text-[rgba(240,236,227,0.74)]">
+                                    <div className="flex items-center justify-between border-t border-[rgba(var(--murekkep-rgb),0.12)] pt-3 text-xs text-[rgba(var(--murekkep-rgb),0.74)]">
                                         <span>{visibilities[album.visibility]}</span>
                                         <span className="font-semibold text-altin group-hover:text-vurgu">Albümü aç →</span>
                                     </div>

@@ -210,7 +210,7 @@ func TestJamJuriAtamaCikarCatismasiVeImzaliOynatici(t *testing.T) {
 	adminPath := jamJuriAtamaYolu(env)
 	env.orgBrowser.PostJSON(adminPath, services.JuryAssignmentInput{JudgeIDs: []int64{env.u1.ID}, AllGames: true}).
 		AssertUnprocessable().AssertInvalid("assignment")
-	env.u1Browser.Post(fmt.Sprintf("/etkinlikler/%s/ayril", env.slug), url.Values{"reason": {"Test için ayrıldı"}}).AssertRedirect("/oturumlar")
+	env.u1Browser.Post(fmt.Sprintf("/etkinlikler/%s/ayril", env.slug), url.Values{"reason": {"Test için ayrıldı"}}).AssertRedirect("/panelim")
 	env.orgBrowser.PostJSON(adminPath, services.JuryAssignmentInput{JudgeIDs: []int64{env.u1.ID}, AllGames: true}).
 		AssertUnprocessable().AssertInvalid("assignment")
 	env.orgBrowser.PostJSON(adminPath, services.JuryAssignmentInput{JudgeIDs: []int64{env.org.ID}, AllGames: true}).

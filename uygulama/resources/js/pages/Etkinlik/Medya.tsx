@@ -85,7 +85,6 @@ export default function Medya({ page }: { page: ModerationPage }) {
     return (
         <Shell title={`${event.name} — Medya moderasyonu`}>
             <div className="flex flex-wrap gap-4 text-sm">
-                <Link className="underline" href={`/yonetim/etkinlikler/${event.id}`}>Etkinlik paneli</Link>
                 <Link className="underline" href={`/etkinlikler/${event.slug}/duvar`}>Paylaşım duvarı</Link>
             </div>
             <p className="text-sm text-ikincil">

@@ -26,7 +26,7 @@ export default function Baglanti({ purpose }: { purpose: 'activation' | 'passwor
                     <Uyari ton="uyari">Devam etmek için e-postanızdaki bağlantıyı açın.</Uyari>
                     {!activation && (
                         <div>
-                            <Link href="/parolami-unuttum" className="text-sm font-medium text-altin underline hover:text-white">
+                            <Link href="/parolami-unuttum" className="text-sm font-medium text-altin underline hover:text-gece-murekkep">
                                 Yeni bağlantı iste
                             </Link>
                         </div>

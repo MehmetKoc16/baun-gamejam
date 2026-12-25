@@ -130,7 +130,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                 <>
                     <Link
                         href={base}
-                        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(240,236,227,0.82)] no-underline transition hover:text-altin"
+                        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[rgba(var(--murekkep-rgb),0.82)] no-underline transition hover:text-altin"
                     >
                         <span aria-hidden="true">←</span>
                         <span>{event.name}</span>
@@ -157,7 +157,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                                 </DurumRozeti>
                             )}
                         </div>
-                        <p className="break-all text-sm text-[rgba(240,236,227,0.82)]">
+                        <p className="break-all text-sm text-[rgba(var(--murekkep-rgb),0.82)]">
                             Doğrulanan e-posta:{' '}
                             <strong className="font-mono font-semibold text-gece-murekkep">{email}</strong>
                         </p>
@@ -193,7 +193,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                     <Errors errors={form.errors} />
                     <fieldset disabled={!windowOpen} className="space-y-6 border-0 bg-transparent p-0">
                         <Kart padding="lg" className="space-y-5">
-                            <div className="border-b border-[rgba(240,236,227,0.12)] pb-3">
+                            <div className="border-b border-[rgba(var(--murekkep-rgb),0.12)] pb-3">
                                 <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Kişisel ve akademik bilgiler</h2>
                             </div>
                             <div className="grid gap-4 md:grid-cols-2">
@@ -285,7 +285,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                         </Kart>
 
                         <Kart padding="lg" className="space-y-5">
-                            <div className="border-b border-[rgba(240,236,227,0.12)] pb-3">
+                            <div className="border-b border-[rgba(var(--murekkep-rgb),0.12)] pb-3">
                                 <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Kategori</h2>
                             </div>
                             <div className="grid gap-4 md:grid-cols-2">
@@ -307,7 +307,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                         </Kart>
 
                         <Kart padding="lg" className="space-y-5">
-                            <div className="border-b border-[rgba(240,236,227,0.12)] pb-3">
+                            <div className="border-b border-[rgba(var(--murekkep-rgb),0.12)] pb-3">
                                 <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Transkript</h2>
                             </div>
                             <label className="block space-y-2">
@@ -327,7 +327,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
 
                         {fields.length > 0 && (
                             <Kart padding="lg" className="space-y-5">
-                                <div className="border-b border-[rgba(240,236,227,0.12)] pb-3">
+                                <div className="border-b border-[rgba(var(--murekkep-rgb),0.12)] pb-3">
                                     <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Ek bilgiler</h2>
                                 </div>
                                 <div className="grid gap-4 md:grid-cols-2">
@@ -409,7 +409,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                                                             return (
                                                                 <label
                                                                     key={choice}
-                                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[rgba(240,236,227,0.16)] bg-gece-yuzey px-3.5 py-2 text-sm text-gece-murekkep transition hover:border-altin/50"
+                                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey px-3.5 py-2 text-sm text-gece-murekkep transition hover:border-altin/50"
                                                                 >
                                                                     <input
                                                                         type="checkbox"
@@ -445,11 +445,11 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
             )}
 
             {app && windowOpen && app.status !== 'withdrawn' && (
-                <section className="rounded-xl border border-red-400/35 bg-red-950/30 p-5 sm:p-6">
+                <section className="rounded-xl border border-hata-cizgi bg-hata-zemin p-5 sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1">
-                            <h2 className="font-baslik text-base font-bold text-red-200">Başvuruyu geri çek</h2>
-                            <p className="text-sm text-red-100/80">
+                            <h2 className="font-baslik text-base font-bold text-hata">Başvuruyu geri çek</h2>
+                            <p className="text-sm text-hata">
                                 Başvurunuzu geri çektiğinizde değerlendirme sürecinden çıkarılır.
                             </p>
                         </div>

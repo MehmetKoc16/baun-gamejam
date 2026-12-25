@@ -72,7 +72,7 @@ function Filters({ page, filters, base }: { page: WallPage; filters: Props['filt
         <Kart padding="md">
             <div className="flex flex-wrap items-end gap-3.5 text-sm">
                 <label className="min-w-36 space-y-1.5">
-                    <span className="text-xs font-medium uppercase tracking-wider text-[rgba(240,236,227,0.74)]">Tür</span>
+                    <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">Tür</span>
                     <select className={kamusalInputClass} value={filters.tur} onChange={(e) => apply('tur', e.target.value)}>
                         <option value="">Tümü</option>
                         <option value="image">Fotoğraf</option>
@@ -80,7 +80,7 @@ function Filters({ page, filters, base }: { page: WallPage; filters: Props['filt
                     </select>
                 </label>
                 <label className="min-w-44 space-y-1.5">
-                    <span className="text-xs font-medium uppercase tracking-wider text-[rgba(240,236,227,0.74)]">Takım</span>
+                    <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">Takım</span>
                     <select className={kamusalInputClass} value={filters.takim} onChange={(e) => apply('takim', e.target.value)}>
                         <option value="">Tümü</option>
                         {page.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
@@ -88,7 +88,7 @@ function Filters({ page, filters, base }: { page: WallPage; filters: Props['filt
                 </label>
                 {page.people.length > 0 && (
                     <label className="min-w-44 space-y-1.5">
-                        <span className="text-xs font-medium uppercase tracking-wider text-[rgba(240,236,227,0.74)]">Etiketli kişi</span>
+                        <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">Etiketli kişi</span>
                         <select className={kamusalInputClass} value={filters.kisi} onChange={(e) => apply('kisi', e.target.value)}>
                             <option value="">Tümü</option>
                             {page.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
@@ -106,7 +106,7 @@ function ShareForm({ page, base }: { page: WallPage; base: string }) {
         <Kart className="space-y-4" padding="lg">
             <div className="space-y-1">
                 <h2 className="font-baslik text-xl font-bold text-gece-murekkep">Paylaş</h2>
-                <p className="text-sm text-[rgba(240,236,227,0.76)]">
+                <p className="text-sm text-[rgba(var(--murekkep-rgb),0.76)]">
                     {page.pre_moderation ? 'Paylaşımlar organizatör onayından sonra duvarda görünür.' : 'Paylaşımlar hemen duvarda görünür.'}{' '}
                     Fotoğraflar 1600 piksele küçültülür; konum (EXIF/GPS) ve diğer üst veriler silinir.
                 </p>
@@ -182,17 +182,17 @@ function MyPosts({ posts, slug, timeZone }: { posts: MediaPost[]; slug: string; 
     return (
         <Kart className="space-y-3">
             <h2 className="font-baslik text-lg font-bold text-gece-murekkep">Paylaşımlarım</h2>
-            <ul className="divide-y divide-[rgba(240,236,227,0.12)] text-sm">
+            <ul className="divide-y divide-[rgba(var(--murekkep-rgb),0.12)] text-sm">
                 {posts.map((post) => (
                     <li key={post.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                        <Link className="font-medium text-altin underline hover:text-white" href={`/etkinlikler/${slug}/duvar/${post.id}`}>
+                        <Link className="font-medium text-altin underline hover:text-gece-murekkep" href={`/etkinlikler/${slug}/duvar/${post.id}`}>
                             {post.caption || (post.kind === 'image' ? 'Fotoğraf' : 'Bağlantı')}
                         </Link>
-                        <span className="flex flex-wrap items-center gap-2 text-xs text-[rgba(240,236,227,0.74)]">
+                        <span className="flex flex-wrap items-center gap-2 text-xs text-[rgba(var(--murekkep-rgb),0.74)]">
                             <DurumRozeti ton={durumTonu(post.status)}>{mediaStatuses[post.status]}</DurumRozeti>
                             <span className="font-mono">{formatDate(post.created_at, timeZone)}</span>
                             {post.status_reason && (post.status === 'rejected' || post.status === 'removed') && (
-                                <span className="text-red-300">· Gerekçe: {post.status_reason}</span>
+                                <span className="text-hata">· Gerekçe: {post.status_reason}</span>
                             )}
                         </span>
                     </li>
@@ -216,11 +216,11 @@ export default function Duvar({ page, posts, filters, live }: Props) {
             title={`${page.event.name} — Paylaşım Duvarı`}
             meta={
                 <>
-                    <Link className="text-altin underline hover:text-white" href={`/etkinlikler/${page.event.slug}`}>
+                    <Link className="text-altin underline hover:text-gece-murekkep" href={`/${page.event.status === 'archived' ? 'arsiv' : 'etkinlikler'}/${page.event.slug}`}>
                         ← {page.event.name}
                     </Link>
                     <span>·</span>
-                    <span role="status" className="font-mono text-[rgba(240,236,227,0.78)]">
+                    <span role="status" className="font-mono text-[rgba(var(--murekkep-rgb),0.78)]">
                         {realtime ? 'Canlı: yeni onaylanan paylaşımlar anında görünür' : 'Otomatik yenileme: 15 saniyede bir'}
                     </span>
                 </>

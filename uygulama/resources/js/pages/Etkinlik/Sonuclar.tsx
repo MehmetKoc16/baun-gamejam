@@ -14,7 +14,6 @@ export default function Sonuclar({ page, can_manage }: { can_manage: boolean; pa
 
     return <Shell title={`Sonuç yönetimi · ${page.event.name}`}>
         <div className="flex flex-wrap gap-4">
-            <Link className="underline" href={base}>Etkinlik ayarları</Link>
             {page.published && <Link className="underline" href={`/etkinlikler/${page.event.slug}/sonuclar`}>Kamuya açık sonuçlar</Link>}
         </div>
         <p>Planlanan açıklama · {time(page.results_publish_at)}</p>

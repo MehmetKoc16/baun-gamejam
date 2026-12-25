@@ -153,5 +153,5 @@ func LeaveEvent(r *web.Request) *web.Response {
 		return respondError(err)
 	}
 	inertia.Flash(r, "notice", "Etkinlikten ayrıldınız.")
-	return web.Redirect("/oturumlar")
+	return web.Redirect("/panelim")
 }

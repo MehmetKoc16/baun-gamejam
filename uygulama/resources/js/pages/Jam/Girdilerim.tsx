@@ -119,6 +119,7 @@ export default function Girdilerim({ page }: { page: PageData }) {
                                                 className={inputClass}
                                                 value={val}
                                                 placeholder="#1A2B3C"
+                                                aria-label={`${typeLabels[spec.type] ?? spec.type} #${pos} renk kodu`}
                                                 maxLength={7}
                                                 onChange={(ev) => setValues((prev) => ({ ...prev, [key]: ev.target.value }))}
                                             />

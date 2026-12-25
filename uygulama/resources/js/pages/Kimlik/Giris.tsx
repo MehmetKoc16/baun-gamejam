@@ -24,8 +24,8 @@ export default function Giris() {
                         </>
                     )}
                 </Form>
-                <div className="border-t border-[rgba(240,236,227,0.14)] pt-4 text-sm">
-                    <Link href="/parolami-unuttum" className="font-medium text-altin underline hover:text-white">
+                <div className="border-t border-[rgba(var(--murekkep-rgb),0.14)] pt-4 text-sm">
+                    <Link href="/parolami-unuttum" className="font-medium text-altin underline hover:text-gece-murekkep">
                         Parolamı unuttum
                     </Link>
                 </div>

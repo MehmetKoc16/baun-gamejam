@@ -15,7 +15,6 @@ export default function EpostaSablonlari({ page }: { page: Page }) {
     const readOnly = page.event.status === 'archived';
     return (
         <Shell title={`E-posta şablonları · ${page.event.name}`}>
-            <Link className="underline" href={base}>Etkinlik yönetimi</Link>
             <p className="text-sm">
                 Şablonlarda yalnız listelenen yer tutucular kullanılabilir. Değerler HTML olarak yorumlanmaz; gövde her zaman {'{{baglanti}}'} içermelidir.
             </p>

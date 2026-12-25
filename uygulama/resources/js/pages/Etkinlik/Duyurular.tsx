@@ -18,7 +18,6 @@ export default function Duyurular({ page }: { page: Page }) {
     const canPost = page.event.status === 'published';
     return (
         <Shell title={`Duyurular · ${page.event.name}`}>
-            <Link className="underline" href={base}>Etkinlik yönetimi</Link>
             <EventErrors />
             {canPost ? (
                 <Form action={base + '/duyurular'} method="post" className="max-w-3xl space-y-3" resetOnSuccess>

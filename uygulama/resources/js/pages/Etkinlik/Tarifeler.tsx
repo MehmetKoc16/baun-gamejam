@@ -31,10 +31,6 @@ export default function Tarifeler({ page }: { page: RatePage }) {
 
     return (
         <Shell title={`${event.name} — Ücret tarifeleri`}>
-            <nav className="flex flex-wrap gap-4 text-sm">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <Link className="underline" href={`${base}/hakedisler`}>Hakedişler</Link>
-            </nav>
             <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Tarife ekle</h2>
                 <Form

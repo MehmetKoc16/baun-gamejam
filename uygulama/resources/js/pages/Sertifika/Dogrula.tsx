@@ -29,7 +29,7 @@ export default function Dogrula({ verification }: { verification: Verification |
                     {({ processing }) => (
                         <>
                             <label className="block w-full space-y-1.5 sm:max-w-lg sm:flex-1">
-                                <span className="text-xs font-medium uppercase tracking-wider text-[rgba(240,236,227,0.74)]">
+                                <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">
                                     Belge numarası
                                 </span>
                                 <input
@@ -72,31 +72,31 @@ export default function Dogrula({ verification }: { verification: Verification |
                             </Uyari>
                         )}
 
-                        <dl className="divide-y divide-[rgba(240,236,227,0.12)] rounded-xl border border-[rgba(240,236,227,0.16)] bg-gece-yuzey/60 text-sm">
+                        <dl className="divide-y divide-[rgba(var(--murekkep-rgb),0.12)] rounded-xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey/60 text-sm">
                             <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Belge no</dt>
+                                <dt className="font-medium text-[rgba(var(--murekkep-rgb),0.74)]">Belge no</dt>
                                 <dd className="font-mono font-semibold text-altin">{verification.number}</dd>
                             </div>
                             <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Tür</dt>
+                                <dt className="font-medium text-[rgba(var(--murekkep-rgb),0.74)]">Tür</dt>
                                 <dd className="text-gece-murekkep">{verification.kind_label}</dd>
                             </div>
                             <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Başlık</dt>
+                                <dt className="font-medium text-[rgba(var(--murekkep-rgb),0.74)]">Başlık</dt>
                                 <dd className="font-medium text-gece-murekkep">{verification.title}</dd>
                             </div>
                             <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Etkinlik</dt>
+                                <dt className="font-medium text-[rgba(var(--murekkep-rgb),0.74)]">Etkinlik</dt>
                                 <dd className="text-gece-murekkep">
                                     {verification.event_name} ({verification.event_year})
                                 </dd>
                             </div>
                             <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Alıcı</dt>
+                                <dt className="font-medium text-[rgba(var(--murekkep-rgb),0.74)]">Alıcı</dt>
                                 <dd className="font-semibold text-gece-murekkep">{verification.recipient_name}</dd>
                             </div>
                             <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
-                                <dt className="font-medium text-[rgba(240,236,227,0.74)]">Düzenlenme</dt>
+                                <dt className="font-medium text-[rgba(var(--murekkep-rgb),0.74)]">Düzenlenme</dt>
                                 <dd className="font-mono text-gece-murekkep">{formatDate(verification.issued_at)}</dd>
                             </div>
                         </dl>

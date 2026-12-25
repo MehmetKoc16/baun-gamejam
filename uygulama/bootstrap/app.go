@@ -95,6 +95,14 @@ func Options() laravel.Options {
 func share(r *web.Request) (inertia.Props, error) {
 	// nil harita JSON'da {} olur ve istemcide "girişli" sayılır; misafir için null gönder.
 	var user any
+	nav, err := services.Navigation(r, models.CurrentUser(r))
+	if err != nil {
+		return nil, err
+	}
+	eventNav, err := services.EventNavigation(r, r.URL.Path)
+	if err != nil {
+		return nil, err
+	}
 	if auth.ID(r) != "" {
 		current := models.CurrentUser(r)
 		canManageEvents, err := auth.Can(r, models.ManageEvents)
@@ -116,5 +124,8 @@ func share(r *web.Request) (inertia.Props, error) {
 		"name":   config.From(r).App.Name,
 		"status": r.Session().Get("status"),
 		"user":   user,
+		"nav":    nav,
+		// Yönetilen etkinliğin sol menüsü; başka sayfada null.
+		"event_nav": eventNav,
 	}, nil
 }

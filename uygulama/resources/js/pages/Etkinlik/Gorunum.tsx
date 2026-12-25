@@ -20,8 +20,7 @@ export default function Gorunum({ page }: { page: ThemePage }) {
     return (
         <Shell title={`${page.event.name} — Görsel tema`}>
             <nav className="flex flex-wrap gap-4 text-sm">
-                <Link className="underline" href={base}>Etkinlik paneli</Link>
-                <a className="underline" href={`/etkinlikler/${page.event.slug}`}>Herkese açık sayfa</a>
+                <a className="underline" href={`/${page.event.status === 'archived' ? 'arsiv' : 'etkinlikler'}/${page.event.slug}`}>Herkese açık sayfa</a>
             </nav>
             {page.archived_theme_version && (
                 <p className="text-sm">Arşiv kaydı tema sürümü {page.archived_theme_version} ile sabitlendi; yeni sürümler arşivi değiştirmez.</p>
