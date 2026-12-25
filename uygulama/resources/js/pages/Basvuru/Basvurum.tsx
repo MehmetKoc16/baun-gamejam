@@ -2,6 +2,7 @@ import { Form, Link, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 import { Dugme, dugmeSiniflari, DurumRozeti, durumTonu, Kart, type RozetTon, Uyari } from '../../components/Arayuz';
 import { Errors, kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type Department = { id: number; faculty_id: number; name: string; is_active: boolean };
 type Faculty = { id: number; name: string; is_active: boolean; departments: Department[] };
@@ -454,9 +455,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                         </div>
                         <Form action={`${base}/basvurum/geri-cek`} method="post" className="shrink-0">
                             {({ processing }) => (
-                                <Dugme type="submit" variant="tehlike" disabled={processing} className="w-full sm:w-auto">
-                                    Başvuruyu geri çek
-                                </Dugme>
+                                <OnayDugmesi disabled={processing} baslik="Başvurunuz geri çekilsin mi?" aciklama="Başvurunuz değerlendirme sürecinden çıkarılır." onayMetni="Geri çek">Başvuruyu geri çek</OnayDugmesi>
                             )}
                         </Form>
                     </div>

@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useCallback, useEffect, useState } from 'react';
 import { EventErrors, Submit, type EventSummary } from '../../components/Etkinlik';
 import { buttonClass, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type AttendanceStatus = 'present' | 'late' | 'excused_absence' | 'unexcused_absence';
 
@@ -197,10 +198,10 @@ export default function YoklamaOturumu({ detail }: { detail: SessionDetail }) {
                     {session.status === 'scheduled' && detail.can_edit && (
                         <div className="flex flex-wrap gap-2">
                             <Form action={`${sessionBase}/kapat`} method="post">
-                                {({ processing }) => <Submit processing={processing}>Oturumu kapat</Submit>}
+                                {({ processing }) => <OnayDugmesi disabled={processing} tehlike={false} baslik="Yoklama kapatılsın mı?" aciklama="QR kod çalışmaz olur, yeni kayıt alınmaz." onayMetni="Yoklamayı kapat">Oturumu kapat</OnayDugmesi>}
                             </Form>
                             <Form action={`${sessionBase}/iptal`} method="post">
-                                {({ processing }) => <Submit processing={processing}>Oturumu iptal et</Submit>}
+                                {({ processing }) => <OnayDugmesi disabled={processing} baslik="Yoklama iptal edilsin mi?" aciklama="Bu yoklama oturumu geçersiz sayılır. İptal geri alınamaz." onayMetni="Yoklamayı iptal et">Oturumu iptal et</OnayDugmesi>}
                             </Form>
                         </div>
                     )}

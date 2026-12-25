@@ -2,6 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart, Uyari } from '../../components/Arayuz';
 import { EventErrors, EventFields, management, statuses, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { EmailInput, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 const roles: Record<string, string> = {
     organizer: 'Organizatör',
@@ -85,7 +86,7 @@ function Members({ base, readOnly, members }: { base: string; readOnly: boolean;
                             </span>
                             {!readOnly && !member.revoked_at && (
                                 <Form action={base + '/uyeler/' + member.id} method="delete">
-                                    {({ processing }) => <Submit processing={processing}>Rolü geri al</Submit>}
+                                    {({ processing }) => <OnayDugmesi disabled={processing} baslik={`${member.public_name}: rol geri alınsın mı?`} aciklama="Kişi bu etkinlikteki yetkilerini hemen kaybeder. Rolü sonradan yeniden verebilirsiniz." onayMetni="Rolü geri al">Rolü geri al</OnayDugmesi>}
                                 </Form>
                             )}
                         </li>
@@ -218,7 +219,11 @@ export default function Panel({ event, members, settings, quotas, can_manage_fin
                             {({ processing }) => (
                                 <>
                                     <input type="hidden" name="status" value={event.status === 'draft' ? 'published' : 'archived'} />
-                                    <Submit processing={processing}>{event.status === 'draft' ? 'Yayınla' : 'Arşivle'}</Submit>
+                                    {event.status === 'draft' ? (
+                                        <OnayDugmesi disabled={processing} tehlike={false} baslik="Etkinlik yayınlansın mı?" aciklama="Etkinlik taslağa geri alınamaz. Görünürlüğü herkese açıksa ziyaretçiler hemen görür." onayMetni="Yayınla">Yayınla</OnayDugmesi>
+                                    ) : (
+                                        <OnayDugmesi disabled={processing} baslik="Etkinlik arşivlensin mi?" aciklama="Bu işlem geri alınamaz. Başvuru, takım, jüri ve bütçe kayıtları salt okunur olur ve kalıcı arşiv sayfası oluşur." onayMetni="Arşivle">Arşivle</OnayDugmesi>
+                                    )}
                                 </>
                             )}
                         </Form>

@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { buttonClass, EmailInput, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type Account = { id: number; name: string; email: string; is_active: boolean; pending: boolean; activated: boolean };
 
@@ -44,7 +45,7 @@ export default function Kullanicilar({ accounts, next }: { accounts: Account[] |
                                     {({ errors, processing }) => (
                                         <>
                                             <Errors errors={errors} />
-                                            <button className={buttonClass} type="submit" disabled={processing}>Hesabı pasifleştir</button>
+                                            <OnayDugmesi disabled={processing} baslik={`${account.name} pasifleştirilsin mi?`} aciklama="Açık oturumları hemen kapanır ve giriş yapamaz. Hesabı buradan yeniden etkinleştirebilirsiniz." onayMetni="Pasifleştir">Hesabı pasifleştir</OnayDugmesi>
                                         </>
                                     )}
                                 </Form>

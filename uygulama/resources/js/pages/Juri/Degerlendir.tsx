@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type Criterion = { id: number; label: string; min_score: string; max_score: string; weight: string; rubric_version: number };
 type Score = { id: number; criterion_id: number; score: string; feedback: string };
@@ -52,7 +53,7 @@ export default function Degerlendir({ slug, review }: { slug: string; review: {
             </fieldset>)}
             {!review.locked && <div className="flex flex-wrap gap-3">
                 <button className={buttonClass} disabled={form.processing}>Taslağı kaydet</button>
-                <button className={buttonClass} type="button" disabled={form.processing} onClick={() => submit(true)}>Onayla</button>
+                <OnayDugmesi disabled={form.processing} tehlike={false} onOnay={() => submit(true)} baslik="Değerlendirme onaylansın mı?" aciklama="Onaydan sonra puanlarınızı ve geri bildirimlerinizi değiştiremezsiniz." onayMetni="Onayla">Onayla</OnayDugmesi>
             </div>}
         </form>
     </Shell>;

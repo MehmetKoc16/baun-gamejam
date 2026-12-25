@@ -2,6 +2,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { dugmeSiniflari, Uyari, type UyariTon } from '../../components/Arayuz';
 import { kalanSureMetni, useSunucuSaati } from '../../components/GeriSayim';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type TeamMember = {
     id: number;
@@ -471,9 +472,7 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                         {({ processing }) => (
                             <>
                                 <input className={inputClass} name="reason" aria-label="Ayrılma gerekçesi" placeholder="Ayrılma gerekçeniz (isteğe bağlı)" maxLength={500} />
-                                <button type="submit" className="rounded bg-hata px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing}>
-                                    Etkinlikten ayrıl
-                                </button>
+                                <OnayDugmesi disabled={processing} baslik="Etkinlikten ayrılmak istiyor musunuz?" aciklama="Takım alanına erişiminiz hemen kapanır ve kendiniz geri dönemezsiniz." onayMetni="Etkinlikten ayrıl">Etkinlikten ayrıl</OnayDugmesi>
                             </>
                         )}
                     </Form>

@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { EventErrors, management, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type InstructorItem = {
     id: number;
@@ -159,7 +160,7 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
                                             </Link>
                                             {!readOnly && tr.status !== 'cancelled' && (
                                                 <Form action={`${trainingsURL}/${tr.id}/iptal`} method="post">
-                                                    {({ processing }) => <Submit processing={processing}>İptal et</Submit>}
+                                                    {({ processing }) => <OnayDugmesi disabled={processing} baslik={`“${tr.title}” iptal edilsin mi?`} aciklama="Katılımcılara ve eğitmenlere iptal e-postası gider. İptal edilen eğitim yeniden açılamaz." onayMetni="Eğitimi iptal et">İptal et</OnayDugmesi>}
                                                 </Form>
                                             )}
                                         </div>

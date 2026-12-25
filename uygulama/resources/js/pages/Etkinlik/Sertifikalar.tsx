@@ -2,6 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import { EventErrors, management, Submit } from '../../components/Etkinlik';
 import { inputClass, Shell } from '../../components/Kimlik';
 import { formatDate } from '../../components/Sosyal';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type Template = { version: number; title: string; body: string; signer_name: string; signer_title: string; created_at: string | null };
 type Kind = { kind: string; label: string; template: Template; eligible_count: number; issued_count: number; revoked_count: number; pending: boolean; can_issue: boolean; no_attendance: string[] };
@@ -104,7 +105,7 @@ export default function Sertifikalar({ page }: { page: Page }) {
                                             <label className="block w-full space-y-1 sm:w-96"><span>İptal gerekçesi</span>
                                                 <input className={inputClass} name="reason" maxLength={500} required />
                                             </label>
-                                            <Submit processing={processing}>Belgeyi iptal et</Submit>
+                                            <OnayDugmesi disabled={processing} baslik="Belge iptal edilsin mi?" aciklama="Doğrulama sayfasında geçersiz görünür. İptal geri alınamaz ve aynı kişiye bu belge yeniden üretilemez." onayMetni="Belgeyi iptal et">Belgeyi iptal et</OnayDugmesi>
                                         </>
                                     )}
                                 </Form>

@@ -3,13 +3,15 @@ import type { ReactNode } from 'react';
 import { management } from '../../components/Etkinlik';
 import { AdjustmentDetails, localDateToISO, PayoutDetails, TotalsTable, type PayoutReport } from '../../components/Hakedis';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
-function PayoutForm({ action, method = 'post', children, label, payment = false }: {
+function PayoutForm({ action, method = 'post', children, label, payment = false, confirm }: {
     action: string;
     method?: 'post' | 'put';
     children?: ReactNode;
     label: string;
     payment?: boolean;
+    confirm?: { baslik: string; aciklama: string };
 }) {
     return (
         <Form
@@ -24,7 +26,11 @@ function PayoutForm({ action, method = 'post', children, label, payment = false 
                     <Errors errors={errors} />
                     <div className="flex flex-wrap items-end gap-3">
                         {children}
-                        <button className={buttonClass} type="submit" disabled={processing}>{label}</button>
+                        {confirm ? (
+                            <OnayDugmesi disabled={processing} tehlike={false} baslik={confirm.baslik} aciklama={confirm.aciklama} onayMetni={payment ? 'Ödemeyi kaydet' : 'Onayla'}>{label}</OnayDugmesi>
+                        ) : (
+                            <button className={buttonClass} type="submit" disabled={processing}>{label}</button>
+                        )}
                     </div>
                 </>
             )}
@@ -34,7 +40,8 @@ function PayoutForm({ action, method = 'post', children, label, payment = false 
 
 function PaymentForm({ action, adjustmentID }: { action: string; adjustmentID?: number }) {
     return (
-        <PayoutForm action={action} label={adjustmentID ? 'Düzeltme ödemesini kaydet' : 'İlk ödemeyi kaydet'} payment>
+        <PayoutForm action={action} label={adjustmentID ? 'Düzeltme ödemesini kaydet' : 'İlk ödemeyi kaydet'} payment
+            confirm={{ baslik: 'Ödeme kaydedilsin mi?', aciklama: 'Ödeme kaydı sonradan değiştirilemez ve silinemez.' }}>
             {adjustmentID && <input type="hidden" name="adjustment_id" value={adjustmentID} />}
             <label className="space-y-1">Ödeme tarihi
                 <input className={inputClass} name="paid_at" type="datetime-local" required />
@@ -108,7 +115,8 @@ export default function Hakedisler({ report }: { report: PayoutReport }) {
                                                 defaultValue={payout.actual_minutes} required />
                                         </label>
                                     </PayoutForm>
-                                    <PayoutForm action={`${url}/onayla`} label="Kaydedilen süreyi onayla" />
+                                    <PayoutForm action={`${url}/onayla`} label="Kaydedilen süreyi onayla"
+                                        confirm={{ baslik: 'Hakediş onaylansın mı?', aciklama: 'Onaydan sonra süre ve ücret kilitlenir; değişiklik yalnız düzeltme kaydıyla yapılır.' }} />
                                 </div>
                             ) : (
                                 <div className="space-y-4 text-sm">

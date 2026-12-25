@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
-import { EventErrors, management, Submit, type ManagedEvent } from '../../components/Etkinlik';
+import { EventErrors, management, type ManagedEvent } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type ProposalItem = {
     rank: number;
@@ -77,7 +78,7 @@ export default function Secim({ proposal }: { proposal: SelectionProposal }) {
             {proposal.selection_open && (
                 <Form action={`${base}/secim/onayla`} method="post">
                     {({ processing }) => (
-                        <Submit processing={processing}>Otomatik listeyi onayla ve kararları kaydet</Submit>
+                        <OnayDugmesi disabled={processing} tehlike={false} baslik="Liste onaylansın mı?" aciklama="Asil ve yedek kararları listedeki sıraya göre kaydedilir. Davetler ayrıca gönderilir." onayMetni="Kararları kaydet">Otomatik listeyi onayla ve kararları kaydet</OnayDugmesi>
                     )}
                 </Form>
             )}

@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { EventErrors, management, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type CategorySummary = {
     category: string;
@@ -90,13 +91,13 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
             {!readOnly && (
                 <div className="flex flex-wrap items-center gap-3">
                     <Form action={`${base}/kabul/davet-gonder`} method="post">
-                        {({ processing }) => <Submit processing={processing}>Davetleri gönder</Submit>}
+                        {({ processing }) => <OnayDugmesi disabled={processing} tehlike={false} baslik="Davetler gönderilsin mi?" aciklama="Bekleyen ya da onaylanmış daveti olmayan asil adaylara kabul e-postası gider. Gönderilen e-posta geri alınamaz." onayMetni="Davetleri gönder">Davetleri gönder</OnayDugmesi>}
                     </Form>
                     <Form action={`${base}/kabul/suresi-dolanlari-isle`} method="post">
                         {({ processing }) => <Submit processing={processing}>Süresi dolanları işle</Submit>}
                     </Form>
                     <Form action={`${base}/kabul/yedek-davet`} method="post">
-                        {({ processing }) => <Submit processing={processing}>Boş kontenjana yedek davet et</Submit>}
+                        {({ processing }) => <OnayDugmesi disabled={processing} tehlike={false} baslik="Yedek adaylar davet edilsin mi?" aciklama="Boş kontenjan kadar yedek adaya kabul e-postası gider. Gönderilen e-posta geri alınamaz." onayMetni="Yedekleri davet et">Boş kontenjana yedek davet et</OnayDugmesi>}
                     </Form>
                 </div>
             )}

@@ -4,6 +4,7 @@ import { dates } from '../../components/Etkinlik';
 import { Sayac } from '../../components/Grafik';
 import { inputClass, kamusalInputClass, Shell } from '../../components/Kimlik';
 import { themeStyle, type VisualTheme } from '../../components/Tema';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type Sponsor = { id: number; name: string; level: string; website_url: string; has_logo: boolean };
 type Snapshot = {
@@ -52,9 +53,7 @@ function RemovalForm({ action, kind, id, hasCustomTheme }: { action: string; kin
                                 {error}
                             </p>
                         ))}
-                        <button type="submit" className={dugmeSiniflari('tehlike', 'sm', '', !hasCustomTheme)} disabled={processing}>
-                            Kaldır
-                        </button>
+                        <OnayDugmesi disabled={processing} className={dugmeSiniflari('tehlike', 'sm', '', !hasCustomTheme)} baslik="Arşivden kaldırılsın mı?" aciklama="İçerik herkese açık arşivden kalkar. Kaldırma geri alınamaz." onayMetni="Kaldır">Kaldır</OnayDugmesi>
                     </>
                 )}
             </Form>

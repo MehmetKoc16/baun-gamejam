@@ -2,6 +2,7 @@ import { Form, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { EventErrors, management, Submit, type EventSummary } from '../../components/Etkinlik';
 import { buttonClass, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type InstructorItem = {
     id: number;
@@ -291,7 +292,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                                     )}
                                     {detail.can_manage_materials && (
                                         <Form action={`${trainingBase}/materyaller/${m.id}`} method="delete">
-                                            {({ processing }) => <Submit processing={processing}>Sil</Submit>}
+                                            {({ processing }) => <OnayDugmesi disabled={processing} baslik="Materyal silinsin mi?" aciklama="Katılımcılar bu materyale artık ulaşamaz." onayMetni="Sil">Sil</OnayDugmesi>}
                                         </Form>
                                     )}
                                 </div>
@@ -401,7 +402,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                                         </div>
                                         {q.can_delete && (
                                             <Form action={`${trainingBase}/sorular/${q.id}`} method="delete">
-                                                {({ processing }) => <Submit processing={processing}>Soruyu sil</Submit>}
+                                                {({ processing }) => <OnayDugmesi disabled={processing} baslik="Soru silinsin mi?" aciklama="Silinen soru geri getirilemez." onayMetni="Sil">Soruyu sil</OnayDugmesi>}
                                             </Form>
                                         )}
                                     </div>

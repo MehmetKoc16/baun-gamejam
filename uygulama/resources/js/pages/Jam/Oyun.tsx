@@ -2,6 +2,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Uyari } from '../../components/Arayuz';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type TeamMember = {
     user_id: number;
@@ -268,9 +269,7 @@ export default function Oyun({ page, jury_feedback }: {
                                                 bağlantısını yazıp taslağı kaydedin.
                                             </Uyari>
                                         )}
-                                        <button type="submit" className="rounded bg-basari px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={processing || !playable}>
-                                            {processing ? 'Teslim ediliyor...' : `Sürüm v${page.draft?.version_no} olarak teslim et`}
-                                        </button>
+                                        <OnayDugmesi disabled={processing || !playable} tehlike={false} className="rounded bg-basari px-4 py-2 text-sm font-medium text-white disabled:opacity-50" baslik={`v${page.draft?.version_no} teslim edilsin mi?`} aciklama="Teslim edilen sürüm değiştirilemez. Süre dolana kadar yeni bir sürüm hazırlayıp yeniden teslim edebilirsiniz." onayMetni="Teslim et">{processing ? 'Teslim ediliyor...' : `Sürüm v${page.draft?.version_no} olarak teslim et`}</OnayDugmesi>
                                         </>
                                     )}
                                 </Form>

@@ -2,6 +2,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { management } from '../../components/Etkinlik';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
 import { kalanSureMetni, useSunucuSaati } from '../../components/GeriSayim';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type VersionOption = {
     id: number;
@@ -127,9 +128,7 @@ export default function JamIzleme({ page }: { page: PageData }) {
                                         {row.jury_version_id && row.game_status !== 'published' && (
                                             <Form action={`${base}/oyunlar/${row.game_id}/yayinla`} method="post">
                                                 {({ processing }) => (
-                                                    <button type="submit" className="rounded bg-basari px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50" disabled={processing}>
-                                                        {processing ? 'Yayınlanıyor...' : 'Oyunu yayınla'}
-                                                    </button>
+                                                    <OnayDugmesi disabled={processing} className="rounded bg-basari px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50" tehlike={false} baslik="Oyun yayınlansın mı?" aciklama="Oyunun kalıcı sayfası herkese açılır." onayMetni="Yayınla">{processing ? 'Yayınlanıyor...' : 'Oyunu yayınla'}</OnayDugmesi>
                                                 )}
                                             </Form>
                                         )}

@@ -1,8 +1,9 @@
 import { Form, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { Dugme, DurumRozeti, Kart, type RozetTon, Uyari } from '../../components/Arayuz';
+import { Dugme, dugmeSiniflari, DurumRozeti, Kart, type RozetTon, Uyari } from '../../components/Arayuz';
 import { EventErrors } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type ParticipantInvitation = {
     event_slug: string;
@@ -193,14 +194,7 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                             </Form>
                             <Form action={`${base}/reddet`} method="post" className="w-full sm:w-auto">
                                 {({ processing }) => (
-                                    <Dugme
-                                        type="submit"
-                                        variant="ikincil"
-                                        disabled={processing}
-                                        className="w-full sm:min-w-44"
-                                    >
-                                        Katılmıyorum
-                                    </Dugme>
+                                    <OnayDugmesi disabled={processing} className={dugmeSiniflari('ikincil', 'md', 'w-full sm:min-w-44', true)} baslik="Davet reddedilsin mi?" aciklama="Yanıtınız değiştirilemez; yeriniz yedek listedeki bir adaya verilebilir." onayMetni="Katılmıyorum">Katılmıyorum</OnayDugmesi>
                                 )}
                             </Form>
                         </div>

@@ -1,6 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { management } from '../../components/Etkinlik';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { OnayDugmesi } from '../../components/OnayDugmesi';
 
 type TeamRules = {
     takim_sayisi: number;
@@ -174,7 +175,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                                         <>
                                                             <input type="hidden" name="user_id" value={m.user_id} />
                                                             <input name="reason" placeholder="Çıkarma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
-                                                            <button type="submit" className="rounded bg-hata px-2 py-1 text-xs text-white" disabled={processing}>Çıkar</button>
+                                                            <OnayDugmesi disabled={processing} className="rounded bg-hata px-2 py-1 text-xs text-white" baslik={`${m.public_name} takımdan çıkarılsın mı?`} aciklama="Takım alanına erişimi hemen kapanır. Kişi etkinlikte kalır, başka bir takıma eklenebilir." onayMetni="Takımdan çıkar">Çıkar</OnayDugmesi>
                                                         </>
                                                     )}
                                                 </Form>
@@ -226,7 +227,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                     <span>Birleştirme gerekçesi</span>
                                     <input name="reason" className={inputClass} required />
                                 </label>
-                                <button type="submit" className={buttonClass} disabled={processing}>Takımları birleştir</button>
+                                <OnayDugmesi disabled={processing} baslik="Takımlar birleştirilsin mi?" aciklama="Kaynak takımın üyeleri hedef takıma geçer, kaynak takım arşivlenir. Birleştirme geri alınamaz." onayMetni="Birleştir">Takımları birleştir</OnayDugmesi>
                             </>
                         )}
                     </Form>
@@ -246,7 +247,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                 {!readOnly && run.status === 'preview' && (
                                     <Form action={`${base}/takim-uretimleri/${run.id}/uygula`} method="post">
                                         {({ processing }) => (
-                                            <button type="submit" className={buttonClass} disabled={processing}>Bu dağılımı uygula</button>
+                                            <OnayDugmesi disabled={processing} baslik="Bu dağılım uygulansın mı?" aciklama={overview.active_teams.length > 0 ? `Şu anki ${overview.active_teams.length} takımın hepsi arşivlenir ve yerlerine bu dağılımdaki yeni takımlar kurulur. Eski takımların görev, devlog ve oyun sayfaları yeni takımlara taşınmaz.` : 'Takımlar bu dağılıma göre kurulur ve üyeler takım alanlarını görmeye başlar.'} onayMetni="Dağılımı uygula">Bu dağılımı uygula</OnayDugmesi>
                                         )}
                                     </Form>
                                 )}
