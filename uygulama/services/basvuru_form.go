@@ -161,12 +161,29 @@ func (Basvuru) FormVersions(ctx context.Context, eventID int64) (models.Event, [
 	if err != nil {
 		return event, nil, err
 	}
+	if len(versions) == 0 {
+		return event, versions, nil
+	}
+	ids := make([]int64, len(versions))
+	for i, version := range versions {
+		ids[i] = version.ID
+	}
+	fields, err := db.Select[FormField](ctx, `SELECT id, form_version_id, field_key, label, field_type, is_required, sort_order,
+		options::text AS options_raw FROM application_form_fields WHERE form_version_id = ANY(?::bigint[])
+		ORDER BY form_version_id, sort_order, id`, ids)
+	if err != nil {
+		return event, nil, err
+	}
+	byVersion := make(map[int64][]FormField, len(versions))
+	for _, field := range fields {
+		_ = json.Unmarshal([]byte(field.OptionsRaw), &field.Options)
+		byVersion[field.FormVersionID] = append(byVersion[field.FormVersionID], field)
+	}
 	for i := range versions {
-		fields, err := loadFormFields(ctx, versions[i].ID)
-		if err != nil {
-			return event, nil, err
+		versions[i].Fields = byVersion[versions[i].ID]
+		if versions[i].Fields == nil {
+			versions[i].Fields = []FormField{}
 		}
-		versions[i].Fields = fields
 	}
 	return event, versions, nil
 }

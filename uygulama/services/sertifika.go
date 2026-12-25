@@ -453,8 +453,51 @@ func (Sertifika) QueueIssue(ctx context.Context, eventID int64, kind string, inf
 	return batchID, nil
 }
 
+func (Sertifika) RetryQueuedBatches(ctx context.Context) (int, error) {
+	now := date.Now(ctx)
+	cutoff := now.Add(-queuedWorkRetryDelay)
+	const due = `status = 'queued' AND COALESCE(last_requeued_at, requested_at) <= ?`
+	rows, err := db.Select[struct{ ID, EventID int64 }](ctx, `SELECT id, event_id FROM certificate_batches
+		WHERE `+due+` ORDER BY COALESCE(last_requeued_at, requested_at), id LIMIT 100`, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	requeued := 0
+	var retryErr error
+	for _, row := range rows {
+		id, err := db.TransactionValue(ctx, func(tx context.Context) (int64, error) {
+			if _, err := db.SelectOne[int64](tx, `SELECT id FROM events WHERE id = ? FOR SHARE SKIP LOCKED`, row.EventID); err != nil {
+				return 0, err
+			}
+			return db.SelectOne[int64](tx, `UPDATE certificate_batches SET last_requeued_at = ?
+				WHERE id = (SELECT id FROM certificate_batches WHERE id = ? AND `+due+`
+					FOR UPDATE SKIP LOCKED) RETURNING id`, now, row.ID, cutoff)
+		})
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err == nil {
+			_, err = queue.Dispatch(ctx, IssueCertificates{BatchID: id})
+		}
+		if err != nil {
+			retryErr = errors.Join(retryErr, fmt.Errorf("belge üretimi %d yeniden kuyruğa alınamadı: %w", row.ID, err))
+			continue
+		}
+		requeued++
+	}
+	return requeued, retryErr
+}
+
 func (Sertifika) ProcessBatch(ctx context.Context, batchID int64) error {
 	err := db.Transaction(ctx, func(tx context.Context) error {
+		ev, err := db.SelectOne[models.Event](tx, "SELECT "+eventColumns+` FROM events
+			WHERE id = (SELECT event_id FROM certificate_batches WHERE id = ? AND status = 'queued') FOR SHARE`, batchID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
 		batch, err := db.SelectOne[struct {
 			EventID     int64
 			Kind        string
@@ -464,10 +507,6 @@ func (Sertifika) ProcessBatch(ctx context.Context, batchID int64) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
-		if err != nil {
-			return err
-		}
-		ev, err := db.SelectOne[models.Event](tx, "SELECT "+eventColumns+" FROM events WHERE id = ? FOR SHARE", batch.EventID)
 		if err != nil {
 			return err
 		}

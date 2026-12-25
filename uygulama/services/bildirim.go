@@ -75,15 +75,16 @@ func dispatchMailIDs(ctx context.Context, ids []int64, kind string) error {
 // dispatchQueuedMails outbox satırları kaydedildikten sonra işleri kuyruğa alır; kuyruğa
 // alınamayan satır tekrar deneme zamanlayıcısının bulacağı biçimde başarısız işaretlenir.
 func dispatchQueuedMails(ctx context.Context, mails []queuedMail) error {
+	var dispatchErr error
 	for _, m := range mails {
 		if _, err := queue.Dispatch(ctx, mailJobFor(m.Kind, m.ID)); err != nil {
 			if _, updateErr := db.Exec(ctx, `UPDATE mail_deliveries SET status = 'failed', last_error = ?, next_attempt_at = ?
 				WHERE id = ? AND status = 'queued'`, sanitizeMailError(err), date.Now(ctx), m.ID); updateErr != nil {
-				return updateErr
+				dispatchErr = errors.Join(dispatchErr, updateErr)
 			}
 		}
 	}
-	return nil
+	return dispatchErr
 }
 
 const mailDeliveryLease = 2 * time.Minute

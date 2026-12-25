@@ -32,6 +32,7 @@ func TestZamanlayiciHatirlatmaVeOutboxGorevleriniKaydeder(t *testing.T) {
 		got[task.Command] = task.Expression
 	}
 	want := map[string]string{
+		"sertifika-kuyrugunu-kurtar":    "* * * * *",
 		"hatirlatmalar":                 "*/5 * * * *",
 		"planli-duyurular":              "* * * * *",
 		"jam-sonuclarini-kesinlestir":   "* * * * *",

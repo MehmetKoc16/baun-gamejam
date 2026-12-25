@@ -719,8 +719,8 @@ func (Butce) Receipt(ctx context.Context, eventID, receiptID int64, info IstekBi
 func loadBudgetSummary(ctx context.Context, eventID int64) (BudgetSummary, error) {
 	lines, err := db.Select[BudgetLineSummary](ctx, `SELECT l.id, l.kind, l.category, l.title, l.currency,
 		l.planned_amount::text AS planned,
-		COALESCE(sum(t.net_amount), 0)::numeric(16,2)::text AS actual,
-		(COALESCE(sum(t.net_amount), 0) - l.planned_amount)::numeric(16,2)::text AS variance,
+		round(COALESCE(sum(t.net_amount), 0), 2)::text AS actual,
+		round(COALESCE(sum(t.net_amount), 0) - l.planned_amount, 2)::text AS variance,
 		count(t.entry_id)::int AS entry_count
 		FROM budget_lines l
 		LEFT JOIN finance_entries e ON e.event_id = l.event_id AND e.budget_line_id = l.id
@@ -751,16 +751,16 @@ func loadBudgetSummary(ctx context.Context, eventID int64) (BudgetSummary, error
 				COALESCE((SELECT cost FROM pay WHERE currency = c.currency), 0) AS instructor_cost
 			FROM cur c
 		)
-		SELECT currency, planned_income::numeric(16,2)::text AS planned_income, actual_income::numeric(16,2)::text AS actual_income,
-			planned_expense::numeric(16,2)::text AS planned_expense, actual_expense::numeric(16,2)::text AS actual_expense,
-			planned_instructor::numeric(16,2)::text AS planned_instructor, instructor_cost::numeric(16,2)::text AS instructor_cost,
-			(actual_income - actual_expense - instructor_cost)::numeric(16,2)::text AS balance
+		SELECT currency, round(planned_income, 2)::text AS planned_income, round(actual_income, 2)::text AS actual_income,
+			round(planned_expense, 2)::text AS planned_expense, round(actual_expense, 2)::text AS actual_expense,
+			round(planned_instructor, 2)::text AS planned_instructor, round(instructor_cost, 2)::text AS instructor_cost,
+			round(actual_income - actual_expense - instructor_cost, 2)::text AS balance
 		FROM agg ORDER BY currency`, eventID, eventID)
 	return BudgetSummary{Lines: append([]BudgetLineSummary{}, lines...), Totals: append([]BudgetTotals{}, totals...)}, err
 }
 
 const financeEntrySelect = `SELECT e.id, e.kind, e.budget_line_id AS line_id, l.title AS line_title, l.category,
-	e.sponsor_id, s.name AS sponsor_name, e.amount::text, t.net_amount::numeric(16,2)::text AS net_amount, e.currency,
+	e.sponsor_id, s.name AS sponsor_name, e.amount::text, round(t.net_amount, 2)::text AS net_amount, e.currency,
 	e.occurred_on::text AS occurred_on, e.description, u.name AS recorder_name, e.recorded_at,
 	COALESCE((SELECT jsonb_agg(jsonb_build_object('id', c.id, 'amount_delta', c.amount_delta::text, 'reason', c.reason,
 		'actor_name', cu.name, 'recorded_at', c.recorded_at) ORDER BY c.id)
@@ -788,7 +788,7 @@ func (Butce) Page(ctx context.Context, eventID int64) (BudgetPage, error) {
 		s.in_kind_description, s.website_url, s.contact_name, s.contact_email, s.contact_phone,
 		s.logo_file_id IS NOT NULL AS has_logo, s.is_public,
 		COALESCE((SELECT string_agg(x.total || ' ' || x.currency, ', ' ORDER BY x.currency) FROM (
-			SELECT e.currency, sum(t.net_amount)::numeric(16,2)::text AS total FROM finance_entries e
+			SELECT e.currency, round(sum(t.net_amount), 2)::text AS total FROM finance_entries e
 			JOIN finance_entry_totals t ON t.entry_id = e.id WHERE e.event_id = s.event_id AND e.sponsor_id = s.id
 			GROUP BY e.currency) x), '') AS income_totals
 		FROM sponsors s WHERE s.event_id = ?

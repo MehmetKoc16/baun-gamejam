@@ -328,6 +328,9 @@ func (Yoklama) CreateSession(ctx context.Context, slug string, trainingID int64,
 	}
 
 	return db.TransactionValue(ctx, func(tx context.Context) (int64, error) {
+		if _, err := db.SelectOne[int64](tx, `SELECT id FROM events WHERE id = ? FOR SHARE`, access.Event.ID); err != nil {
+			return 0, err
+		}
 		tr, err := db.SelectOne[struct {
 			ID       int64
 			StartsAt time.Time
@@ -363,6 +366,19 @@ func (Yoklama) CreateSession(ctx context.Context, slug string, trainingID int64,
 	})
 }
 
+func cancelTrainingAttendanceTx(tx context.Context, eventID, trainingID int64) error {
+	if _, err := db.Exec(tx, `UPDATE attendance_sessions SET status = 'cancelled'
+		WHERE event_id = ? AND training_id = ? AND status = 'scheduled'`, eventID, trainingID); err != nil {
+		return err
+	}
+	// Oturum kilidini beklerken tamamlanan QR kayıtları da ikinci sorguda görünür.
+	_, err := db.Exec(tx, `UPDATE attendance_qr_tokens t SET revoked_at = GREATEST(t.issued_at, ?)
+		FROM attendance_sessions s WHERE t.event_id = s.event_id AND t.attendance_session_id = s.id
+			AND s.event_id = ? AND s.training_id = ? AND s.status = 'cancelled' AND t.revoked_at IS NULL`,
+		date.Now(tx), eventID, trainingID)
+	return err
+}
+
 func (Yoklama) transitionSession(ctx context.Context, slug string, trainingID, sessionID int64, targetStatus string, info IstekBilgisi) error {
 	access, err := resolveAttendanceManager(ctx, slug, trainingID)
 	if err != nil {
@@ -372,7 +388,10 @@ func (Yoklama) transitionSession(ctx context.Context, slug string, trainingID, s
 		return eventInput("status", "Arşivlenmiş etkinlikte yoklama oturumu değiştirilemez.")
 	}
 	return db.Transaction(ctx, func(tx context.Context) error {
-		// Kilit sırası: oturum -> QR token'ları.
+		if _, err := db.SelectOne[int64](tx, `SELECT id FROM events WHERE id = ? FOR SHARE`, access.Event.ID); err != nil {
+			return err
+		}
+		// Kilit sırası: etkinlik -> oturum -> QR token'ları.
 		sess, err := db.SelectOne[struct {
 			ID     int64
 			Status string
@@ -717,10 +736,11 @@ func (Yoklama) CheckInByQR(ctx context.Context, rawToken string, info IstekBilgi
 			ID            int64
 			EventID       int64
 			SessionID     int64
+			TrainingID    int64
 			EventSlug     string
 			EventName     string
 			TrainingTitle string
-		}](tx, `SELECT t.id, t.event_id, t.attendance_session_id AS session_id,
+		}](tx, `SELECT t.id, t.event_id, t.attendance_session_id AS session_id, tr.id AS training_id,
 			e.slug AS event_slug, e.name AS event_name, tr.title AS training_title
 			FROM attendance_qr_tokens t
 			JOIN attendance_sessions s ON s.id = t.attendance_session_id AND s.event_id = t.event_id
@@ -741,6 +761,17 @@ func (Yoklama) CheckInByQR(ctx context.Context, rawToken string, info IstekBilgi
 		}
 		if !isParticipant {
 			return ErrCampForbidden
+		}
+
+		if _, err := db.SelectOne[int64](tx, `SELECT id FROM events WHERE id = ? FOR SHARE`, tok.EventID); err != nil {
+			return err
+		}
+		trainingStatus, err := db.SelectOne[string](tx, `SELECT status FROM trainings WHERE event_id = ? AND id = ? FOR SHARE`, tok.EventID, tok.TrainingID)
+		if err != nil {
+			return err
+		}
+		if trainingStatus == models.TrainingCancelled {
+			return eventInput("token", "Eğitim iptal edildiği için yoklama alınamaz.")
 		}
 
 		// Trigger (guard_attendance_record) oturumu ve token'ı FOR SHARE ile kilitler,
@@ -811,6 +842,9 @@ func (Yoklama) RecordManual(ctx context.Context, slug string, trainingID, sessio
 	}
 
 	err = db.Transaction(ctx, func(tx context.Context) error {
+		if _, err := db.SelectOne[int64](tx, `SELECT id FROM events WHERE id = ? FOR SHARE`, access.Event.ID); err != nil {
+			return err
+		}
 		sess, err := db.SelectOne[struct {
 			ID     int64
 			Status string
@@ -934,8 +968,10 @@ func computeAttendanceMetrics(closedSessionIDs []int64, statusBySession map[int6
 	attended := m.PresentCount + m.LateCount
 	m.Rate = math.Round((float64(attended)/float64(m.CountedSessions))*10000) / 100
 	m.DistanceToThreshold = math.Round((m.Rate-float64(threshold))*100) / 100
-	m.MeetsRequirement = m.Rate >= float64(threshold)
-	m.NeedsWarning = m.Rate < float64(warningThreshold)
+	attendedPercent := int64(attended) * 100
+	counted := int64(m.CountedSessions)
+	m.MeetsRequirement = attendedPercent >= counted*int64(threshold)
+	m.NeedsWarning = attendedPercent < counted*int64(warningThreshold)
 	return m
 }
 

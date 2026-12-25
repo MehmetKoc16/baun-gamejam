@@ -623,32 +623,50 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 	return finishMailDelivery(ctx, deliveryID, lease, sendErr)
 }
 
+const queuedWorkRetryDelay = 10 * time.Minute
+
+const dueMailDelivery = `((d.status = 'failed' AND d.attempts < ? AND d.next_attempt_at <= ?)
+	OR (d.status = 'sending' AND d.lease_until <= ?)
+	OR (d.status = 'queued' AND COALESCE(d.next_attempt_at, d.created_at) <= ?))
+	AND (d.announcement_id IS NULL OR EXISTS (
+		SELECT 1 FROM announcements a WHERE a.id = d.announcement_id AND a.event_id = d.event_id
+			AND a.published_at IS NOT NULL AND a.publish_at <= ?))`
+
 func (Kabul) RetryDueMailDeliveries(ctx context.Context) (int, error) {
-	var due []queuedMail
-	err := db.Transaction(ctx, func(tx context.Context) error {
-		now := date.Now(tx)
-		rows, err := db.Select[queuedMail](tx, `SELECT id, kind FROM mail_deliveries
- WHERE (status = 'failed' AND attempts < ? AND next_attempt_at <= ?) OR (status = 'sending' AND lease_until <= ?)
- ORDER BY COALESCE(next_attempt_at, lease_until), id
-			LIMIT 100
-			FOR UPDATE SKIP LOCKED`, maxMailAttempts, now, now)
-		if err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if _, err := db.Exec(tx, `UPDATE mail_deliveries
-				SET status = 'queued', next_attempt_at = NULL, lease_until = NULL
- WHERE id = ?`, row.ID); err != nil {
-				return err
-			}
-			due = append(due, row)
-		}
-		return nil
-	})
+	now := date.Now(ctx)
+	cutoff := now.Add(-queuedWorkRetryDelay)
+	rows, err := db.Select[struct{ ID, EventID int64 }](ctx, `SELECT d.id, d.event_id FROM mail_deliveries d
+		JOIN events e ON e.id = d.event_id AND e.status <> 'archived'
+		WHERE `+dueMailDelivery+`
+		ORDER BY COALESCE(d.next_attempt_at, d.lease_until, d.created_at), d.id LIMIT 100`,
+		maxMailAttempts, now, now, cutoff, now)
 	if err != nil {
 		return 0, err
 	}
-	return len(due), dispatchQueuedMails(ctx, due)
+	var due []queuedMail
+	var retryErr error
+	for _, row := range rows {
+		mail, err := db.TransactionValue(ctx, func(tx context.Context) (queuedMail, error) {
+			if _, err := db.SelectOne[int64](tx, `SELECT id FROM events
+				WHERE id = ? AND status <> 'archived' FOR SHARE SKIP LOCKED`, row.EventID); err != nil {
+				return queuedMail{}, err
+			}
+			return db.SelectOne[queuedMail](tx, `UPDATE mail_deliveries d
+				SET status = 'queued', next_attempt_at = ?, lease_until = NULL
+				WHERE d.id = (SELECT d.id FROM mail_deliveries d WHERE d.id = ? AND `+dueMailDelivery+`
+					FOR UPDATE SKIP LOCKED) RETURNING d.id, d.kind`,
+				now, row.ID, maxMailAttempts, now, now, cutoff, now)
+		})
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			retryErr = errors.Join(retryErr, fmt.Errorf("posta %d yeniden kuyruğa alınamadı: %w", row.ID, err))
+			continue
+		}
+		due = append(due, mail)
+	}
+	return len(due), errors.Join(retryErr, dispatchQueuedMails(ctx, due))
 }
 
 func (Kabul) ResendMail(ctx context.Context, eventID, deliveryID int64, info IstekBilgisi) error {
@@ -671,8 +689,8 @@ func (Kabul) ResendMail(ctx context.Context, eventID, deliveryID int64, info Ist
 			return eventInput("delivery", "Yalnızca başarısız veya gönderilmiş e-postalar yeniden gönderilebilir.")
 		}
 		if _, err := db.Exec(tx, `UPDATE mail_deliveries
-			SET status = 'queued', sent_at = NULL, next_attempt_at = NULL
-			WHERE id = ?`, row.ID); err != nil {
+			SET status = 'queued', sent_at = NULL, next_attempt_at = ?
+			WHERE id = ?`, date.Now(tx), row.ID); err != nil {
 			return err
 		}
 		return auditScoped(tx, info, &user.ID, &row.ID, &eventID, "davet_epostasi_yeniden_gonderildi", "mail_delivery",

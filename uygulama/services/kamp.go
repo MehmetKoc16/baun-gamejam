@@ -463,6 +463,11 @@ func (Kamp) UpdateTraining(ctx context.Context, eventID, trainingID int64, in Tr
 			return err
 		}
 
+		if newlyCancelled {
+			if err := cancelTrainingAttendanceTx(tx, eventID, trainingID); err != nil {
+				return err
+			}
+		}
 		if len(scheduleChanged) > 0 {
 			deliveryIDs, err = queueScheduleChangeDeliveriesTx(tx, eventID, trainingID, newVersion)
 			if err != nil {
@@ -512,11 +517,14 @@ func (Kamp) CancelTraining(ctx context.Context, eventID, trainingID int64, info 
 			return err
 		}
 		if old.Status == models.TrainingCancelled {
-			return nil
+			return cancelTrainingAttendanceTx(tx, eventID, trainingID)
 		}
 		newVersion := old.ScheduleVersion + 1
 		if _, err := db.Exec(tx, `UPDATE trainings SET status = ?, schedule_version = ? WHERE id = ? AND event_id = ?`,
 			models.TrainingCancelled, newVersion, trainingID, eventID); err != nil {
+			return err
+		}
+		if err := cancelTrainingAttendanceTx(tx, eventID, trainingID); err != nil {
 			return err
 		}
 		deliveryIDs, err = queueScheduleChangeDeliveriesTx(tx, eventID, trainingID, newVersion)

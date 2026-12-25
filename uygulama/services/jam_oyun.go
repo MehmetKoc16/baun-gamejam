@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -709,7 +710,10 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 		if err != nil {
 			return err
 		}
-		draftID, err := db.SelectOne[int64](tx, `SELECT id FROM game_versions
+		draft, err := db.SelectOne[struct {
+			ID             int64
+			HTML5BundleKey string
+		}](tx, `SELECT id, COALESCE(html5_bundle_key, '') AS html5_bundle_key FROM game_versions
 			WHERE event_id = ? AND game_id = ? AND submitted_at IS NULL
 			ORDER BY version_no DESC LIMIT 1 FOR UPDATE`, recheck.Event.ID, gameID)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -719,6 +723,7 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 			return err
 		}
 
+		draftID := draft.ID
 		fileID, err := db.SelectOne[int64](tx, `INSERT INTO files
 			(event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
 			VALUES (?, ?, ?, 'private', ?, ?, ?, ?) RETURNING id`,
@@ -727,6 +732,7 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 			return err
 		}
 
+		var oldFileIDs []int64
 		position := 1
 		if assetType == models.GameAssetScreenshot {
 			cnt, err := db.SelectOne[int](tx, `SELECT COUNT(*)::int FROM game_version_assets
@@ -745,8 +751,10 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 			position = nextPos
 		} else {
 			// Tekil türlerde (cover, source, build, html5) önceki taslak kaydı değiştirilir.
-			if _, err := db.Exec(tx, `DELETE FROM game_version_assets
-				WHERE event_id = ? AND game_version_id = ? AND asset_type = ?`, recheck.Event.ID, draftID, assetType); err != nil {
+			oldFileIDs, err = db.Select[int64](tx, `WITH removed AS (
+				DELETE FROM game_version_assets WHERE event_id = ? AND game_version_id = ? AND asset_type = ? RETURNING file_id
+			) SELECT DISTINCT file_id FROM removed ORDER BY file_id`, recheck.Event.ID, draftID, assetType)
+			if err != nil {
 				return err
 			}
 		}
@@ -766,6 +774,11 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 			}
 		}
 
+		var oldBundleKey string
+		if assetType == models.GameAssetHTML5 {
+			oldBundleKey = draft.HTML5BundleKey
+		}
+		cleanDraftGameFiles(tx, recheck.Event.ID, oldFileIDs, oldBundleKey)
 		assetID = aid
 		return auditScoped(tx, info, &recheck.User.ID, &aid, &recheck.Event.ID, "oyun_dosyasi_yuklendi", "game_version_asset",
 			nil, &AuditState{GameID: &gameID, GameVersionID: &draftID, FileID: &fileID})
@@ -793,11 +806,13 @@ func (Jam) DeleteGameAsset(ctx context.Context, slug string, teamID, assetID int
 			return err
 		}
 		row, err := db.SelectOne[struct {
-			GameID        int64
-			GameVersionID int64
-			AssetType     string
-			SubmittedAt   *time.Time
-		}](tx, `SELECT g.id AS game_id, a.game_version_id, a.asset_type, gv.submitted_at
+			GameID         int64
+			GameVersionID  int64
+			AssetType      string
+			SubmittedAt    *time.Time
+			HTML5BundleKey string
+		}](tx, `SELECT g.id AS game_id, a.game_version_id, a.asset_type, gv.submitted_at,
+			COALESCE(gv.html5_bundle_key, '') AS html5_bundle_key
 			FROM game_version_assets a
 			JOIN game_versions gv ON gv.event_id = a.event_id AND gv.id = a.game_version_id
 			JOIN games g ON g.event_id = gv.event_id AND g.id = gv.game_id
@@ -808,18 +823,92 @@ func (Jam) DeleteGameAsset(ctx context.Context, slug string, teamID, assetID int
 		if row.SubmittedAt != nil {
 			return &web.Error{Status: http.StatusForbidden, Message: "Teslim edilmiş sürümün dosyası silinemez."}
 		}
-		if _, err := db.Exec(tx, `DELETE FROM game_version_assets WHERE event_id = ? AND id = ?`, access.Event.ID, assetID); err != nil {
+		fileID, err := db.SelectOne[int64](tx, `DELETE FROM game_version_assets WHERE event_id = ? AND id = ? RETURNING file_id`,
+			access.Event.ID, assetID)
+		if err != nil {
 			return err
 		}
+		var bundleKey string
 		if row.AssetType == models.GameAssetHTML5 {
+			bundleKey = row.HTML5BundleKey
 			if _, err := db.Exec(tx, `UPDATE game_versions SET html5_bundle_key = NULL
 				WHERE event_id = ? AND id = ? AND submitted_at IS NULL`, access.Event.ID, row.GameVersionID); err != nil {
 				return err
 			}
 		}
+		cleanDraftGameFiles(tx, access.Event.ID, []int64{fileID}, bundleKey)
 		return auditScoped(tx, info, &access.User.ID, &assetID, &access.Event.ID, "oyun_dosyasi_silindi", "game_version_asset",
 			nil, &AuditState{GameID: &row.GameID, GameVersionID: &row.GameVersionID})
 	})
+}
+
+func deleteUnreferencedGameFile(tx context.Context, eventID, fileID int64) (string, error) {
+	return db.TransactionValue(tx, func(tx context.Context) (string, error) {
+		// FOR UPDATE, yeni yabancı anahtar başvurularını denetim bitene kadar bekletir.
+		if _, err := db.SelectOne[int64](tx, `SELECT id FROM files WHERE event_id = ? AND id = ? FOR UPDATE`, eventID, fileID); err != nil {
+			return "", err
+		}
+		return db.SelectOne[string](tx, `DELETE FROM files f WHERE f.event_id = ? AND f.id = ?
+			AND NOT EXISTS (SELECT 1 FROM application_private_details r WHERE r.event_id = f.event_id AND r.transcript_file_id = f.id)
+			AND NOT EXISTS (SELECT 1 FROM training_materials r WHERE r.event_id = f.event_id AND r.file_id = f.id)
+			AND NOT EXISTS (SELECT 1 FROM teams r WHERE r.event_id = f.event_id AND r.logo_file_id = f.id)
+			AND NOT EXISTS (SELECT 1 FROM game_version_assets r WHERE r.event_id = f.event_id AND r.file_id = f.id)
+			AND NOT EXISTS (SELECT 1 FROM media_posts r WHERE r.event_id = f.event_id AND f.id IN (r.image_file_id, r.thumb_file_id))
+			AND NOT EXISTS (SELECT 1 FROM event_visual_themes r WHERE r.event_id = f.event_id AND f.id IN (r.logo_file_id, r.cover_file_id, r.background_file_id))
+			AND NOT EXISTS (SELECT 1 FROM sponsors r WHERE r.event_id = f.event_id AND r.logo_file_id = f.id)
+			AND NOT EXISTS (SELECT 1 FROM finance_entry_receipts r WHERE r.event_id = f.event_id AND r.file_id = f.id)
+			RETURNING f.storage_key`, eventID, fileID)
+	})
+}
+
+func cleanDraftGameFiles(tx context.Context, eventID int64, fileIDs []int64, bundleKey string) {
+	type removedFile struct {
+		id  int64
+		key string
+	}
+	var removed []removedFile
+	for _, id := range fileIDs {
+		key, err := deleteUnreferencedGameFile(tx, eventID, id)
+		switch {
+		case err == nil:
+			removed = append(removed, removedFile{id: id, key: key})
+		case !errors.Is(err, sql.ErrNoRows):
+			slog.WarnContext(tx, "Taslak oyun dosyası temizlenemedi", "file_id", id, "error", err)
+		}
+	}
+	if len(removed) == 0 {
+		return
+	}
+	if bundleKey != "" {
+		// Açılmış paketi başka bir sürüm (ör. teslim edilmiş olan) kullanıyorsa dokunma.
+		used, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM game_versions WHERE html5_bundle_key = ?)`, bundleKey)
+		if err != nil || used {
+			bundleKey = ""
+		}
+	}
+	err := db.AfterCommit(tx, func(ctx context.Context) error {
+		ctx = context.WithoutCancel(ctx)
+		disk := storage.From(ctx)
+		for _, file := range removed {
+			if err := disk.Delete(ctx, file.key); err != nil {
+				slog.WarnContext(ctx, "Taslak oyun dosyası depolamadan silinemedi", "file_id", file.id, "error", err)
+			}
+		}
+		if bundleKey != "" && len(removed) == len(fileIDs) {
+			raw, err := hex.DecodeString(bundleKey)
+			if err != nil || len(raw) != 24 {
+				slog.WarnContext(ctx, "Taslak HTML5 paket anahtarı geçersiz", "event_id", eventID)
+				return nil
+			}
+			if err := disk.DeleteDirectory(ctx, strings.TrimSuffix(HTML5BundleStorageKey(bundleKey, ""), "/")); err != nil {
+				slog.WarnContext(ctx, "Taslak HTML5 paketi depolamadan silinemedi", "event_id", eventID, "error", err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		slog.WarnContext(tx, "Taslak oyun dosyalarının depolama temizliği kaydedilemedi", "event_id", eventID, "error", err)
+	}
 }
 
 // GameSubmission teslimin sonucudur. JuryVersionNo, teslimden sonra jürinin göreceği sürümdür;
