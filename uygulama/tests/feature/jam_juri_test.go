@@ -368,6 +368,7 @@ func TestJamNihaiPuanEsitlikKategorilerVeSaatliAciklama(t *testing.T) {
 	}
 	env.u1Browser.Get(public + "/oyun").AssertOK().AssertDontSee(feedback)
 	zamanaGitVeGirisYap(t, env.c, "2027-03-16T12:00:00+03:00", logins)
+	sonuclariKesinlestir(t, env.c)
 	for _, browser := range []*laraveltest.Client{guest, env.u1Browser, visitor, browsers[0]} {
 		view := browser.Get(public + "/sonuclar").AssertOK().AssertInertia("Sonuclar/Sayfa").AssertSee(a.Title).
 			AssertDontSee(e.Title).AssertDontSee(feedback).AssertDontSee("result_score").AssertDontSee("judge_user_id")

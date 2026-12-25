@@ -241,7 +241,8 @@ func eligibleRecipients(ctx context.Context, ev models.Event, kind string, rules
 			JOIN team_members tm ON tm.event_id = g.event_id AND tm.team_id = g.team_id AND tm.left_at IS NULL
 			JOIN event_memberships m ON m.event_id = tm.event_id AND m.user_id = tm.user_id AND m.role = 'participant' AND m.revoked_at IS NULL
 			JOIN users u ON u.id = tm.user_id AND u.is_active
-			WHERE a.event_id = ? AND EXISTS (SELECT 1 FROM jam_result_snapshots s WHERE s.event_id = a.event_id)
+			WHERE a.event_id = ? AND EXISTS (SELECT 1 FROM jam_result_snapshots s
+				JOIN events e ON e.id = s.event_id WHERE s.event_id = a.event_id AND `+finalJamResultsSQL+`)
 			ORDER BY a.award_key, a.placement, tm.user_id`, ev.ID)
 		if err != nil {
 			return nil, err

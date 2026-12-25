@@ -354,6 +354,7 @@ func TestGuvenlikKamusalSayfalardaKisiselVeriSizmaz(t *testing.T) {
 	}
 
 	arsivIcinZamanaGit(t, env.c, map[*laraveltest.Client]string{env.orgBrowser: env.org.Email})
+	sonuclariKesinlestir(t, env.c)
 
 	gizliDizeler := []string{env.org.Email, env.u1.Email, env.u2.Email, juri.Email, ozelOgrenciNo}
 	ziyaretci := env.c.NewBrowser()

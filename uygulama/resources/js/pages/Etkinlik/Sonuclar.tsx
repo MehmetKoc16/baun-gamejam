@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { Uyari } from '../../components/Arayuz';
 import { buttonClass, Errors, Shell } from '../../components/Kimlik';
 
 type Rank = { game_id: number; title: string; placement: number | null; final_score: string | null;
@@ -7,7 +8,7 @@ type Award = { award_key: string; title: string; placement: number; game_title: 
 
 export default function Sonuclar({ page, can_manage }: { can_manage: boolean; page: {
     event: { id: number; name: string; slug: string }; results_publish_at: string; calculated_at: string | null;
-    published: boolean; ranking: Rank[]; awards: Award[];
+    published: boolean; finalizing: boolean; ranking: Rank[]; awards: Award[];
 } }) {
     const base = `/yonetim/etkinlikler/${page.event.id}`;
     const time = (value: string) => new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -17,6 +18,7 @@ export default function Sonuclar({ page, can_manage }: { can_manage: boolean; pa
             {page.published && <Link className="underline" href={`/etkinlikler/${page.event.slug}/sonuclar`}>Kamuya açık sonuçlar</Link>}
         </div>
         <p>Planlanan açıklama · {time(page.results_publish_at)}</p>
+        {page.finalizing && <Uyari ton="uyari">Yayın saati geldi. Son oy ve puanlarla kesin hesap yapılınca (genelde bir dakika içinde) sonuçlar yayınlanır. Beklemek istemezseniz yeniden hesaplayın.</Uyari>}
         {can_manage && !page.published && <Form method="post" action={base + '/sonuclar'}>
             {({ errors, processing }) => <><Errors errors={errors} /><button className={buttonClass} disabled={processing}>Sonuçları hesapla</button></>}
         </Form>}

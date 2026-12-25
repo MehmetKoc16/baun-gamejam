@@ -9,11 +9,11 @@
 #   reverb       ./app reverb:start (PORT -> REVERB_SERVER_PORT)
 #   migrate      ./app migrate --force (Render preDeployCommand; dağıtım başına bir kez)
 #   tek          ücretsiz planda tek konteyner: migrasyon (ya da DEMO_SIFIRLA=true ise demo
-#                verisiyle sıfırdan kurulum) + arka planda queue:work ve schedule:work + web
+#                verisiyle sıfırdan kurulum) + web, queue:work ve schedule:work (ölen işçi yeniden başlatılır)
 #   diğer        ./app <komut> ... (ör. kullanici:yonetici, queue:failed)
 set -eu
 
-cd /app
+cd "${UYGULAMA_DIZINI:-/app}"
 
 # Root olarak açıldıysa (Dockerfile'da USER yok): kalıcı diskin bağlandığı klasörü hazırla,
 # sahipliğini app kullanıcısına ver ve aynı betiği yetkisiz kullanıcıyla yeniden çalıştır.
@@ -33,6 +33,24 @@ if [ -n "${APP_KEY:-}" ] && [ "${APP_KEY#base64:}" = "$APP_KEY" ]; then
         export APP_KEY
     fi
 fi
+
+# gozcu <komut>: ./app <komut> sürecini ayakta tutar. Web ayakta kaldığı sürece Render konteyneri
+# sağlıklı sayar; ölen kuyruk ya da zamanlayıcıyı başka kimse yeniden başlatmaz. TERM çocuğa iletilir
+# ve yarım işini bitirmesi beklenir.
+gozcu() {
+    cocuk=
+    trap 'kill -TERM $cocuk 2>/dev/null || true; wait $cocuk 2>/dev/null || true; exit 0' TERM INT
+    while :; do
+        ./app "$1" &
+        cocuk=$!
+        kod=0
+        wait "$cocuk" || kod=$?
+        echo "baslat: $1 durdu (kod $kod), yeniden başlatılıyor" >&2
+        sleep "${YENIDEN_BASLATMA_SN:-5}" &
+        cocuk=$!
+        wait "$cocuk" || true
+    done
+}
 
 rol="${1:-web}"
 if [ "$#" -gt 0 ]; then
@@ -62,11 +80,26 @@ tek)
     else
         ./app migrate --force
     fi
-    ./app queue:work &
-    ./app schedule:work &
     SERVER_PORT="${PORT:-${SERVER_PORT:-8000}}"
     export SERVER_PORT
-    exec ./app "$@"
+    kuyruk_gozcu= zamanlayici_gozcu= web=
+    trap 'kill -TERM $web $kuyruk_gozcu $zamanlayici_gozcu 2>/dev/null || true' TERM INT
+    gozcu queue:work &
+    kuyruk_gozcu=$!
+    gozcu schedule:work &
+    zamanlayici_gozcu=$!
+    ./app "$@" &
+    web=$!
+    # Sinyal gelince wait erken döner; web gerçekten bitene kadar yeniden beklenir.
+    while :; do
+        kod=0
+        wait "$web" || kod=$?
+        kill -0 "$web" 2>/dev/null || break
+    done
+    # Web kendi kendine öldüyse de işçiler kapatılır; konteyner biter, Render yeniden başlatır.
+    kill -TERM "$kuyruk_gozcu" "$zamanlayici_gozcu" 2>/dev/null || true
+    wait "$kuyruk_gozcu" "$zamanlayici_gozcu" 2>/dev/null || true
+    exit "$kod"
     ;;
 kuyruk)
     exec ./app queue:work "$@"

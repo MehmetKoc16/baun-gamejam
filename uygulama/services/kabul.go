@@ -569,9 +569,9 @@ func (k Kabul) ProcessMailDelivery(ctx context.Context, deliveryID int64) error 
 			JOIN users u ON u.id = m.recipient_user_id
 			JOIN events e ON e.id = m.event_id
 			LEFT JOIN invitations i ON i.id = m.invitation_id
-			WHERE m.id = ? AND (m.kind = 'invitation' OR i.status = 'pending')`, deliveryID)
+			WHERE m.id = ? AND ((m.kind = 'invitation' AND i.status <> 'withdrawn') OR i.status = 'pending')`, deliveryID)
 		if errors.Is(err, sql.ErrNoRows) {
-			// Davet yanıtlandıysa, geri çekildiyse veya süresi dolduysa hatırlatma artık geçersizdir.
+			// Davet yanıtlandıysa, geri çekildiyse veya süresi dolduysa hatırlatma, geri çekildiyse davet de geçersizdir.
 			return skipMailDelivery(tx, deliveryID, "Davet artık yanıt beklemiyor.")
 		}
 		if err != nil {
@@ -897,6 +897,14 @@ func (Kabul) ConfirmInvitation(ctx context.Context, slug string, info IstekBilgi
 		now := date.Now(tx)
 		if !now.Before(inv.ExpiresAt) {
 			return eventInput("invitation", "Davetin onay süresi dolmuş.")
+		}
+		outcome, err := db.SelectOne[string](tx, `SELECT outcome FROM selection_decisions
+			WHERE application_id = ? ORDER BY decided_at DESC, id DESC LIMIT 1`, appID)
+		if err != nil {
+			return err
+		}
+		if outcome != models.DecisionSelected {
+			return eventInput("invitation", "Başvurunuzla ilgili karar değiştiği için bu davet artık geçerli değil.")
 		}
 
 		_, err = db.Exec(tx, `UPDATE invitations SET status = 'confirmed', responded_at = ?

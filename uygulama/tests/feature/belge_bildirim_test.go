@@ -283,6 +283,10 @@ func TestOdulVeJuriSertifikasiYalnizHakEdeneUretilir(t *testing.T) {
 	zamanaGitVeGirisYap(t, env.c, "2027-03-16T12:00:00+03:00", map[*laraveltest.Client]string{
 		env.orgBrowser: env.org.Email, env.u1Browser: env.u1.Email, env.u2Browser: env.u2.Email,
 	})
+	// Yayın saati geldi ama kesin hesap yapılmadı: kazanan değişebilir, belge düzenlenmez.
+	uret(models.CertificateAward)
+	env.c.AssertDatabaseCount("certificates", 2)
+	sonuclariKesinlestir(t, env.c)
 	uret(models.CertificateAward)
 	env.c.AssertDatabaseHas("certificates", db.Values{"event_id": env.evID, "kind": models.CertificateAward, "award_key": "genel",
 		"recipient_user_id": env.u1.ID, "achievement": "Genel · 1. sıra — Kazanan Oyun"})

@@ -34,6 +34,7 @@ func TestZamanlayiciHatirlatmaVeOutboxGorevleriniKaydeder(t *testing.T) {
 	want := map[string]string{
 		"hatirlatmalar":                 "*/5 * * * *",
 		"planli-duyurular":              "* * * * *",
+		"jam-sonuclarini-kesinlestir":   "* * * * *",
 		"kabul-posta-yeniden-dene":      "* * * * *",
 		"kabul-suresi-dolan-davetler":   "* * * * *",
 		"yoklama-devamsizlik-uyarilari": "0 0 * * *",

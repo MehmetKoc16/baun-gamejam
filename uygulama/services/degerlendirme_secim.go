@@ -613,6 +613,15 @@ func (Degerlendirme) ApplyProposal(ctx context.Context, eventID int64) (int, err
 		now := date.Now(tx)
 		for _, cat := range proposal.Categories {
 			for _, item := range cat.Items {
+				if item.ProposedOutcome != models.DecisionSelected {
+					confirmed, err := withdrawPendingInvitation(tx, eventID, item.ApplicationID, user.ID)
+					if err != nil {
+						return err
+					}
+					if confirmed {
+						continue // Katılımını onaylamış adayın kararı toplu öneriyle geri alınmaz.
+					}
+				}
 				if _, err := db.Exec(tx, `INSERT INTO selection_decisions
 					(event_id, application_id, organizer_user_id, outcome, reason, waitlist_position, decided_at)
 					VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -627,6 +636,29 @@ func (Degerlendirme) ApplyProposal(ctx context.Context, eventID int64) (int, err
 			nil, &AuditState{RubricVersion: &rubric})
 	})
 	return written, err
+}
+
+// withdrawPendingInvitation asil olmaktan çıkan adayın yanıt bekleyen davetini geri çeker; yoksa aday
+// reddedildikten sonra eski bağlantıyla katılımcı olabilirdi. Aday daveti zaten onayladıysa true döner.
+// Etkinlik satırı çağıran tarafından kilitlidir; davet onayı da aynı kilidi bekler.
+func withdrawPendingInvitation(tx context.Context, eventID, applicationID, actorID int64) (bool, error) {
+	rows, err := db.Select[struct {
+		ID     int64
+		Status string
+	}](tx, `SELECT id, status FROM invitations WHERE event_id = ? AND application_id = ?
+		AND status IN ('pending', 'confirmed') FOR UPDATE`, eventID, applicationID)
+	if err != nil || len(rows) == 0 {
+		return false, err
+	}
+	inv := rows[0]
+	if inv.Status == models.InvitationConfirmed {
+		return true, nil
+	}
+	if _, err := db.Exec(tx, `UPDATE invitations SET status = 'withdrawn', responded_at = ? WHERE id = ?`, date.Now(tx), inv.ID); err != nil {
+		return false, err
+	}
+	return false, auditScoped(tx, IstekBilgisi{}, &actorID, &inv.ID, &eventID, "davet_geri_cekildi", "invitation",
+		&AuditState{InvitationStatus: models.InvitationPending}, &AuditState{InvitationStatus: models.InvitationWithdrawn})
 }
 
 func (Degerlendirme) DecideManual(ctx context.Context, eventID, applicationID int64, outcome, reason string, waitlistPos *int) error {
@@ -686,6 +718,16 @@ func (Degerlendirme) DecideManual(ctx context.Context, eventID, applicationID in
 			}
 			if currentSelected+1 > capacity {
 				return eventInput("outcome", "Bu kategori için kontenjan dolu; daha fazla asil seçilemez.")
+			}
+		}
+
+		if outcome != models.DecisionSelected {
+			confirmed, err := withdrawPendingInvitation(tx, eventID, app.ID, user.ID)
+			if err != nil {
+				return err
+			}
+			if confirmed {
+				return eventInput("outcome", "Aday katılımını onayladı. Kararı değiştirmeden önce Etkinlik bilgileri sayfasından katılımcı rolünü geri alın.")
 			}
 		}
 

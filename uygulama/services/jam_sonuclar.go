@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -35,12 +36,14 @@ type JamAward struct {
 }
 
 type JamResultOverview struct {
-	Event            EventSummary `json:"event"`
-	Published        bool         `json:"published"`
-	ResultsPublishAt time.Time    `json:"results_publish_at"`
-	CalculatedAt     *time.Time   `json:"calculated_at"`
-	Ranking          []JamRank    `json:"ranking"`
-	Awards           []JamAward   `json:"awards"`
+	Event     EventSummary `json:"event"`
+	Published bool         `json:"published"`
+	// Yayın saati geldi, kesin hesap henüz yapılmadı.
+	Finalizing       bool       `json:"finalizing"`
+	ResultsPublishAt time.Time  `json:"results_publish_at"`
+	CalculatedAt     *time.Time `json:"calculated_at"`
+	Ranking          []JamRank  `json:"ranking"`
+	Awards           []JamAward `json:"awards"`
 }
 
 func (Jam) CanManageJamResults(ctx context.Context, eventID int64) (bool, error) {
@@ -115,24 +118,84 @@ func (Jam) CalculateResults(ctx context.Context, eventID int64) error {
 		if err != nil {
 			return err
 		}
-		if err := verifyJamJuryOpen(tx, event); err != nil {
-			return err
-		}
-		settings, err := loadJamResultSettings(tx, eventID)
+		pending, err := resultsAwaitFinal(tx, event)
 		if err != nil {
 			return err
 		}
-		var rules []string
-		if err := json.Unmarshal([]byte(settings.TieRules), &rules); err != nil {
+		// Yayın saati geldiyse yalnız henüz kesinleşmemiş hesap yenilenebilir.
+		if !pending {
+			if err := verifyJamJuryOpen(tx, event); err != nil {
+				return err
+			}
+		}
+		if err := computeResults(tx, eventID); err != nil {
 			return err
 		}
-		var categories []JamAwardCategory
-		if err := json.Unmarshal([]byte(settings.Categories), &categories); err != nil {
-			return err
+		return eventAudit(tx, eventID, eventID, "jam_sonuclari_hesaplandi", "awards", nil, nil)
+	})
+}
+
+// resultsAwaitFinal, yayın saati geçtiği hâlde son hesabı yayın saatinden önce kalan etkinlikte true
+// döner. Oy ve jüri puanı yayın saatine kadar kabul edildiğinden o hesap son kayıtları içermeyebilir.
+func resultsAwaitFinal(ctx context.Context, event models.Event) (bool, error) {
+	if event.Status != models.EventPublished || date.Now(ctx).Before(event.ResultsPublishAt) {
+		return false, nil
+	}
+	return db.SelectOne[bool](ctx, `SELECT EXISTS (SELECT 1 FROM jam_result_snapshots
+		WHERE event_id = ? AND calculated_at < ?)`, event.ID, event.ResultsPublishAt)
+}
+
+// finalizeResults (actor: arşivleyen kişi, zamanlayıcıda nil) girişler kapandıktan sonraki kesin hesabı yapar. Etkinlik satırı FOR UPDATE ile
+// kilitli olmalıdır: oylar aynı satırı FOR SHARE ile tuttuğundan yarım kalan oy önce tamamlanır.
+func finalizeResults(tx context.Context, event models.Event, actor *int64) error {
+	pending, err := resultsAwaitFinal(tx, event)
+	if err != nil || !pending {
+		return err
+	}
+	if err := computeResults(tx, event.ID); err != nil {
+		return err
+	}
+	return auditScoped(tx, IstekBilgisi{}, actor, &event.ID, &event.ID, "jam_sonuclari_kesinlesti", "awards", nil, nil)
+}
+
+// FinalizeDueResults zamanlayıcıdan her dakika çalışır. Bir etkinliğin hatası diğerlerini durdurmaz.
+func (Jam) FinalizeDueResults(ctx context.Context) error {
+	ids, err := db.Select[int64](ctx, `SELECT e.id FROM events e WHERE e.status = 'published' AND e.results_publish_at <= ?
+		AND NOT (`+finalJamResultsSQL+`) ORDER BY e.id`, date.Now(ctx))
+	if err != nil {
+		return err
+	}
+	var failed []error
+	for _, id := range ids {
+		if err := db.Transaction(ctx, func(tx context.Context) error {
+			event, err := db.SelectOne[models.Event](tx, "SELECT "+eventColumns+" FROM events WHERE id = ? FOR UPDATE", id)
+			if err != nil {
+				return err
+			}
+			return finalizeResults(tx, event, nil)
+		}); err != nil {
+			failed = append(failed, fmt.Errorf("etkinlik %d sonuçları kesinleştirilemedi: %w", id, err))
 		}
-		order := jamTieOrder(rules)
-		args := []any{eventID, eventID, settings.Version, settings.Version}
-		ranking, err := db.Select[JamRank](tx, jamRankingSQL+`, ranked AS (
+	}
+	return errors.Join(failed...)
+}
+
+func computeResults(tx context.Context, eventID int64) error {
+	settings, err := loadJamResultSettings(tx, eventID)
+	if err != nil {
+		return err
+	}
+	var rules []string
+	if err := json.Unmarshal([]byte(settings.TieRules), &rules); err != nil {
+		return err
+	}
+	var categories []JamAwardCategory
+	if err := json.Unmarshal([]byte(settings.Categories), &categories); err != nil {
+		return err
+	}
+	order := jamTieOrder(rules)
+	args := []any{eventID, eventID, settings.Version, settings.Version}
+	ranking, err := db.Select[JamRank](tx, jamRankingSQL+`, ranked AS (
 			SELECT game_id, title, final_score::text, round(median, 4)::text AS median, assigned, approved,
 				row_number() OVER (ORDER BY final_score DESC, `+order+`) AS placement
 			FROM complete
@@ -142,29 +205,28 @@ func (Jam) CalculateResults(ctx context.Context, eventID int64) error {
 		FROM selected g LEFT JOIN ranked r USING (game_id)
 		LEFT JOIN counts a USING (game_id) LEFT JOIN summaries s USING (game_id)
 		WHERE r.game_id IS NULL ORDER BY placement NULLS LAST, game_id`, args...)
-		if err != nil {
+	if err != nil {
+		return err
+	}
+	now := date.Now(tx)
+	if _, err := db.Exec(tx, `DELETE FROM awards WHERE event_id = ?`, eventID); err != nil {
+		return err
+	}
+	for _, category := range categories {
+		if err := saveJamAwards(tx, eventID, category, order, args, now); err != nil {
 			return err
 		}
-		now := date.Now(tx)
-		if _, err := db.Exec(tx, `DELETE FROM awards WHERE event_id = ?`, eventID); err != nil {
-			return err
-		}
-		for _, category := range categories {
-			if err := saveJamAwards(tx, eventID, category, order, args, now); err != nil {
-				return err
-			}
-		}
-		data, err := json.Marshal(append([]JamRank{}, ranking...))
-		if err != nil {
-			return err
-		}
-		if _, err := db.Exec(tx, `INSERT INTO jam_result_snapshots (event_id, rubric_version, ranking, calculated_at)
+	}
+	data, err := json.Marshal(append([]JamRank{}, ranking...))
+	if err != nil {
+		return err
+	}
+	if _, err := db.Exec(tx, `INSERT INTO jam_result_snapshots (event_id, rubric_version, ranking, calculated_at)
 			VALUES (?, ?, ?::jsonb, ?) ON CONFLICT (event_id) DO UPDATE SET rubric_version = EXCLUDED.rubric_version,
 			ranking = EXCLUDED.ranking, calculated_at = EXCLUDED.calculated_at`, eventID, settings.Version, string(data), now); err != nil {
-			return err
-		}
-		return eventAudit(tx, eventID, eventID, "jam_sonuclari_hesaplandi", "awards", nil, nil)
-	})
+		return err
+	}
+	return nil
 }
 
 func saveJamAwards(tx context.Context, eventID int64, category JamAwardCategory, order string, rankArgs []any, now time.Time) error {
@@ -239,7 +301,8 @@ func readJamResultOverview(ctx context.Context, eventID int64) (JamResultOvervie
 		ResultsPublishAt time.Time
 		CalculatedAt     *time.Time
 		Ranking          string
-	}](ctx, `SELECT e.results_publish_at, s.calculated_at, coalesce(s.ranking::text, '[]') AS ranking
+		Final            bool
+	}](ctx, `SELECT `+finalJamResultsSQL+` AS final, e.results_publish_at, s.calculated_at, coalesce(s.ranking::text, '[]') AS ranking
 		FROM events e LEFT JOIN jam_result_snapshots s ON s.event_id = e.id WHERE e.id = ?`, eventID)
 	if err != nil {
 		return JamResultOverview{}, err
@@ -253,8 +316,9 @@ func readJamResultOverview(ctx context.Context, eventID int64) (JamResultOvervie
 		JOIN games g ON g.event_id = a.event_id AND g.id = a.game_id
 		JOIN game_versions gv ON gv.event_id = g.event_id AND gv.game_id = g.id AND gv.is_jury_submission
 		WHERE a.event_id = ? ORDER BY a.award_key, a.placement`, eventID)
+	due := !date.Now(ctx).Before(state.ResultsPublishAt)
 	return JamResultOverview{Event: event, ResultsPublishAt: state.ResultsPublishAt, CalculatedAt: state.CalculatedAt,
-		Published: !date.Now(ctx).Before(state.ResultsPublishAt), Ranking: ranking, Awards: append([]JamAward{}, awards...)}, err
+		Published: due && state.Final, Finalizing: due && !state.Final, Ranking: ranking, Awards: append([]JamAward{}, awards...)}, err
 }
 
 type JamPublicGameResult struct {
@@ -268,7 +332,13 @@ type JamPublicResults struct {
 	Games  []JamPublicGameResult `json:"games"`
 }
 
-const publishedJamResultsSQL = `e.status IN ('published', 'archived') AND e.visibility = 'public' AND e.results_publish_at <= ?`
+// finalJamResultsSQL: hesap yayın saatinden sonra yenilenmişse (ya da hiç hesap yoksa) sonuç kesindir.
+// Arşivde ödüller dondurulmuştur.
+const finalJamResultsSQL = `(e.status = 'archived' OR NOT EXISTS (SELECT 1 FROM jam_result_snapshots rs
+	WHERE rs.event_id = e.id AND rs.calculated_at < e.results_publish_at))`
+
+const publishedJamResultsSQL = `e.status IN ('published', 'archived') AND e.visibility = 'public' AND e.results_publish_at <= ?
+	AND ` + finalJamResultsSQL
 
 func (Jam) PublicJamLinks(ctx context.Context, slug string) (struct {
 	Results bool `json:"results"`

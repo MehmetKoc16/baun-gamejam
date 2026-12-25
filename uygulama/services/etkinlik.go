@@ -183,7 +183,8 @@ func (Etkinlik) Update(ctx context.Context, id int64, updated models.Event) erro
 			return eventInput("dates", "Aşama tarihleri açılış, kapanış, eğitim, jam, teslim ve sonuç sırasını izlemeli.")
 		}
 		if !updated.ResultsPublishAt.Equal(current.ResultsPublishAt) && !date.Now(tx).Before(current.ResultsPublishAt) {
-			exists, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM jam_result_snapshots WHERE event_id = ?)`, id)
+			exists, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM jam_result_snapshots WHERE event_id = ? AND calculated_at >= ?)`,
+				id, current.ResultsPublishAt)
 			if err != nil {
 				return err
 			}
@@ -223,6 +224,10 @@ func (Etkinlik) Transition(ctx context.Context, id int64, status string) error {
 			}
 			if date.Now(tx).Before(end) {
 				return eventInput("status", "Etkinlik tamamlanmadan arşivlenemez.")
+			}
+			// Arşiv ödülleri dondurur; son oy ve puanları içermeyen hesap dondurulmasın.
+			if err := finalizeResults(tx, event, &models.CurrentUser(tx).ID); err != nil {
+				return err
 			}
 		}
 		if _, err := db.Exec(tx, "UPDATE events SET status = ? WHERE id = ?", status, id); err != nil {

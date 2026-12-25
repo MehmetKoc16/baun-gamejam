@@ -19,6 +19,9 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 		return err
 	}).EveryMinute()
 	s.Call("yoklama-devamsizlik-uyarilari", SendAttendanceWarnings).Daily()
+	s.Call("jam-sonuclarini-kesinlestir", func(ctx context.Context) error {
+		return services.From(ctx).Jam.FinalizeDueResults(ctx)
+	}).EveryMinute()
 	s.Call("planli-duyurular", PublishDueAnnouncements).EveryMinute()
 	s.Call("hatirlatmalar", QueueReminders).EveryFiveMinutes()
 }
