@@ -46,6 +46,7 @@
   <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/doga.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
   <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/kuslar.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
   <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/gemi.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+  <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/harita.js">
   <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/buglar.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
   <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/havaifisek.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
   <link rel="modulepreload" nonce="{{cspNonce}}" href="/anasayfa/yaris.js" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
@@ -456,12 +457,12 @@
       <span id="hud-bug-metin">Bug 0/7</span>
     </span>
 
-    <button id="hud-rozet-btn" class="hud-dugme" type="button" aria-label="Rozetler panelini aç, 0 / 6 rozet kazanıldı">
+    <button id="hud-rozet-btn" class="hud-dugme" type="button" aria-label="Rozet 0/6. Rozetler panelini aç" title="Rozet 0/6">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="9" r="5" stroke="currentColor" stroke-width="1.8"/>
         <path d="M9.2 13.5 8 20.5l4-2.1 4 2.1-1.2-7" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
       </svg>
-      <span id="hud-rozet-metin">0/6</span>
+      <span class="hud-rozet-etiket">Rozet</span><span id="hud-rozet-metin">0/6</span>
     </button>
 
     <button id="hud-ses-btn" class="hud-dugme hud-ikon-dugme" type="button" aria-pressed="false" aria-label="Sesi aç" title="Ses" hidden>
@@ -495,10 +496,10 @@
     </div>
 
     <button id="dumen-cik-btn" class="dumen-cik-btn" type="button" aria-label="Dümen modundan çık">
-      Çık <span aria-hidden="true">Esc</span>
+      Çık <span aria-hidden="true" data-klavye-ipucu>Esc</span>
     </button>
 
-    <div class="dumen-serit" aria-hidden="true">
+    <div class="dumen-serit" aria-hidden="true" data-klavye-ipucu>
       W/S hız · A/D dümen · Esc çık
     </div>
   </div>
@@ -588,6 +589,8 @@
       </div>
     </aside>
 
+    <canvas id="kucuk-harita" class="kucuk-harita" width="160" height="160" role="img" aria-label="Küçük harita" hidden></canvas>
+
     <aside id="telsiz-kutu" class="telsiz-kutu" role="status" aria-live="polite" aria-atomic="true" hidden>
       <div class="telsiz-ust">
         <span class="telsiz-etiket">Telsiz · Fener Bekçisi</span>
@@ -604,10 +607,10 @@
     <button id="karaya-cik-btn" class="karaya-cik-btn" type="button" hidden>
       <span id="karaya-cik-bolge" class="karaya-cik-bolge">Liman</span>
       <span class="karaya-cik-yazi">Karaya çık</span>
-      <kbd class="karaya-cik-tus">E</kbd>
+      <kbd class="karaya-cik-tus" aria-hidden="true" data-klavye-ipucu>E</kbd>
     </button>
 
-    <div id="oyun-kontrol-ipucu" class="oyun-kontrol-ipucu" aria-hidden="true">
+    <div id="oyun-kontrol-ipucu" class="oyun-kontrol-ipucu" aria-hidden="true" data-klavye-ipucu>
       W/S hız · A/D dümen · E karaya çık
     </div>
 
@@ -630,7 +633,7 @@
       <footer class="diyalog-eylemler">
         <button id="diyalog-devam-btn" class="dugme dugme-birincil" type="button">Devam</button>
         <button id="diyalog-bilgi-btn" class="dugme dugme-ikincil" type="button">Bilgiyi göster</button>
-        <button id="diyalog-don-btn" class="dugme-metin" type="button">Denize dön (Esc)</button>
+        <button id="diyalog-don-btn" class="dugme-metin" type="button">Denize dön<span data-klavye-ipucu> (Esc)</span></button>
       </footer>
     </section>
 
@@ -653,7 +656,7 @@
       <div id="bilgi-panel-icerik" class="bilgi-panel-icerik"></div>
       <footer class="bilgi-panel-alt">
         <a id="bilgi-panel-eylem-btn" class="dugme dugme-birincil" hidden></a>
-        <button id="bilgi-panel-don-btn" class="dugme dugme-ikincil" type="button">Denize dön (Esc)</button>
+        <button id="bilgi-panel-don-btn" class="dugme dugme-ikincil" type="button">Denize dön<span data-klavye-ipucu>(Esc)</span></button>
       </footer>
     </section>
 

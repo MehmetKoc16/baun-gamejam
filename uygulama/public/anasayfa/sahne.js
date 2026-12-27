@@ -10,7 +10,7 @@ import { kampOlustur } from './kamp.js';
 import { volkanOlustur } from './volkan.js';
 import { dogaOlustur } from './doga.js';
 import { kuslarOlustur } from './kuslar.js';
-import { gemiOlustur } from './gemi.js';
+import { gemiOlustur, GEMI_TEMAS_YARICAPI } from './gemi.js';
 import { buglarOlustur } from './buglar.js';
 import { havaiFisekOlustur } from './havaifisek.js';
 import { yarisOlustur } from './yaris.js';
@@ -692,7 +692,9 @@ function iskeleleriKur(liman, tema) {
   const noktalar = {
     basvuru: {
       yanasma: suIciNoktaBul(limanYanasmaHam.x, limanYanasmaHam.z, limanDis.x, limanDis.z, -0.3),
-      sutun: new THREE.Vector3(limanUc.x, 0.35, limanUc.z)
+      sutun: new THREE.Vector3(limanUc.x, 0.35, limanUc.z),
+      dis: limanDis,
+      yariEn: 0.65, boy: 3.85
     }
   };
 
@@ -762,7 +764,9 @@ function iskeleleriKur(liman, tema) {
     const yanasmaHam = yer(0, 0, 2.35);
     noktalar[t.id] = {
       yanasma: suIciNoktaBul(yanasmaHam[0], yanasmaHam[2], dx, dz, -0.3),
-      sutun: new THREE.Vector3(uc[0], uc[1], uc[2])
+      sutun: new THREE.Vector3(uc[0], uc[1], uc[2]),
+      dis: { x: dx, z: dz },
+      yariEn: 0.61, boy: 2.75
     };
   }
   tahtaInst.instanceMatrix.needsUpdate = true;
@@ -960,6 +964,31 @@ function adaKur(tema, kalite, suYuksekligi, sisUniformlari, baslangicOyun = fals
 
   // 7. Doga (dunya koordinatli; agaclar golge atar, cali/kaya/cakil atmaz)
   const dogaNoktalari = dogaNoktalariUret(kalite, limanX, limanZ, karakterYerleri);
+  const kiyiKayalari = dogaNoktalari.filter((n) => n.tur === 'kaya' && n.y < 0.8);
+  const kiyiOrnekleri = Array.from({ length: 8 }, (_, i) => {
+    const aci = i * Math.PI / 4;
+    const r = GEMI_TEMAS_YARICAPI / Math.cos(Math.PI / 8);
+    return { x: Math.cos(aci) * r, z: Math.sin(aci) * r };
+  });
+  const iskeleTemaslari = Object.values(iskeleler.noktalar);
+  function engelDerinligi(x, z) {
+    // Dönüş sırasında da teknenin tüm su hattı için aynı boşluğu koru.
+    let derinlik = heightAt(x, z) + 0.3;
+    for (const p of kiyiOrnekleri) {
+      derinlik = Math.max(derinlik, heightAt(x + p.x, z + p.z) + 0.3);
+    }
+    for (const { sutun, dis, yariEn, boy } of iskeleTemaslari) {
+      const dx = x - sutun.x, dz = z - sutun.z;
+      const en = Math.abs(dx * dis.z - dz * dis.x) - yariEn;
+      const uzun = Math.abs(dx * dis.x + dz * dis.z + boy / 2) - boy / 2;
+      const uzaklik = Math.hypot(Math.max(0, en), Math.max(0, uzun)) + Math.min(0, Math.max(en, uzun));
+      derinlik = Math.max(derinlik, GEMI_TEMAS_YARICAPI - uzaklik);
+    }
+    for (const kaya of kiyiKayalari) {
+      derinlik = Math.max(derinlik, GEMI_TEMAS_YARICAPI + kaya.olcek - Math.hypot(x - kaya.x, z - kaya.z));
+    }
+    return derinlik;
+  }
   const doga = dogaOlustur(THREE, { kalite, golge: golgeAcik, tema, noktalar: dogaNoktalari });
   doga.grup.traverse((o) => {
     if (o.isMesh && /^(cali|kaya|cakil)\b/.test(o.name)) o.castShadow = false;
@@ -972,7 +1001,7 @@ function adaKur(tema, kalite, suYuksekligi, sisUniformlari, baslangicOyun = fals
     kalite, golge: false, tema,
     rota: oyunModu ? GEMI_OYUN_ROTA : GEMI_ROTA,
     suYuksekligi,
-    karaMi: (x, z) => heightAt(x, z) > (oyunModu ? -0.3 : -0.15),
+    engelDerinligi,
     sinirYaricap: 36
   });
   let gemi = gemiOlustur(THREE, gemiOlusturSecenek(baslangicOyun));
@@ -1237,6 +1266,7 @@ gl_FragColor=vec4(col*1.35,pow(1.0-d*2.0,2.1)*vAlfa*uSiddet*0.9);}`
     kaleOdakDunya,
     kupaDunya,
     iskeleUcuDunya,
+    engelDerinligi,
     gemiYenile(oyunModu, ustSahne) {
       const gorunur = gemi.grup.visible;
       gemi.yokEt();
@@ -1996,8 +2026,10 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
   let karaDurum = 'denizde', karaBolgeId = null, yakinIskeleId = null, sonPusulaMs = 0;
   const denizRota = denizRotaHalkasiOlustur(DENIZ_HALKA_ADET);
   const pusulaRotaDurum = { hedefId: null, yon: 0, aktifIdx: -1 };
-  const sonKullaniciGirdi = { ileri: 0, donus: 0 };
-  let kiyiItmeKalan = 0, kiyiItmeDonus = 0;
+  let ayrilisKonumu = null, bugIpucuVerildi = false;
+  const bugEkranKonumu = new THREE.Vector3();
+  const haritaArazi = { heightAt, yaricap: 36 };
+  const haritaIskeleleri = BOLGE_IDLERI.map((id) => ({ id, ...ada.iskeleler.noktalar[id].sutun }));
   const derlenmeAnlik = { basvuru: 1, kamp: 1, jam: 1, odul: 1 };
   const derlenmeAnim = {};
 
@@ -2426,30 +2458,46 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
     return { x: ap.x, z: ap.z, mesafe: Math.round(kalan) };
   }
 
-  function kiyiItmeGuncelle(dt) {
-    if (mod !== 'oyun' || karaDurum !== 'denizde') {
-      kiyiItmeKalan = 0;
-      return;
+  function iskeledenAyril(id) {
+    const { yanasma, dis } = ada.iskeleler.noktalar[id];
+    const acikMi = (x, z, dx, dz) => {
+      for (let adim = 0; adim <= 5; adim += 0.5) {
+        if (ada.engelDerinligi(x + dx * adim, z + dz * adim) > -0.05) return false;
+      }
+      return true;
+    };
+    let { x, z } = yanasma;
+    for (let uzaklik = 3; uzaklik <= 12; uzaklik += 0.5) {
+      x = yanasma.x + dis.x * uzaklik;
+      z = yanasma.z + dis.z * uzaklik;
+      if (acikMi(x, z, dis.x, dis.z)) break;
     }
-    const gk = ada.gemi.konum;
-    const yon = ada.gemi.yon;
-    const dx = Math.sin(yon), dz = Math.cos(yon);
-    const bx = gk.x + dx * 1.9, bz = gk.z + dz * 1.9;
-    const bh = heightAt(bx, bz);
-    if (bh > -0.3) {
-      const ghx = heightAt(bx + 0.5, bz) - heightAt(bx - 0.5, bz);
-      const ghz = heightAt(bx, bz + 0.5) - heightAt(bx, bz - 0.5);
-      const denizSag = (-ghx) * (-dz) + (-ghz) * dx;
-      kiyiItmeDonus = denizSag >= 0 ? -0.55 : 0.55;
-      kiyiItmeKalan = 0.28;
+    ayrilisKonumu = { x, z };
+    pusulaRotaDurum.hedefId = null;
+    let yon = Math.atan2(dis.x, dis.z);
+    if (hedefBolgeId !== id && derlenenSet.size < BOLGE_IDLERI.length) {
+      const hedef = ada.iskeleler.noktalar[hedefBolgeId].yanasma;
+      const rota = pusulaRotasiHesapla(ayrilisKonumu, hedef);
+      const dx = rota.x - x, dz = rota.z - z, mesafe = Math.hypot(dx, dz);
+      if (mesafe > 0.5 && acikMi(x, z, dx / mesafe, dz / mesafe)) yon = Math.atan2(dx, dz);
     }
-    if (kiyiItmeKalan > 0) {
-      kiyiItmeKalan = Math.max(0, kiyiItmeKalan - dt);
-      const donus = Math.abs(sonKullaniciGirdi.donus) > 0.1 ? sonKullaniciGirdi.donus : kiyiItmeDonus;
-      // Zorla geri vites yok (gemi ileri-geri salinip donemiyordu): ileriyi kis, burnu denize cevir
-      ada.gemi.girdi({ ileri: Math.min(sonKullaniciGirdi.ileri, 0.25), donus });
-    } else {
-      ada.gemi.girdi(sonKullaniciGirdi);
+    ada.gemi.konumlandir(x, z, yon, toplamSure);
+  }
+
+  function bugIpucunuKontrolEt(gemiKonum) {
+    if (bugIpucuVerildi || karaDurum === 'iniyor' || karaDurum === 'donuyor') return;
+    for (const { id, konum } of bugNoktalari) {
+      if (yakalananBuglar.has(id)) continue;
+      bugEkranKonumu.copy(konum);
+      bugEkranKonumu.y += 0.5;
+      bugEkranKonumu.project(kamera);
+      const gorunur = kamera.position.distanceToSquared(konum) < 26 ** 2 &&
+        Math.abs(bugEkranKonumu.x) < 0.9 && Math.abs(bugEkranKonumu.y) < 0.85 && Math.abs(bugEkranKonumu.z) < 1;
+      const yakin = karaDurum === 'denizde' && gemiKonum.distanceToSquared(konum) < 9 ** 2;
+      if (!gorunur && !yakin) continue;
+      bugIpucuVerildi = true;
+      yay('bug-yakin', {});
+      break;
     }
   }
 
@@ -2480,9 +2528,11 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
         yay('sise', { id: siseId, kalan: siseler.kalanSayisi(), toplam: siseler.toplam });
       }
 
-      // Iskele yakinlik (<= 6 birim)
+      if (ayrilisKonumu && Math.hypot(gemiKonum.x - ayrilisKonumu.x, gemiKonum.z - ayrilisKonumu.z) >= 1.5) {
+        ayrilisKonumu = null;
+      }
       let enYakin = null, enKisa = 6.0;
-      for (const id of BOLGE_IDLERI) {
+      for (const id of ayrilisKonumu ? [] : BOLGE_IDLERI) {
         const y = ada.iskeleler.noktalar[id]?.yanasma;
         if (!y) continue;
         const d = Math.hypot(gemiKonum.x - y.x, gemiKonum.z - y.z);
@@ -2497,6 +2547,10 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
     // Pusula (~10 Hz, deniz rotasi halka ara-noktalariyla)
     if (simdiMs - sonPusulaMs >= 100) {
       sonPusulaMs = simdiMs;
+      bugIpucunuKontrolEt(gemiKonum);
+      if (karaDurum === 'denizde') {
+        yay('harita', { arazi: haritaArazi, iskeleler: haritaIskeleleri, konum: gemiKonum, yon: ada.gemi.yon, hedef: hedefBolgeId });
+      }
       const hedefNokta = ada.iskeleler.noktalar[hedefBolgeId]?.yanasma || ada.iskeleler.noktalar.basvuru.yanasma;
       const rota = pusulaRotasiHesapla(gemiKonum, hedefNokta);
       const dx = rota.x - gemiKonum.x;
@@ -2586,7 +2640,6 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
         if (gecen >= DERLE_SURESI) bitmisDurumaGec();
       }
     } else if (durum === 'hazir') {
-      if (mod === 'oyun') kiyiItmeGuncelle(dt);
       ada.guncelle(toplamSure, 1, dt);
       if (mod === 'oyun') {
         oyunGuncelle(simdiMs, dt);
@@ -2669,7 +2722,7 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
   function tiklamaIsle(e) {
     if (yokEdildi || durum !== 'hazir' || duraklatildi || arayuzUstundeMi(e)) return;
     if (mod === 'sade' && dumenAcik) return;
-    if (mod === 'oyun' && karaDurum !== 'denizde') return;
+    if (mod === 'oyun' && (karaDurum === 'iniyor' || karaDurum === 'donuyor')) return;
     const nx = (e.clientX / (window.innerWidth || 1)) * 2 - 1;
     const ny = -(e.clientY / (window.innerHeight || 1)) * 2 + 1;
     fareNdc.set(nx, ny);
@@ -2705,6 +2758,7 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
       return;
     }
 
+    if (mod === 'oyun' && karaDurum !== 'denizde') return;
     // 2. Bolge yapilari (sade: bolge-tikla, oyun: hedefSec)
     const rv = isin.intersectObjects(ada.bolgeHedefleri, false);
     if (rv.length > 0) {
@@ -2813,22 +2867,7 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
 
   function dumenGirdisi(g) {
     if (yokEdildi || !g) return;
-    if (mod === 'oyun') {
-      if (karaDurum !== 'denizde') {
-        sonKullaniciGirdi.ileri = 0;
-        sonKullaniciGirdi.donus = 0;
-        kiyiItmeKalan = 0;
-        ada.gemi.girdi({ ileri: 0, donus: 0 });
-        return;
-      }
-      sonKullaniciGirdi.ileri = Number(g.ileri) || 0;
-      sonKullaniciGirdi.donus = Number(g.donus) || 0;
-      if (kiyiItmeKalan <= 0) {
-        ada.gemi.girdi(sonKullaniciGirdi);
-      }
-      return;
-    }
-    if (!dumenAcik) return;
+    if (mod === 'oyun' ? karaDurum !== 'denizde' : !dumenAcik) return;
     ada.gemi.girdi({ ileri: Number(g.ileri) || 0, donus: Number(g.donus) || 0 });
   }
 
@@ -2837,6 +2876,7 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
     const hedefMod = yeniMod === 'oyun' ? 'oyun' : 'sade';
     if (hedefMod === mod) return;
     mod = hedefMod;
+    ayrilisKonumu = null;
 
     if (durum !== 'hazir') {
       if (mod === 'oyun' && !oyunBaslatildi) {
@@ -2892,9 +2932,6 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
         yay('iskele-yakin', { id: null });
       }
       ada.gemi.girdi({ ileri: 0, donus: 0 });
-      sonKullaniciGirdi.ileri = 0;
-      sonKullaniciGirdi.donus = 0;
-      kiyiItmeKalan = 0;
       ada.gemi.elleKontrol(false);
       yaris.goster(false);
       if (!yarisBitti && yarisBasladi) {
@@ -2916,10 +2953,8 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
   function karayaCik(id) {
     if (yokEdildi || mod !== 'oyun' || !BOLGE_IDLERI.includes(id) || karaDurum !== 'denizde') return;
     if (durum !== 'hazir') bitmisDurumaGec();
-    sonKullaniciGirdi.ileri = 0;
-    sonKullaniciGirdi.donus = 0;
-    kiyiItmeKalan = 0;
-    ada.gemi.girdi({ ileri: 0, donus: 0 });
+    const { konum, yon } = ada.gemi;
+    ada.gemi.konumlandir(konum.x, konum.z, yon, toplamSure);
     karaBolgeId = id;
     karaDurum = 'iniyor';
     if (yakinIskeleId !== null) {
@@ -2952,6 +2987,7 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
       const tur = BOLGE_KARAKTER[eskiId];
       ada.karakterler.konus(tur, false);
       ada.karakterler.bak(tur, null);
+      iskeledenAyril(eskiId);
     }
     karaDurum = 'donuyor';
     yay('kara', { id: eskiId, durum: 'donuyor' });

@@ -112,7 +112,7 @@ type page struct {
 	OpenTime, ThemeSentence              string
 	QuotaText, TeamLabel, TeamText       string
 	TeamSummary, TeamDetail              string
-	AttendanceText                       string
+	AttendanceText, PriorityText         string
 	JamDuration                          string
 	GamesNavURL                          string
 	Year                                 int
@@ -181,6 +181,7 @@ func pageData(r *web.Request) (page, error) {
 		ApplyTitle: "Game Jam etkinlikleri",
 		OpenTime:   "Henüz duyurulmadı", CloseTime: "Henüz duyurulmadı",
 		QuotaText:     "Kontenjanlar henüz duyurulmadı.",
+		PriorityText:  "Başvurular her kategorinin kendi kriterleriyle değerlendirilir.",
 		TeamText:      "Takım kuralları etkinlik takvimiyle birlikte duyurulur.",
 		ThemeSentence: "Tema etkinlikte açıklanır.",
 		GamesNavURL:   "/arsiv",
@@ -319,6 +320,9 @@ func pageData(r *web.Request) (page, error) {
 			confirmHours = event.ConfirmHours
 		}
 		priorityClasses = event.PriorityClasses
+		if len(priorityClasses) > 0 {
+			p.PriorityText = fmt.Sprintf("Değerlendirmede %s öğrencilerine öncelik tanınır.", formatPriorityClasses(priorityClasses))
+		}
 
 		for _, sp := range event.Sponsors {
 			card := sponsorCard{

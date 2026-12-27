@@ -79,6 +79,7 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
   let karaBolgeId = null;
   let karaZamanlayici = 0;
   let sonPusulaZamani = 0;
+  let ayrilisKonumu = null, bugIpucuVerildi = false, haritaArazi;
 
   const girdi = { ileri: 0, donus: 0 };
   const gemi = { x: 0, y: 0, aci: -Math.PI / 2, hiz: 0 };
@@ -255,7 +256,7 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
   function tiklamaIsle(e) {
     if (!adaKuruldu) return;
     if (mod === 'sade' && dumenAcik) return;
-    if (mod === 'oyun' && karaDurum !== 'denizde') return;
+    if (mod === 'oyun' && (karaDurum === 'iniyor' || karaDurum === 'donuyor')) return;
 
     const kutu = canvas.getBoundingClientRect();
     const x = e.clientX - kutu.left;
@@ -400,10 +401,13 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
       }
 
       // İskele yakınlık kontrolü (6 birim ≈ 42px)
+      if (ayrilisKonumu && Math.hypot(gemi.x - ayrilisKonumu.x, gemi.y - ayrilisKonumu.y) >= 12 * olcek) {
+        ayrilisKonumu = null;
+      }
       const iskeleYaricap = Math.max(34, 44 * olcek);
       let enYakin = null;
       let enKisa = Infinity;
-      for (const b of bolgeNoktalari()) {
+      for (const b of ayrilisKonumu ? [] : bolgeNoktalari()) {
         const d = Math.hypot(gemi.x - b.x, gemi.y - b.y);
         if (d <= iskeleYaricap && d < enKisa) {
           enKisa = d;
@@ -432,6 +436,23 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
     const bagilAci = aciNormalize(hedefAci - gemi.aci);
     const olcek = Math.max(0.45, olcekHesapla());
     const mesafe = Math.max(0, Math.round(Math.hypot(dx, dy) / (6 * olcek)));
+
+    if (!bugIpucuVerildi && (karaDurum === 'denizde' || karaDurum === 'indi') &&
+        bugNoktalari().some((b) => b.x > 0 && b.x < canvas.width && b.y > 0 && b.y < canvas.height)) {
+      bugIpucuVerildi = true;
+      yay('bug-yakin', {});
+    }
+    if (karaDurum === 'denizde' && !document.hidden) {
+      const { cx, cy } = merkez();
+      const haritaOlcegi = olcekHesapla();
+      const yaricap = Math.max(cx, cy) / haritaOlcegi;
+      if (haritaArazi?.yaricap !== yaricap) {
+        haritaArazi = { yaricap, heightAt: (x, z) => 1 - (x / 138) ** 2 - (z / 102) ** 2 };
+      }
+      const konum = ({ x, y }) => ({ x: (x - cx) / haritaOlcegi, z: (y - cy) / haritaOlcegi });
+      const iskeleler = noktalar.map((b) => ({ id: b.id, ...konum(b) }));
+      yay('harita', { arazi: haritaArazi, iskeleler, konum: konum(gemi), yon: Math.PI / 2 - gemi.aci, hedef: hedef.id });
+    }
 
     yay('pusula', {
       hedef: hedef.id,
@@ -735,6 +756,7 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
       }
       karaDurum = 'denizde';
       karaBolgeId = null;
+      ayrilisKonumu = null;
       girdi.ileri = 0;
       girdi.donus = 0;
 
@@ -796,6 +818,15 @@ export async function sahneyiKur(canvas, ayarlar = {}) {
         karaZamanlayici = 0;
       }
       const eskiId = karaBolgeId;
+      const iskele = bolgeNoktalari().find((b) => b.id === eskiId);
+      if (iskele) {
+        const { cx, cy } = merkez();
+        const dx = iskele.x - cx, dy = iskele.y - cy;
+        gemi.aci = Math.atan2(dy, dx);
+        gemi.x = Math.min(canvas.width - 24, Math.max(24, iskele.x + Math.cos(gemi.aci) * 32 * olcekHesapla()));
+        gemi.y = Math.min(canvas.height - 24, Math.max(24, iskele.y + Math.sin(gemi.aci) * 32 * olcekHesapla()));
+        ayrilisKonumu = { x: gemi.x, y: gemi.y };
+      }
       karaDurum = 'donuyor';
       yay('kara', { id: eskiId, durum: 'donuyor' });
 

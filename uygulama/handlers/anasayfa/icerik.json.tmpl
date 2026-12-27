@@ -15,7 +15,7 @@
             "baslik": "Kontenjan ve öncelik",
             "liste": [
               {{json .QuotaText}},
-              "Öncelik 2. ve 3. sınıf öğrencilerine verilir; kontenjan kalırsa diğer sınıflar değerlendirilir.",
+              {{json .PriorityText}},
               "Başvuru sırasında güncel transkript yüklenir (PDF, en fazla 10 MB)."
             ]
           },
@@ -44,7 +44,7 @@
       "diyalog": [
         {{json (print "Kamp takvimi: " (index .PhaseDates 1) ". Altı uygulamalı atölye ve kamp ateşinde prototipler bizi bekliyor.")}},
         "Oyun döngüsü, shader temelleri ve ses tasarımını birlikte kuruyoruz. Her çadırda ayrı bir beceri işlenir.",
-        "Yoklama direğine her gün uğra. Devam şartı %80; sertifika ve jam bileti buna bağlı."
+        {{if .AttendanceText}}{{json (print "Her oturumda yoklama var. Jam ve sertifika için en az " .AttendanceText " devam gerekli.")}}{{else}}"Her oturumda yoklama var. Devam durumunu katılımcı panelinden takip edebilirsin."{{end}}
       ],
       "panel": {
         "baslik": "02 · Kamp Ateşi: Eğitim Kampı",
@@ -66,7 +66,7 @@
           },
           {
             "baslik": "Yoklama ve devam şartı",
-            "metin": "Her oturumda QR kod ile yoklama alınır. Game Jam'e katılmak ve katılım belgesi almak için en az %80 devam gerekir."
+            "metin": {{if .AttendanceText}}{{json (print "Her oturumda QR kodla yoklama alınır. Game Jam ve sertifika için en az " .AttendanceText " devam gerekir.")}}{{else}}"Her oturumda QR kodla yoklama alınır. Devam durumunu katılımcı panelinden takip edebilirsin."{{end}}
           }
         ]
       }
@@ -136,7 +136,7 @@
   "siseler": {
     "sise-1": {
       "soru": "Kimler başvurabilir?",
-      "cevap": "Balıkesir Üniversitesi öğrencileri programcı veya tasarımcı kontenjanına bireysel olarak başvurabilir. 2. ve 3. sınıf öğrencilerine öncelik tanınır."
+      "cevap": "Üniversite e-posta adresini doğrulayabilen Balıkesir Üniversitesi öğrencileri kendi kategorilerinde bireysel olarak başvurabilir."
     },
     "sise-2": {
       "soru": "Takım nasıl kurulur?",
@@ -144,7 +144,7 @@
     },
     "sise-3": {
       "soru": "Laptop gerekir mi?",
-      "cevap": "Evet, kamp atölyeleri ve Game Jam boyunca kendi bilgisayarınla çalışman önerilir. İhtiyaç hâlinde laboratuvar desteği sağlanır."
+      "cevap": "Kamp atölyeleri ve Game Jam boyunca kendi bilgisayarınla çalışman önerilir. İhtiyaç hâlinde laboratuvar desteği sağlanır."
     },
     "sise-4": {
       "soru": "Daha önce oyun geliştirme deneyimi şart mı?",
@@ -156,18 +156,18 @@
     },
     "sise-6": {
       "soru": "Devam şartı nedir?",
-      "cevap": "Kamp atölyelerinde QR yoklama ile en az %80 devam şartı aranır. Jam katılımı ve dönem sertifikası bu koşula bağlıdır."
+      "cevap": {{if .AttendanceText}}{{json (print "Kamp atölyelerinde QR kodla yoklama alınır. Jam ve sertifika için en az " .AttendanceText " devam gerekir.")}}{{else}}"Kamp atölyelerinde QR kodla yoklama alınır. Devam durumu katılımcı panelinden takip edilebilir."{{end}}
     }
   },
   "telsiz": {
     "baslangic": [
       "Ada yarım kaldı; fener sönük, kamp kül, volkan uykuda. Birlikte yeniden derleyelim mi?",
-      "Pusula seni dört iskeleye götürür: Liman, Kamp, Volkan ve Kale. İskele yakınına gelince E ile karaya çık."
+      "Pusula seni dört iskeleye götürür: Liman, Kamp, Volkan ve Kale. İskeleye yaklaşınca Karaya çık düğmesini kullan."
     ],
     "ipucu": [
       "Fener Bekçisi: Üst ortadaki pusula şeridi seçili iskeleyi gösterir. Sol üstteki görev günlüğünden hedefi değiştirebilirsin.",
       "Fener Bekçisi: Denizde parlayan altı şişe yüzüyor. Yakınından geçersen sık sorulan bir sorunun yanıtı açılır.",
-      "Fener Bekçisi: Kıyıdaki yedi gizli bug hâlâ tıklanarak yakalanabilir. Açık sudaki şamandıralardan geçersen yarış başlar."
+      "Fener Bekçisi: Açık sudaki şamandıralardan geçersen yarış başlar."
     ],
     "final": [
       "Fener yandı, ateş yükseldi, volkan uyandı ve kale kapısı açıldı. Ada yeniden derlendi; şimdi sıra senin oyununda."

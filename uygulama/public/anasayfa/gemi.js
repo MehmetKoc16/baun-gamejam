@@ -1,6 +1,7 @@
 const TAU = Math.PI * 2;
 const FENER = '#ffd166';
 const ILERI_HIZ = 6, GERI_HIZ = 1.5, DONUS_SURESI = 2.5;
+export const GEMI_TEMAS_YARICAPI = 1.7;
 const adimSuresi = (dt) => dt > 0 ? Math.min(dt, 0.05) : 0;
 const aciFarki = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
@@ -129,7 +130,7 @@ export function gemiOlustur(THREE, secenekler = {}) {
     kalite = 'yuksek', golge = false, tema,
     rota = Array.from({ length: 6 }, (_, i) => [16 * Math.cos(i * TAU / 6), 16 * Math.sin(i * TAU / 6)]),
     hiz = 0.9, olcek = 1, suYuksekligi = () => 0,
-    karaMi = () => false, sinirYaricap = 34
+    engelDerinligi = () => -1, sinirYaricap = 34
   } = secenekler;
   const yuksek = kalite === 'yuksek';
   const grup = new THREE.Group();
@@ -485,25 +486,69 @@ export function gemiOlustur(THREE, secenekler = {}) {
     }
   }
 
+  function kiyiBoyuncaIlerle(mx, mz, dt) {
+    let { x, z } = konum;
+    aday.set(x + mx, 0, z + mz);
+    sinirla(aday, dt);
+    mx = aday.x - x;
+    mz = aday.z - z;
+    const derinlik = engelDerinligi(x, z);
+    if (derinlik <= 0 && engelDerinligi(aday.x, aday.z) <= 0) {
+      konum.copy(aday);
+      return;
+    }
+
+    const e = 0.12;
+    let nx = engelDerinligi(x - e, z) - engelDerinligi(x + e, z);
+    let nz = engelDerinligi(x, z - e) - engelDerinligi(x, z + e);
+    let uzunluk = Math.hypot(nx, nz);
+    if (uzunluk < 1e-6) {
+      // Düz zeminde adanın dışına doğru bir çıkış ara.
+      nx = x || 1e-6;
+      nz = z;
+      uzunluk = Math.hypot(nx, nz);
+    }
+    nx /= uzunluk;
+    nz /= uzunluk;
+    const dik = Math.min(0, mx * nx + mz * nz);
+    mx -= dik * nx;
+    mz -= dik * nz;
+
+    if (derinlik > 0) {
+      const itme = Math.min(2, 0.45 + 3 * derinlik) * dt;
+      const yeniX = x + nx * itme, yeniZ = z + nz * itme;
+      if (engelDerinligi(yeniX, yeniZ) <= derinlik) {
+        x = yeniX;
+        z = yeniZ;
+      }
+    }
+
+    // Teğet adım eğri bir kıyıda tekrar içeri girebilir.
+    const izin = Math.max(0, engelDerinligi(x, z));
+    let oran = 1;
+    if (engelDerinligi(x + mx, z + mz) > izin) {
+      let alt = 0, ust = 1;
+      for (let i = 0; i < 8; i++) {
+        const ara = (alt + ust) / 2;
+        if (engelDerinligi(x + mx * ara, z + mz * ara) <= izin) alt = ara;
+        else ust = ara;
+      }
+      oran = alt;
+    }
+    konum.set(x + mx * oran, 0, z + mz * oran);
+  }
+
   function elleIlerle(dt) {
     const ivme = ileri > 0 ? 7 : 3.4;
-    seyirHizi = clamp((seyirHizi + ileri * ivme * dt) * Math.exp(-1.1 * dt), -GERI_HIZ, ILERI_HIZ);
+    const ivmeOrani = -Math.expm1(-1.1 * dt);
+    seyirHizi = clamp(lerp(seyirHizi, ileri * ivme / 1.1, ivmeOrani), -GERI_HIZ, ILERI_HIZ);
     if (ileri === 0 && Math.abs(seyirHizi) < 0.015) seyirHizi = 0;
     const oran = Math.abs(seyirHizi) / ILERI_HIZ;
-    const acisalHiz = -donus * (0.6 + 0.9 * oran) * (seyirHizi < 0 ? -1 : 1);
+    const acisalHiz = -donus * (0.6 + 0.9 * oran) * (seyirHizi < -0.015 ? -1 : 1);
     yon += acisalHiz * dt;
     const dx = Math.sin(yon), dz = Math.cos(yon);
     const hareket = seyirHizi * dt;
-    aday.set(konum.x + dx * hareket, 0, konum.z + dz * hareket);
-    sinirla(aday, dt);
-    const temas = hareket >= 0 ? 1.6 * olcek : -1.6 * olcek;
-    if (hareket && karaMi(aday.x + dx * temas, aday.z + dz * temas)) {
-      seyirHizi = 0;
-      const geri = -0.3 * Math.sign(hareket);
-      aday.set(konum.x + dx * geri, 0, konum.z + dz * geri);
-      sinirla(aday, 0);
-    }
-    konum.copy(aday);
+    kiyiBoyuncaIlerle(dx * hareket, dz * hareket, dt);
     return acisalHiz * 0.16 * oran;
   }
 
@@ -530,9 +575,9 @@ export function gemiOlustur(THREE, secenekler = {}) {
     uZaman.value = zamanSn;
     const tur = rotaTuru(zamanSn);
     let yalpa = 0;
-    if (elle) {
+    if (elle && dt > 0) {
       yalpa = elleIlerle(dt);
-    } else if (denetimli) {
+    } else if (!elle && denetimli) {
       donusSuresi = Math.min(DONUS_SURESI, donusSuresi + dt);
       const t = donusSuresi / DONUS_SURESI;
       const s = t * t * (3 - 2 * t);
@@ -540,7 +585,7 @@ export function gemiOlustur(THREE, secenekler = {}) {
       yon = ilkYon + aciFarki(ilkYon, hedefYon) * s;
       seyirHizi = lerp(ilkHiz, otomatikHiz, s);
       if (t === 1) rotaOfseti = hedefU - tur;
-    } else {
+    } else if (!elle) {
       const u = sar(tur + rotaOfseti);
       egri.getPointAt(u, konum);
       egri.getTangentAt(u, teget);
@@ -578,6 +623,15 @@ export function gemiOlustur(THREE, secenekler = {}) {
     isiklar[0].renk = renk;
   }
 
+  function konumlandir(x, z, yeniYon, zamanSn) {
+    konum.set(x, 0, z);
+    yon = yeniYon;
+    seyirHizi = 0;
+    girdi({});
+    oncekiZaman = zamanSn;
+    guncelle(zamanSn);
+  }
+
   function yokEt() {
     grup.removeFromParent();
     grup.clear();
@@ -587,7 +641,7 @@ export function gemiOlustur(THREE, secenekler = {}) {
 
   guncelle(0);
   return {
-    grup, isiklar, odakKonumu, guncelle, temaUygula, yokEt, iz, elleKontrol, girdi, takipKamerasi,
+    grup, isiklar, odakKonumu, guncelle, temaUygula, yokEt, iz, elleKontrol, girdi, takipKamerasi, konumlandir,
     get konum() { return grup.getWorldPosition(V(0, 0, 0)); },
     get yon() { return grup.rotation.y; },
     get hiz() { return seyirHizi; }

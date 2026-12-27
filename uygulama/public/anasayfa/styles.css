@@ -1811,6 +1811,30 @@ html.mod-oyun.kara-acik #telsiz-kutu {
   display: none;
 }
 
+[data-klavye-ipucu][hidden] {
+  display: none;
+}
+
+.kucuk-harita {
+  --harita-kara: #376356;
+  position: fixed;
+  top: 11.5rem;
+  right: var(--kenar);
+  width: 150px;
+  height: 150px;
+  background: var(--renk-panel);
+  border: 1px solid var(--renk-vurgu-2);
+  border-radius: 8px;
+}
+
+[data-tema="gunduz"] .kucuk-harita {
+  --harita-kara: #8dad94;
+}
+
+.kucuk-harita[hidden] {
+  display: none;
+}
+
 .oyun-katmani button,
 .oyun-katmani a,
 .oyun-katmani [role="dialog"] {
@@ -2292,6 +2316,11 @@ html.joystick-gorunur .telsiz-kutu {
   font-size: 0.88rem;
 }
 
+#diyalog-devam-btn[hidden] {
+  display: inline-flex !important;
+  visibility: hidden;
+}
+
 .dugme-metin {
   appearance: none;
   margin-left: auto;
@@ -2593,7 +2622,7 @@ html.hareket-azalt .karaya-cik-btn {
     top: 7.45rem;
     left: 0.75rem;
     z-index: 36;
-    width: min(16.5rem, calc(100vw - 1.5rem));
+    width: min(16.5rem, calc(100vw - 7.5rem));
   }
 
   .oyun-gorev.kapali {
@@ -2641,6 +2670,17 @@ html.hareket-azalt .karaya-cik-btn {
 
   html.mod-oyun .hud-ikon-dugme {
     padding: 0;
+  }
+
+  .hud-rozet-etiket {
+    display: none;
+  }
+
+  .kucuk-harita {
+    top: 13.25rem;
+    right: 0.75rem;
+    width: 92px;
+    height: 92px;
   }
 
   .sanal-joystick {
@@ -2695,10 +2735,6 @@ html.hareket-azalt .karaya-cik-btn {
   .telsiz-metin {
     font-size: 0.8rem;
     line-height: 1.35;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .telsiz-kapat,
@@ -2764,6 +2800,22 @@ html.hareket-azalt .karaya-cik-btn {
 
   .mod-secim-izgara {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) and (min-height: 600px) {
+  .sise-kart {
+    top: auto;
+    bottom: 8.1rem;
+    transform: translateX(-50%);
+    max-height: calc(100dvh - 27.85rem);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 599px) {
+  .oyun-katmani:has(.sise-kart:not([hidden])) .kucuk-harita {
+    display: none;
   }
 }
 
