@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
 
+	"app/models"
 	"app/services"
 )
 
@@ -70,23 +72,64 @@ func Applications(r *web.Request) *web.Response {
 		Decision: decision,
 		MinScore: minScore,
 		MaxScore: maxScore,
+		Search:   strings.TrimSpace(params.Get("ara")),
 	}
-	event, rows, categories, isOrg, err := services.From(r).Degerlendirme.ListApplications(r, eventID(r), filter)
+	desk, err := services.From(r).Degerlendirme.ApplicationDesk(r, eventID(r), filter)
 	if err != nil {
 		return respondError(err)
 	}
+	categories := make([]string, 0, len(desk.Quotas))
+	for _, quota := range desk.Quotas {
+		categories = append(categories, quota.Category)
+	}
+	slices.Sort(categories)
+
+	var current *applicationFile
+	if !filter.HasFilters() && params.Get("gorunum") != "kadro" {
+		for _, candidate := range desk.Queue {
+			if candidate.CurrentOutcome != "" {
+				continue
+			}
+			_, file, err := loadApplicationFile(r, candidate.ID)
+			if err != nil {
+				return respondError(err)
+			}
+			current = &file
+			break
+		}
+	}
 	return eventPage("Etkinlik/Basvurular", inertia.Props{
-		"event":          event,
-		"applications":   rows,
-		"categories":     categories,
-		"isOrganizer":    isOrg,
-		"categoryFilter": category,
-		"statusFilter":   status,
-		"classFilter":    classYear,
-		"decisionFilter": decision,
-		"minScoreFilter": minScore,
-		"maxScoreFilter": maxScore,
+		"event":            desk.Event,
+		"applications":     desk.Applications,
+		"categories":       categories,
+		"isOrganizer":      desk.IsOrganizer,
+		"categoryFilter":   category,
+		"statusFilter":     status,
+		"classFilter":      classYear,
+		"decisionFilter":   decision,
+		"minScoreFilter":   minScore,
+		"maxScoreFilter":   maxScore,
+		"searchFilter":     filter.Search,
+		"quotas":           desk.Quotas,
+		"selectedCategory": desk.SelectedCategory,
+		"queue":            desk.Queue,
+		"current":          current,
 	})
+}
+
+type applicationFile struct {
+	Application           services.ApplicationDetail     `json:"application"`
+	CanDownloadTranscript bool                           `json:"canDownloadTranscript"`
+	Evaluation            services.ApplicationEvaluation `json:"evaluation"`
+}
+
+func loadApplicationFile(r *web.Request, appID int64) (models.Event, applicationFile, error) {
+	event, detail, canDownload, err := services.From(r).Basvuru.DetailForEvent(r, eventID(r), appID)
+	if err != nil {
+		return event, applicationFile{}, err
+	}
+	eval, err := services.From(r).Degerlendirme.ApplicationDetail(r, event, detail)
+	return event, applicationFile{detail, canDownload, eval}, err
 }
 
 func ApplicationShow(r *web.Request) *web.Response {
@@ -94,22 +137,24 @@ func ApplicationShow(r *web.Request) *web.Response {
 	if err != nil || appID <= 0 {
 		return web.Abort(http.StatusNotFound)
 	}
-	event, detail, canDownload, err := services.From(r).Basvuru.DetailForEvent(r, eventID(r), appID)
+	event, file, err := loadApplicationFile(r, appID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return web.Abort(http.StatusNotFound)
 	}
 	if err != nil {
 		return respondError(err)
 	}
-	eval, err := services.From(r).Degerlendirme.ApplicationDetail(r, event, detail)
+	desk, err := services.From(r).Degerlendirme.ApplicationDesk(r, event.ID, services.ApplicationFilter{Category: file.Application.Category})
 	if err != nil {
 		return respondError(err)
 	}
 	return eventPage("Etkinlik/BasvuruDetay", inertia.Props{
 		"event":                 event,
-		"application":           detail,
-		"canDownloadTranscript": canDownload,
-		"evaluation":            eval,
+		"application":           file.Application,
+		"canDownloadTranscript": file.CanDownloadTranscript,
+		"evaluation":            file.Evaluation,
+		"queue":                 desk.Queue,
+		"quotas":                desk.Quotas,
 	})
 }
 

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -25,6 +26,11 @@ type ApplicationFilter struct {
 	Decision string
 	MinScore string
 	MaxScore string
+	Search   string
+}
+
+func (f ApplicationFilter) HasFilters() bool {
+	return f.Status != "" || f.Class > 0 || f.Decision != "" || f.MinScore != "" || f.MaxScore != "" || f.Search != ""
 }
 
 type RankedApplication struct {
@@ -304,19 +310,7 @@ func loadRankedApplications(ctx context.Context, event models.Event) ([]RankedAp
 				}
 			}
 		}
-		if a.SubmittedAt != nil && b.SubmittedAt != nil && !a.SubmittedAt.Equal(*b.SubmittedAt) {
-			if a.SubmittedAt.Before(*b.SubmittedAt) {
-				return -1
-			}
-			return 1
-		}
-		if (a.SubmittedAt == nil) != (b.SubmittedAt == nil) {
-			if a.SubmittedAt != nil {
-				return -1
-			}
-			return 1
-		}
-		return cmp.Compare(a.ID, b.ID)
+		return compareSubmission(a, b)
 	})
 
 	for i := range rows {
@@ -325,19 +319,22 @@ func loadRankedApplications(ctx context.Context, event models.Event) ([]RankedAp
 	return rows, nil
 }
 
-func (Degerlendirme) ListApplications(ctx context.Context, eventID int64, filter ApplicationFilter) (models.Event, []RankedApplication, []string, bool, error) {
-	event, err := (Etkinlik{}).Find(ctx, eventID)
-	if err != nil {
-		return event, nil, nil, false, err
+func compareSubmission(a, b RankedApplication) int {
+	switch {
+	case a.SubmittedAt != nil && b.SubmittedAt != nil:
+		if order := a.SubmittedAt.Compare(*b.SubmittedAt); order != 0 {
+			return order
+		}
+	case a.SubmittedAt != nil:
+		return -1
+	case b.SubmittedAt != nil:
+		return 1
 	}
-	categories, err := db.Select[string](ctx, `SELECT category FROM event_quotas WHERE event_id = ? ORDER BY category`, eventID)
-	if err != nil {
-		return event, nil, nil, false, err
-	}
-	all, err := loadRankedApplications(ctx, event)
-	if err != nil {
-		return event, nil, nil, false, err
-	}
+	return cmp.Compare(a.ID, b.ID)
+}
+
+func filterApplications(all []RankedApplication, filter ApplicationFilter) []RankedApplication {
+	search := strings.ToLowerSpecial(unicode.TurkishCase, filter.Search)
 
 	var minCents, maxCents int64
 	hasMin := false
@@ -357,7 +354,12 @@ func (Degerlendirme) ListApplications(ctx context.Context, eventID int64, filter
 
 	filtered := make([]RankedApplication, 0, len(all))
 	for _, item := range all {
-		if filter.Category != "" && item.Category != filter.Category {
+		if search != "" {
+			if !strings.Contains(strings.ToLowerSpecial(unicode.TurkishCase, item.FullName), search) &&
+				!strings.Contains(strings.ToLowerSpecial(unicode.TurkishCase, item.StudentNumber), search) {
+				continue
+			}
+		} else if filter.Category != "" && item.Category != filter.Category {
 			continue
 		}
 		if filter.Status != "" && item.Status != filter.Status {
@@ -384,8 +386,7 @@ func (Degerlendirme) ListApplications(ctx context.Context, eventID int64, filter
 		filtered = append(filtered, item)
 	}
 
-	isOrg, err := models.IsEventOrganizer(ctx, models.CurrentUser(ctx), eventID)
-	return event, filtered, categories, isOrg, err
+	return filtered
 }
 
 func (Degerlendirme) ApplicationDetail(ctx context.Context, event models.Event, detail ApplicationDetail) (ApplicationEvaluation, error) {

@@ -264,6 +264,7 @@ func Web(route *routing.Router, _ *config.Config) {
 				route.Post("/basvurular/{application}/notlar", etkinlik.StoreNote)
 				route.Post("/basvurular/{application}/github-yenile", etkinlik.RefreshGitHub)
 				route.Post("/basvurular/{application}/karar", etkinlik.StoreDecision)
+				route.Post("/basvurular/{application}/degerlendir", etkinlik.ReviewApplication)
 			})
 		})
 		route.Get("/yonetim/istatistik", etkinlik.YearlyStatsIndex)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -204,6 +205,31 @@ func StoreDecision(r *web.Request) *web.Response {
 	}
 	inertia.Flash(r, "notice", "Seçim kararı kaydedildi.")
 	return web.Redirect(management + "/" + strconv.FormatInt(id, 10) + "/basvurular/" + strconv.FormatInt(appID, 10))
+}
+
+func ReviewApplication(r *web.Request) *web.Response {
+	appID, err := r.PathInt("application")
+	if err != nil || appID <= 0 {
+		return web.Abort(http.StatusNotFound)
+	}
+	input, err := r.Bind[services.ApplicationReview]()
+	if err != nil {
+		return respondError(err)
+	}
+	id := eventID(r)
+	result, err := services.From(r).Degerlendirme.ReviewApplication(r, id, appID, input)
+	if db.IsNotFound(err) {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err != nil {
+		return respondError(err)
+	}
+	inertia.Flash(r, "notice", result.Notice)
+	base := management + "/" + strconv.FormatInt(id, 10) + "/basvurular"
+	if result.NextID > 0 {
+		return web.Redirect(base + "/" + strconv.FormatInt(result.NextID, 10))
+	}
+	return web.Redirect(base + "?kategori=" + url.QueryEscape(result.Category) + "&gorunum=kadro")
 }
 
 func SelectionIndex(r *web.Request) *web.Response {
