@@ -6,7 +6,7 @@
 
 | Tür | Yer | Sayı | Sonuç |
 |---|---|---|---|
-| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 231 | Hepsi geçti |
+| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 232 | Hepsi geçti |
 | Birim | `uygulama/services` | 4 | Hepsi geçti |
 | Uçtan uca tarayıcı | `uygulama/tests/e2e/akislar.py` | 11 akış | 11 geçti |
 | Yük ve yazma yarışı | `perf/go/main.go` | 7 sayfa × 4 basamak, 1 yarış | Hata yok |

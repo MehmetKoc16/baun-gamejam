@@ -1,6 +1,10 @@
 package feature_test
 
 import (
+	"net/http/httptest"
+	"os"
+	"regexp"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -66,5 +70,42 @@ func TestGuvenilirVekilTanimliykenXForwardedForKullanilir(t *testing.T) {
 	}
 	if ip != "198.51.100.20" {
 		t.Fatalf("güvenilmeyen kaynakta beklenen IP 198.51.100.20, kaydedilen %q", ip)
+	}
+}
+
+func TestYayinAyarlariCloudflareVeRenderArkasindakiZiyaretciyiBulur(t *testing.T) {
+	// NEDEN: Canlıda liste eksikken herkes tek IP görünüyor, yönlendirmeler http adresine gidiyordu.
+	for _, name := range []string{"render.yaml", "render.ucretli.yaml"} {
+		data, err := os.ReadFile("../../../" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		match := regexp.MustCompile(`key: TRUSTED_PROXIES\s+value: "([^"]+)"`).FindSubmatch(data)
+		if match == nil {
+			t.Fatalf("%s içinde TRUSTED_PROXIES bulunamadı", name)
+		}
+		for _, peer := range []string{"127.0.0.1", "10.201.3.7", "100.64.0.9"} {
+			t.Run(name+"/"+peer, func(t *testing.T) {
+				c := tests.New(t, laraveltest.Env(map[string]string{"TRUSTED_PROXIES": string(match[1])}))
+				// İlk adresi ziyaretçi uydurmuş olabilir; Cloudflare'in eklediği adres geçerlidir.
+				c.WithIP(peer).
+					WithHeader("X-Forwarded-For", "192.0.2.1, 203.0.113.42, 172.68.10.4, 10.201.3.7").
+					PostJSON("/giris", girisFormu("yok@ornek.edu.tr", eskiParola)).
+					AssertUnprocessable()
+				ip, err := db.SelectOne[string](c.Context(),
+					"SELECT host(ip_address) FROM audit_logs WHERE action = ? ORDER BY id DESC LIMIT 1", services.GirisBasarisiz)
+				if err != nil || ip != "203.0.113.42" {
+					t.Fatalf("ziyaretçi IP'si %q, hata %v", ip, err)
+				}
+
+				request := httptest.NewRequest("GET", "http://localhost/profil", nil)
+				request.RemoteAddr = peer + ":4000"
+				request.Header.Set("X-Forwarded-Proto", "https")
+				location := c.WithoutRedirects().Do(request).Header.Get("Location")
+				if !strings.HasPrefix(location, "https://") {
+					t.Fatalf("yönlendirme https değil: %q", location)
+				}
+			})
+		}
 	}
 }

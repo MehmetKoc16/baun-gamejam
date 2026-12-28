@@ -100,9 +100,9 @@ Bu belge, Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu (`uygulama/`) i
 
 | ASVS | Gereksinim | Durum | Kodda Nerede | Kanıtlayan Test | Not |
 |---|---|---|---|---|---|
-| V9.1.1 | Üretim trafiği ve WebSocket bağlantıları HTTPS/WSS üzerinden gider | Kısmen | `render.yaml` (`APP_URL: https://...`, `REVERB_SCHEME: https`, `REVERB_PORT: "443"`) | — | TLS sonlandırması Render kenar katmanında yapılır; gerçek dağıtım doğrulanmadı (`FAZ6-NOTLAR.md`, doğrula) |
+| V9.1.1 | Üretim trafiği ve WebSocket bağlantıları HTTPS/WSS üzerinden gider | Karşılandı | `render.yaml` (`APP_URL: https://...`), HSTS başlığı | — | 28.12.2026'da canlıda bakıldı: `http://` isteği 301 ile `https://` adresine gider, HSTS bir yıl. WebSocket ücretsiz planda yok |
 | V9.1.3 | `Strict-Transport-Security` (HSTS) başlığı | Karşılandı | `uygulama/bootstrap/guvenlik_basliklari.go` | `TestGuvenlikHSTSYalnizHTTPSAdresteGonderilir` | Render kenar vekili eklemiyor (canlıda denetlendi); uygulama `APP_URL` https iken gönderir |
-| V9.2.1 | Güvenilen vekiller (`TRUSTED_PROXIES`) açıkça tanımlıdır | Kısmen | `uygulama/bootstrap/app.go` (`m.Proxies = trustedProxies`), `render.yaml` (`TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12`) | — | Render iç ağ CIDR aralıkları üretimde doğrulanmalı (`FAZ6-NOTLAR.md`, doğrula) |
+| V9.2.1 | Güvenilen vekiller (`TRUSTED_PROXIES`) açıkça tanımlıdır | Karşılandı | `uygulama/bootstrap/app.go` (`m.Proxies = trustedProxies`), `render.yaml` (Render iç ağları ve Cloudflare aralıkları) | `TestYayinAyarlariCloudflareVeRenderArkasindakiZiyaretciyiBulur` | Ziyaretçinin uydurduğu `X-Forwarded-For` değeri yok sayılır. Cloudflare listesi değişirse güncellenmeli |
 | V9.2.4 | Harici API çağrıları (GitHub) zaman aşımı ve kuyruk izolasyonuyla yapılır | Karşılandı | `uygulama/jobs/github_profil.go` (`RefreshGitHubProfile`, `Timeout: 15s`), `uygulama/services/degerlendirme.go` (`FetchGitHubProfile`, `3s` timeout) | `TestKabul21GitHubKesintisindeSistemCalisirVeBasariliYanittaKaydedilir` | Kesintide sistem çökmez, `unavailable` kaydeder |
 
 ---

@@ -11,6 +11,7 @@ Sürüm numaraları fazlara verilen etiketlerdir (depoda git etiketi yok). Tarih
 - Başvurularda sayfalama (25'er) ve dosya yüklerken yüzde göstergesi
 - Depolama kotası (etkinlik / takım / kişi) ve dosya içerik denetimi
 - Arşivden sonra kişisel veri saklama süresi ve otomatik silme
+- Canlıda ziyaretçi IP'sinin doğru okunması (Cloudflare ve Render vekil listesi)
 
 ## v0.8 (24–27.12) — kullanım düzeltmeleri
 - Tek menü ve tema, role göre ilk sayfa, etkinlik yönetiminde sol menü
