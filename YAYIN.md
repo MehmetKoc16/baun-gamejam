@@ -4,9 +4,11 @@ Bu belge, Game Jam platformunu HTTPS üzerinden canlıya almak için iki yolu a�
 
 ## A) Render ile Canlı Yayın
 
+> **Güncel durum:** Canlı site ücretsiz planda tek servisle çalışır (`render.yaml`, `baslat.sh` rolü `tek`). A.1–A.3, kalıcı kullanım için hazır duran ücretli dört servisli düzeni (`render.ucretli.yaml`) anlatır.
+
 ### A.1 Servisler (Faz 6a)
 
-`render.yaml` tek Docker imajından (`uygulama/Dockerfile`) dört servis ve bir veritabanı tanımlar. Rolü `uygulama/baslat.sh` seçer; her servisin `dockerCommand` alanı `/app/baslat <rol>` biçimindedir.
+`render.ucretli.yaml` tek Docker imajından (`uygulama/Dockerfile`) dört servis ve bir veritabanı tanımlar. Rolü `uygulama/baslat.sh` seçer; her servisin `dockerCommand` alanı `/app/baslat <rol>` biçimindedir.
 
 | Servis | Render türü | Komut | Görevi |
 | --- | --- | --- | --- |

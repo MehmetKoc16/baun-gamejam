@@ -4,29 +4,89 @@ Balıkesir Üniversitesi Bilgisayar Mühendisliği, İleri İnternet Programlama
 Kamp ve Game Jam etkinliklerini başvurudan arşive kadar yöneten, sonraki yıllarda da kullanılabilecek
 yapılandırılabilir bir web uygulaması.
 
-> **Durum:** Faz 0–5 tamamlandı (deneme, çekirdek ve güvenlik, başvuru/seçim/kabul, eğitim kampı, Game Jam,
-> sosyal alan/belgeler/bildirim/bütçe/arşiv/istatistik). Sıradaki: Faz 6 (sertleştirme ve teslim). Ayrıntı: [PLAN.md](PLAN.md).
+> **Durum:** Faz 0–6 tamamlandı.
+> **Canlı adres:** https://game-jam-wlzu.onrender.com
+> Ücretsiz plandadır: ilk açılış yaklaşık 1 dk sürebilir, demo verisi her açılışta sıfırlanır, e-posta gönderilmez
+> ([bilinen sınırlar](docs/BILINEN-SINIRLAR.md)).
 
 ## Teknoloji
 | Katman | Seçim |
 |---|---|
-| Backend | Laravel Go (Go) |
+| Backend | Laravel Go v0.3.0 (Go 1.27) |
 | Frontend | Inertia + React + TypeScript + Tailwind |
 | Veritabanı | PostgreSQL 18 |
-| Test | `go test`, Playwright, k6 |
+| Test | `go test` |
+| Yayın | Docker, Render |
 
-Seçimlerin gerekçesi ve fazlar: [PLAN.md](PLAN.md).
+## Yerel kurulum (PowerShell 5.1)
+
+Gerekenler: Go 1.27, Node `^22.18` / `^24.11` / `>=26`, PostgreSQL 18 ve boş bir veritabanı. Komutlar `uygulama` klasöründe çalışır.
+
+```powershell
+Copy-Item .env.example .env
+go run . key:generate
+npm install
+go run . migrate
+go run . db:seed ornek_veri
+npm run dev
+```
+
+- `.env.example` kopyalandıktan sonra `DATABASE_URL`'i kendi veritabanınıza göre düzenleyin. Var olan bir `.env`'in üzerine kopyalamayın.
+- `npm run dev` sunucu, kuyruk işçisi ve Vite'ı birlikte başlatır. Zamanlanmış görevler için ayrı pencerede `go run . schedule:work`.
+- Demo hesapları ve gösterim akışları: [ORNEK-VERI.md](ORNEK-VERI.md).
+- Demo verisi olmadan ilk yönetici: `go run . kullanici:yonetici yonetici@ornek.edu.tr`. Aktivasyon e-postası `storage\app\private\kimlik-postalari\` altına `.eml` olarak düşer.
+
+### Ortam değişkenleri
+
+| Ad | Ne için |
+|---|---|
+| `APP_NAME`, `APP_ENV`, `APP_DEBUG`, `APP_KEY`, `APP_URL` | Uygulama temel ayarları |
+| `DATABASE_URL` | PostgreSQL bağlantısı |
+| `TRUSTED_PROXIES` | Güvenilen ters vekiller |
+| `LOG_CHANNEL`, `LOG_LEVEL` | Günlük |
+| `SESSION_DRIVER`, `SESSION_LIFETIME`, `CACHE_STORE`, `QUEUE_CONNECTION` | Oturum, önbellek, kuyruk |
+| `FILESYSTEM_DISK` | Dosya deposu |
+| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY` | E-posta |
+| `BROADCAST_CONNECTION`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | Canlı duvar (isteğe bağlı; `VITE_REVERB_*` derlemeye gider) |
+| `GAME_SANDBOX_HOST` | Oyunlar için ayrı alan adı (isteğe bağlı) |
+| `DEMO_PAROLA`, `DEMO_SIFIRLA`, `POSTA_GUNLUGE_YAZ` | Yalnız demo/gösterim |
+
+## Test
+
+`uygulama` klasöründe; testler için çalışan PostgreSQL gerekir.
+
+```powershell
+go test ./...
+go vet ./...
+npm run types:check
+npm run build
+```
+
+CI aynı adımları (ve `gofmt` denetimini) çalıştırır: [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## Klasörler
 | Klasör | İçerik |
 |---|---|
-| `uygulama/` | Laravel Go uygulaması (backend, Inertia + React arayüzü, migrasyonlar, `go test` testleri) |
-| `docs/` | Gereksinim özeti, yetki matrisi ve tehdit analizi taslağı |
-| `veritabani/` | Tasarım aşamasından kalma eski taslak (şema, kısıt testleri, ER diyagramı); gerçek şema `uygulama/database/migrations/` içindedir. |
-| `tasarim/` | Ana sayfa için statik tasarım taslakları (A: oyun açılış ekranı + dünya haritası, B: masa oyunu tahtası) |
+| `uygulama/` | Laravel Go uygulaması (backend, Inertia + React arayüzü, migrasyonlar, testler) |
+| `docs/` | API, yedekleme, sınırlar, bağımlılıklar, güvenlik ve gereksinim belgeleri |
+| `veritabani/` | ER diyagramları (gerçek şema) ve karar notları; `sql/` ve `tests/` tasarım aşamasının eski taslağıdır |
+| `perf/` | k6 yük senaryoları |
+| `tasarim/` | Ana sayfa için statik tasarım taslakları |
+| `.github/` | CI tanımı |
 
 ## Belgeler
-- Faz notları: [FAZ0-SONUC.md](FAZ0-SONUC.md), [FAZ1-SAVUNMA.md](FAZ1-SAVUNMA.md), [FAZ2-SAVUNMA.md](FAZ2-SAVUNMA.md), [FAZ3-SAVUNMA.md](FAZ3-SAVUNMA.md), [FAZ4-SAVUNMA.md](FAZ4-SAVUNMA.md), [FAZ5-SAVUNMA.md](FAZ5-SAVUNMA.md)
-- Canlıya alma: [YAYIN.md](YAYIN.md)
-
-Tasarım taslaklarını görmek için ilgili klasördeki `index.html` dosyasını tarayıcıda açın.
+| Konu | Dosya |
+|---|---|
+| Uç noktalar (rotalar) | [docs/API.md](docs/API.md) |
+| ER diyagramı | [veritabani/ER.md](veritabani/ER.md) |
+| Bağımlılıklar | [docs/BAGIMLILIKLAR.md](docs/BAGIMLILIKLAR.md) |
+| Yedekleme ve geri yükleme | [docs/YEDEKLEME.md](docs/YEDEKLEME.md) |
+| Bilinen sınırlar | [docs/BILINEN-SINIRLAR.md](docs/BILINEN-SINIRLAR.md) |
+| Güvenlik kontrol listesi (ASVS) | [docs/guvenlik-kontrol-listesi.md](docs/guvenlik-kontrol-listesi.md) |
+| Tehdit analizi | [docs/tehdit-analizi.md](docs/tehdit-analizi.md) |
+| Yetki matrisi | [docs/yetki-matrisi-taslak.md](docs/yetki-matrisi-taslak.md) |
+| Gereksinim özeti | [docs/gereksinimler-ozet.md](docs/gereksinimler-ozet.md) |
+| Plan ve teknoloji gerekçeleri | [PLAN.md](PLAN.md) |
+| Canlıya alma | [YAYIN.md](YAYIN.md) |
+| Sürüm notları | [CHANGELOG.md](CHANGELOG.md) |
+| Faz notları | [Faz 0](FAZ0-SONUC.md), [1](FAZ1-SAVUNMA.md), [2](FAZ2-SAVUNMA.md), [3](FAZ3-SAVUNMA.md), [4](FAZ4-SAVUNMA.md), [5](FAZ5-SAVUNMA.md), [6](FAZ6-SAVUNMA.md) |
