@@ -585,7 +585,7 @@ function ReviewForm({ base, file, suggestedPosition }: { base: string; file: Can
                             <label key={criterion.id} className="flex min-w-0 items-center justify-between gap-2 text-sm">
                                 <span className="min-w-0 wrap-anywhere">{criterion.label}</span>
                                 <span className="flex max-w-28 shrink-0 items-center overflow-hidden rounded-md border border-cizgi-koyu bg-kart pr-2">
-                                    <input className="min-h-10 w-12 min-w-0 border-0 bg-transparent px-1 text-right" inputMode="decimal"
+                                    <input className="min-h-10 w-14 min-w-0 border-0 bg-transparent px-1 text-right" inputMode="decimal"
                                         value={scores[criterion.id] ?? ''} aria-describedby={errors.score || errors.scores ? 'puan-hatasi' : undefined}
                                         onChange={(e) => setScores({ ...scores, [criterion.id]: e.target.value })} />
                                     <span className="text-xs text-ikincil">/{Number(criterion.max_score).toLocaleString('tr')}</span>

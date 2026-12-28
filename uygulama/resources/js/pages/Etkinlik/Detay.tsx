@@ -227,7 +227,7 @@ export default function Detay({ event, jam_links, preview }: {
                     <section className={`space-y-3 border-t ${borderCls} pt-6`}>
                         <h2 className="font-baslik text-xl font-bold">Sık sorulan sorular</h2>
                         {event.faqs.map(({ question, answer }, index) => (
-                            <details key={index} className={`${subtleCardCls} wrap-anywhere p-4`}>
+                            <details key={index} className={`${subtleCardCls} text-inherit wrap-anywhere p-4`}>
                                 <summary className="cursor-pointer font-semibold">{question}</summary>
                                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{answer}</p>
                             </details>

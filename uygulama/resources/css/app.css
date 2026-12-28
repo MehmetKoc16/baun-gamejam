@@ -345,7 +345,7 @@
     }
 
     .kamusal :where(summary) {
-        color: var(--color-gece-murekkep);
+        color: inherit;
     }
 
     .kamusal :where(hr) {

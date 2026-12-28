@@ -15,7 +15,7 @@ yapılandırılabilir bir web uygulaması.
 | Backend | Laravel Go v0.3.0 (Go 1.27) |
 | Frontend | Inertia + React + TypeScript + Tailwind |
 | Veritabanı | PostgreSQL 18 |
-| Test | `go test` |
+| Test | `go test`, tarayıcı akışları için Python Playwright |
 | Yayın | Docker, Render |
 
 ## Yerel kurulum (PowerShell 5.1)
@@ -70,7 +70,7 @@ CI aynı adımları (ve `gofmt` denetimini) çalıştırır: [.github/workflows/
 | `uygulama/` | Laravel Go uygulaması (backend, Inertia + React arayüzü, migrasyonlar, testler) |
 | `docs/` | API, yedekleme, sınırlar, bağımlılıklar, güvenlik ve gereksinim belgeleri |
 | `veritabani/` | ER diyagramları (gerçek şema) ve karar notları; `sql/` ve `tests/` tasarım aşamasının eski taslağıdır |
-| `perf/` | k6 yük senaryoları |
+| `perf/` | Yük ölçümü (Go) ve sonuçları; isteğe bağlı k6 senaryoları |
 | `tasarim/` | Ana sayfa için statik tasarım taslakları |
 | `.github/` | CI tanımı |
 
@@ -80,6 +80,8 @@ CI aynı adımları (ve `gofmt` denetimini) çalıştırır: [.github/workflows/
 | Uç noktalar (rotalar) | [docs/API.md](docs/API.md) |
 | ER diyagramı | [veritabani/ER.md](veritabani/ER.md) |
 | Bağımlılıklar | [docs/BAGIMLILIKLAR.md](docs/BAGIMLILIKLAR.md) |
+| Test raporu | [docs/TEST-RAPORU.md](docs/TEST-RAPORU.md) |
+| Performans ölçümü | [perf/README.md](perf/README.md) |
 | Yedekleme ve geri yükleme | [docs/YEDEKLEME.md](docs/YEDEKLEME.md) |
 | Bilinen sınırlar | [docs/BILINEN-SINIRLAR.md](docs/BILINEN-SINIRLAR.md) |
 | Güvenlik kontrol listesi (ASVS) | [docs/guvenlik-kontrol-listesi.md](docs/guvenlik-kontrol-listesi.md) |

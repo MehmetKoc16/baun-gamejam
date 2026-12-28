@@ -71,13 +71,18 @@ function SilmeFormu({ action, baslik }: { action: string; baslik: string }) {
     );
 }
 
+// Kayıtlı saatte saniye varsa korunur; yoksa alan yalnız saat ve dakika gösterir.
+function saatAdimi(deger?: string) {
+    return deger && deger.slice(17, 19) !== '00' ? 1 : undefined;
+}
+
 function YemekAlanlari({ yemek, sorumlular }: { yemek?: Yemek; sorumlular: Secenek[] }) {
     const id = useId();
     const eskiSorumlu = yemek?.responsible_user_id && !sorumlular.some((kisi) => kisi.id === yemek.responsible_user_id);
     return (
         <>
             <Alan label="Servis saati" htmlFor={`${id}-zaman`} required>
-                <input id={`${id}-zaman`} name="served_at" type="datetime-local" step={1} className={kontrol}
+                <input id={`${id}-zaman`} name="served_at" type="datetime-local" step={saatAdimi(yemek?.served_at)} className={kontrol}
                     defaultValue={yemek?.served_at.slice(0, 19)} required />
             </Alan>
             <Alan label="Öğün" htmlFor={`${id}-ogun`} required>
@@ -139,11 +144,11 @@ function TahsisAlanlari({ alan, alanlar, takimlar, tahsis }: {
                 </select>
             </Alan>
             <Alan label="Başlangıç" htmlFor={`${id}-baslangic`} required>
-                <input id={`${id}-baslangic`} name="starts_at" type="datetime-local" step={1} className={kontrol}
+                <input id={`${id}-baslangic`} name="starts_at" type="datetime-local" step={saatAdimi(tahsis?.starts_at)} className={kontrol}
                     defaultValue={tahsis?.starts_at.slice(0, 19)} required />
             </Alan>
             <Alan label="Bitiş" htmlFor={`${id}-bitis`} required>
-                <input id={`${id}-bitis`} name="ends_at" type="datetime-local" step={1} className={kontrol}
+                <input id={`${id}-bitis`} name="ends_at" type="datetime-local" step={saatAdimi(tahsis?.ends_at)} className={kontrol}
                     defaultValue={tahsis?.ends_at.slice(0, 19)} required />
             </Alan>
         </>
