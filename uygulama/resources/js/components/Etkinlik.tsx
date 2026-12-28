@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { buttonClass, Errors, inputClass } from './Kimlik';
+import { TarihSaatAlani } from './TarihSaatAlani';
 
 export const management = '/yonetim/etkinlikler';
 export const statuses = { draft: 'Taslak', published: 'Yayında', archived: 'Arşivlendi' };
@@ -47,24 +48,27 @@ export function IdentityFields({ event }: { event?: ManagedEvent }) {
     );
 }
 
-export function DateFields({ event }: { event?: ManagedEvent }) {
+export function DateFields({ event, timeZone }: { event?: ManagedEvent; timeZone?: string }) {
     return (
-        <fieldset className="space-y-3">
+        <fieldset className="space-y-3 border-0 p-0">
             <legend className="font-medium">Aşama tarihleri</legend>
-            <p id="tarih-bicimi" className="text-sm text-ikincil">Saat farkını da girin. Örnek: 2027-03-01T09:00:00+03:00</p>
             <div className="grid gap-3 sm:grid-cols-2">
                 {Object.entries(dates).map(([key, label]) => (
-                    <label key={key} className="block space-y-1">
-                        <span>{label}</span>
-                        <input className={inputClass} aria-describedby="tarih-bicimi" name={key} maxLength={35} defaultValue={event?.[key as keyof StageDates]} required />
-                    </label>
+                    <TarihSaatAlani
+                        key={key}
+                        name={key}
+                        label={label}
+                        timeZone={timeZone}
+                        defaultValue={event?.[key as keyof StageDates]}
+                        required
+                    />
                 ))}
             </div>
         </fieldset>
     );
 }
 
-export function EventFields({ event }: { event?: ManagedEvent }) {
+export function EventFields({ event, timeZone }: { event?: ManagedEvent; timeZone?: string }) {
     return (
         <>
             <IdentityFields event={event} />
@@ -95,7 +99,7 @@ export function EventFields({ event }: { event?: ManagedEvent }) {
                 <span>Kurallar</span>
                 <textarea className={inputClass} name="rules" maxLength={10000} defaultValue={event?.rules} />
             </label>
-            <DateFields event={event} />
+            <DateFields event={event} timeZone={timeZone} />
         </>
     );
 }

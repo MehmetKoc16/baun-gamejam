@@ -82,6 +82,7 @@ type ArchiveSnapshot struct {
 	Organizers       []string            `json:"organizers"`
 	Instructors      []string            `json:"instructors"`
 	Judges           []string            `json:"judges"`
+	ParticipantNames []string            `json:"participant_names"`
 	Program          []ArchiveTraining   `json:"program"`
 	Teams            []ArchiveTeam       `json:"teams"`
 	ResultsPublished bool                `json:"results_published"`
@@ -109,7 +110,7 @@ func redactArchiveSnapshot(s *ArchiveSnapshot) {
 		s.JamTheme.Title = archiveText(s.JamTheme.Title)
 		s.JamTheme.Description = archiveText(s.JamTheme.Description)
 	}
-	for _, names := range [][]string{s.Organizers, s.Instructors, s.Judges} {
+	for _, names := range [][]string{s.Organizers, s.Instructors, s.Judges, s.ParticipantNames} {
 		for i := range names {
 			names[i] = archiveText(names[i])
 		}
@@ -228,7 +229,11 @@ func (Arsiv) Backfill(ctx context.Context, actorID int64) (int, error) {
 
 func publicNames(ctx context.Context, eventID int64, role string) ([]string, error) {
 	names, err := db.Select[string](ctx, `SELECT DISTINCT m.public_name FROM event_memberships m JOIN users u ON u.id = m.user_id
-		WHERE m.event_id = ? AND m.role = ? AND m.revoked_at IS NULL AND u.is_active ORDER BY 1`, eventID, role)
+		WHERE m.event_id = ? AND m.role = ? AND m.revoked_at IS NULL AND u.is_active
+		AND (u.archive_name_consent OR NOT EXISTS (
+			SELECT 1 FROM event_memberships p WHERE p.event_id = m.event_id AND p.user_id = m.user_id
+				AND p.role = 'participant' AND p.revoked_at IS NULL
+		)) ORDER BY 1`, eventID, role)
 	return append([]string{}, names...), err
 }
 
@@ -261,6 +266,13 @@ func buildArchiveSnapshot(tx context.Context, event models.Event) (ArchiveSnapsh
 			return s, nil, err
 		}
 	}
+	s.ParticipantNames, err = db.Select[string](tx, `SELECT m.public_name FROM event_memberships m JOIN users u ON u.id = m.user_id
+		WHERE m.event_id = ? AND m.role = ? AND m.revoked_at IS NULL AND u.is_active AND u.archive_name_consent
+			AND btrim(m.public_name) <> '' ORDER BY m.public_name, m.user_id`, event.ID, models.EventParticipant)
+	if err != nil {
+		return s, nil, err
+	}
+	s.ParticipantNames = append([]string{}, s.ParticipantNames...)
 	program, err := db.Select[ArchiveTraining](tx, `SELECT title, starts_at, ends_at, COALESCE(location, '') AS location
 		FROM trainings WHERE event_id = ? AND status <> 'cancelled' ORDER BY starts_at, id`, event.ID)
 	if err != nil {

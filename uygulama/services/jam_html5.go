@@ -93,10 +93,10 @@ func randomBundleKey() (string, error) {
 
 // extractHTML5Zip yüklenen HTML5 zip paketini güvenlik kurallarına göre doğrular
 // ve private depolama diskinde rastgele bir sürüm klasörüne açar.
-func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, writtenKeys []string, err error) {
+func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, writtenKeys []string, expandedBytes int64, err error) {
 	zr, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))
 	if err != nil {
-		return "", nil, eventInput("file", "HTML5 paketi geçerli bir ZIP arşivi olmalıdır.")
+		return "", nil, 0, eventInput("file", "HTML5 paketi geçerli bir ZIP arşivi olmalıdır.")
 	}
 
 	type unpackedFile struct {
@@ -110,7 +110,7 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 
 	for _, f := range zr.File {
 		if f.Mode()&os.ModeSymlink != 0 {
-			return "", nil, eventInput("file", "HTML5 paketi sembolik bağ içeremez.")
+			return "", nil, 0, eventInput("file", "HTML5 paketi sembolik bağ içeremez.")
 		}
 		rawName := f.Name
 		if strings.HasSuffix(rawName, "/") {
@@ -118,7 +118,7 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 			trimmed := strings.TrimSuffix(rawName, "/")
 			if trimmed != "" {
 				if _, ok := CleanHTML5Path(trimmed); !ok {
-					return "", nil, eventInput("file", "HTML5 paketi geçersiz klasör yolu içeriyor.")
+					return "", nil, 0, eventInput("file", "HTML5 paketi geçersiz klasör yolu içeriyor.")
 				}
 			}
 			continue
@@ -126,33 +126,33 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 
 		cleanPath, ok := CleanHTML5Path(rawName)
 		if !ok {
-			return "", nil, eventInput("file", "HTML5 paketi geçersiz dosya yolu içeriyor (mutlak yol veya .. kullanılamaz).")
+			return "", nil, 0, eventInput("file", "HTML5 paketi geçersiz dosya yolu içeriyor (mutlak yol veya .. kullanılamaz).")
 		}
 		if _, allowed := HTML5ContentType(cleanPath); !allowed {
-			return "", nil, eventInput("file", fmt.Sprintf("HTML5 paketinde izin verilmeyen dosya uzantısı: %s", cleanPath))
+			return "", nil, 0, eventInput("file", fmt.Sprintf("HTML5 paketinde izin verilmeyen dosya uzantısı: %s", cleanPath))
 		}
 		if seen[cleanPath] {
-			return "", nil, eventInput("file", "HTML5 paketinde yinelenen dosya yolu bulunuyor.")
+			return "", nil, 0, eventInput("file", "HTML5 paketinde yinelenen dosya yolu bulunuyor.")
 		}
 		seen[cleanPath] = true
 
 		if len(files) >= models.MaxHTML5FileCount {
-			return "", nil, eventInput("file", fmt.Sprintf("HTML5 paketi en fazla %d dosya içerebilir.", models.MaxHTML5FileCount))
+			return "", nil, 0, eventInput("file", fmt.Sprintf("HTML5 paketi en fazla %d dosya içerebilir.", models.MaxHTML5FileCount))
 		}
 
 		rc, err := f.Open()
 		if err != nil {
-			return "", nil, eventInput("file", "HTML5 paketi içeriği okunamadı.")
+			return "", nil, 0, eventInput("file", "HTML5 paketi içeriği okunamadı.")
 		}
 		remaining := int64(models.MaxHTML5UnpackedBytes) - totalBytes
 		data, readErr := io.ReadAll(io.LimitReader(rc, remaining+1))
 		_ = rc.Close()
 		if readErr != nil {
-			return "", nil, eventInput("file", "HTML5 paketi içeriği okunamadı.")
+			return "", nil, 0, eventInput("file", "HTML5 paketi içeriği okunamadı.")
 		}
 		totalBytes += int64(len(data))
 		if totalBytes > models.MaxHTML5UnpackedBytes {
-			return "", nil, eventInput("file", "HTML5 paketinin açılmış toplam boyutu en fazla 60 MB olabilir.")
+			return "", nil, 0, eventInput("file", "HTML5 paketinin açılmış toplam boyutu en fazla 60 MB olabilir.")
 		}
 
 		if cleanPath == "index.html" {
@@ -162,12 +162,12 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 	}
 
 	if !hasRootIndex {
-		return "", nil, eventInput("file", "HTML5 paketinin kök dizininde index.html bulunmalıdır.")
+		return "", nil, 0, eventInput("file", "HTML5 paketinin kök dizininde index.html bulunmalıdır.")
 	}
 
 	key, err := randomBundleKey()
 	if err != nil {
-		return "", nil, err
+		return "", nil, 0, err
 	}
 
 	disk := storage.From(ctx)
@@ -178,9 +178,9 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 			for _, k := range written {
 				_ = disk.Delete(ctx, k)
 			}
-			return "", nil, err
+			return "", nil, 0, err
 		}
 		written = append(written, sk)
 	}
-	return key, written, nil
+	return key, written, totalBytes, nil
 }

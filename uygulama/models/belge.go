@@ -15,10 +15,11 @@ const (
 	NotificationCertificate  = "sertifika"
 	NotificationReminder     = "hatirlatma"
 
-	MailKindAnnouncement       = "duyuru"
-	MailKindTrainingReminder   = "hatirlatma_egitim"
-	MailKindSubmissionReminder = "hatirlatma_teslim"
-	MailKindJuryReminder       = "juri_hatirlatma"
+	MailKindAnnouncement        = "duyuru"
+	MailKindTrainingReminder    = "hatirlatma_egitim"
+	MailKindSubmissionReminder  = "hatirlatma_teslim"
+	MailKindApplicationReminder = "hatirlatma_basvuru"
+	MailKindJuryReminder        = "juri_hatirlatma"
 
 	DefaultReminderHours = 24
 	MaxReminderHours     = 168

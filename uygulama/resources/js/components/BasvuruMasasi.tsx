@@ -1,6 +1,6 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { Dugme, DurumRozeti, Kart, dugmeSiniflari, type RozetTon } from './Arayuz';
+import { Dugme, DurumRozeti, Kart, Uyari, dugmeSiniflari, type RozetTon } from './Arayuz';
 import { management, type ManagedEvent } from './Etkinlik';
 import { inputClass, Shell } from './Kimlik';
 
@@ -87,6 +87,7 @@ type Evaluation = {
     current_outcome: string;
     waitlist_position: number | null;
     selection_open: boolean;
+    data_purged: boolean;
 };
 
 
@@ -128,6 +129,15 @@ export type ApplicationFilters = {
     searchFilter?: string;
 };
 
+export type ApplicationPagination = {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+    from: number;
+    to: number;
+};
+
 type DeskProps = {
     event: ManagedEvent;
     isOrganizer: boolean;
@@ -137,7 +147,24 @@ type DeskProps = {
     current: CandidateFile | null;
     applications?: CandidateRow[] | null;
     filters?: ApplicationFilters;
+    pagination?: ApplicationPagination;
+    sort?: string;
+    dir?: string;
+    rosterView?: boolean;
 };
+
+const sortOptions = [
+    { value: 'oncelik', label: 'Öncelik sırası' },
+    { value: 'puan', label: 'Puan' },
+    { value: 'ad', label: 'Ad' },
+    { value: 'tarih', label: 'Başvuru tarihi' },
+    { value: 'sinif', label: 'Sınıf' },
+] as const;
+
+const dirOptions = [
+    { value: 'azalan', label: 'Azalan' },
+    { value: 'artan', label: 'Artan' },
+] as const;
 
 const categories: Record<string, string> = { programci: 'Programcı', tasarimci: 'Tasarımcı', ses: 'Ses' };
 const statuses: Record<string, string> = { submitted: 'Gönderildi', withdrawn: 'Geri çekildi', draft: 'Taslak' };
@@ -170,7 +197,31 @@ function categoryHref(base: string, category: string, roster = false) {
     return `${base}?${query}`;
 }
 
-function SearchTools({ base, filters, isOrganizer }: { base: string; filters: ApplicationFilters; isOrganizer: boolean }) {
+function listHref(
+    base: string,
+    filters: ApplicationFilters,
+    opts: { category?: string; roster?: boolean; sort?: string; dir?: string; page?: number },
+) {
+    const query = new URLSearchParams();
+    const search = filters.searchFilter?.trim() ?? '';
+    if (!search && opts.category) query.set('kategori', opts.category);
+    if (opts.roster) query.set('gorunum', 'kadro');
+    if (search) query.set('ara', search);
+    if (filters.statusFilter) query.set('durum', filters.statusFilter);
+    if (filters.classFilter) query.set('sinif', String(filters.classFilter));
+    if (filters.decisionFilter) query.set('karar', filters.decisionFilter);
+    if (filters.minScoreFilter) query.set('min_puan', filters.minScoreFilter);
+    if (filters.maxScoreFilter) query.set('max_puan', filters.maxScoreFilter);
+    if (opts.sort) query.set('sirala', opts.sort);
+    if (opts.dir) query.set('yon', opts.dir);
+    if (opts.page && opts.page > 1) query.set('sayfa', String(opts.page));
+    const qs = query.toString();
+    return qs ? `${base}?${qs}` : base;
+}
+
+function SearchTools({ base, filters, isOrganizer, sort, dir }: {
+    base: string; filters: ApplicationFilters; isOrganizer: boolean; sort: string; dir: string;
+}) {
     const [open, setOpen] = useState(false);
 
     return (
@@ -182,6 +233,8 @@ function SearchTools({ base, filters, isOrganizer }: { base: string; filters: Ap
             onSuccess={() => setOpen(false)}
         >
             <input type="hidden" name="kategori" value={filters.categoryFilter ?? ''} />
+            <input type="hidden" name="sirala" value={sort} />
+            <input type="hidden" name="yon" value={dir} />
             <input type="search" name="ara" enterKeyHint="search" aria-label="Ad ya da öğrenci no ara"
                 placeholder="Ad ya da öğrenci no ara" defaultValue={filters.searchFilter} className={`${inputClass} min-w-0 flex-1 sm:w-60`} />
             <Dugme aria-expanded={open} aria-controls="basvuru-suzgecleri" onClick={() => setOpen(!open)}>Süz</Dugme>
@@ -295,24 +348,79 @@ function CandidateTabs({ base, queue, current }: { base: string; queue: Candidat
     );
 }
 
-function CandidateGrid({ base, quota, queue, results, clearCategory }: {
-    base: string; quota?: Quota; queue: QueueRow[]; results?: CandidateRow[]; clearCategory?: string;
+function CandidateGrid({ base, quota, queue, results, clearCategory, filters, pagination, sort, dir, rosterView }: {
+    base: string;
+    quota?: Quota;
+    queue: QueueRow[];
+    results?: CandidateRow[];
+    clearCategory?: string;
+    filters: ApplicationFilters;
+    pagination?: ApplicationPagination;
+    sort: string;
+    dir: string;
+    rosterView: boolean;
 }) {
     const rows = results ?? queue;
+    const total = pagination?.total ?? rows.length;
+    const totalPages = pagination?.total_pages ?? 1;
+    const page = pagination?.page ?? 1;
+    const from = pagination?.from ?? (rows.length > 0 ? 1 : 0);
+    const to = pagination?.to ?? rows.length;
+    const isRoster = !results;
+    const keepRoster = isRoster && Boolean(rosterView || (quota && quota.pending > 0));
+    const activeCategory = isRoster ? (quota?.category ?? clearCategory) : filters.categoryFilter;
+
+    function hrefFor(next: { sort?: string; dir?: string; page?: number }) {
+        return listHref(base, filters, {
+            category: activeCategory,
+            roster: keepRoster,
+            sort: next.sort ?? sort,
+            dir: next.dir ?? dir,
+            page: next.page,
+        });
+    }
+
     return (
         <Kart className="space-y-4 p-5 sm:p-7" padding="none">
             {results ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-baslik text-2xl font-extrabold">{rows.length} sonuç</h2>
+                    <h2 className="font-baslik text-2xl font-extrabold">{total} sonuç</h2>
                     <Link className={dugmeSiniflari()} href={clearCategory ? categoryHref(base, clearCategory) : base}>Süzgeci temizle</Link>
                 </div>
             ) : quota && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 className="font-baslik text-2xl font-extrabold sm:text-3xl">{categoryLabel(quota.category)} kadrosu{rows.length > 0 && !quota.pending ? ' tamam' : ''}</h2>
-                        <p className="mt-1 text-ikincil">{quota.selected} asil, {quota.waitlisted} yedek, {quota.rejected} ret.{rows.length > 0 && ' Bir kişiye basınca dosyası açılır.'}</p>
+                        <h2 className="font-baslik text-2xl font-extrabold sm:text-3xl">{categoryLabel(quota.category)} kadrosu{total > 0 && !quota.pending ? ' tamam' : ''}</h2>
+                        <p className="mt-1 text-ikincil">{quota.selected} asil, {quota.waitlisted} yedek, {quota.rejected} ret.{total > 0 && ' Bir kişiye basınca dosyası açılır.'}</p>
                     </div>
                     {quota.pending > 0 && <Link className={dugmeSiniflari()} href={categoryHref(base, quota.category)}>Kararsızları incele</Link>}
+                </div>
+            )}
+            {total > 0 && (
+                <div className="flex flex-wrap items-end justify-between gap-3 border-t border-cizgi pt-3">
+                    <p className="text-sm text-ikincil">{from}–{to} / {total} aday</p>
+                    <div className="flex flex-wrap items-end gap-2 text-sm">
+                        <label className="grid min-w-0 gap-1">
+                            <span className="text-xs text-ikincil">Sırala</span>
+                            <select
+                                className={inputClass}
+                                value={sort}
+                                onChange={(e) => router.get(hrefFor({ sort: e.target.value, dir: '', page: 1 }))}
+                            >
+                                {sortOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                            </select>
+                        </label>
+                        <label className="grid min-w-0 gap-1">
+                            <span className="text-xs text-ikincil">Yön</span>
+                            <select
+                                className={inputClass}
+                                value={dir}
+                                onChange={(e) => router.get(hrefFor({ dir: e.target.value, page: 1 }))}
+                            >
+                                {dirOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                            </select>
+                        </label>
+                    </div>
                 </div>
             )}
             {rows.length === 0 ? (
@@ -331,6 +439,21 @@ function CandidateGrid({ base, quota, queue, results, clearCategory }: {
                         </li>
                     ))}
                 </ul>
+            )}
+            {totalPages > 1 && (
+                <nav aria-label="Sayfalama" className="flex flex-wrap items-center justify-between gap-2 border-t border-cizgi pt-3">
+                    {page > 1 ? (
+                        <Link className={dugmeSiniflari('ikincil', 'sm')} href={hrefFor({ page: page - 1 })}>Önceki</Link>
+                    ) : (
+                        <Dugme size="sm" disabled>Önceki</Dugme>
+                    )}
+                    <span className="text-sm text-ikincil">Sayfa {page} / {totalPages}</span>
+                    {page < totalPages ? (
+                        <Link className={dugmeSiniflari('ikincil', 'sm')} href={hrefFor({ page: page + 1 })}>Sonraki</Link>
+                    ) : (
+                        <Dugme size="sm" disabled>Sonraki</Dugme>
+                    )}
+                </nav>
             )}
         </Kart>
     );
@@ -356,7 +479,7 @@ function CandidateInfo({ file, href }: { file: CandidateFile; href: string }) {
             <p className="mt-2 text-base text-ikincil">{app.faculty_name}, {app.department_name}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium">
                 <span className="rounded-md bg-zemin-ikincil px-2.5 py-1.5">{app.class_year}. sınıf</span>
-                <span className="rounded-md bg-zemin-ikincil px-2.5 py-1.5">GNO {app.grade_average.replace('.', ',')}</span>
+                {!evaluation.data_purged && <span className="rounded-md bg-zemin-ikincil px-2.5 py-1.5">GNO {app.grade_average.replace('.', ',')}</span>}
                 {profile?.status === 'ok' && <span className="rounded-md bg-zemin-ikincil px-2.5 py-1.5">GitHub: {profile.public_repos} depo</span>}
                 {evaluation.priority_class && <span className="rounded-md bg-vurgu-acik px-2.5 py-1.5 text-vurgu-koyu">Öncelikli sınıf</span>}
                 {evaluation.previously_rejected && <span className="rounded-md bg-uyari-zemin px-2.5 py-1.5 text-uyari">Önceki yıl reddedildi</span>}
@@ -365,6 +488,7 @@ function CandidateInfo({ file, href }: { file: CandidateFile; href: string }) {
                     <a className="inline-flex min-h-10 items-center px-1 underline" href={`${href}/transkript`}>Transkripti aç</a>
                 )}
             </div>
+            {evaluation.data_purged && <Uyari className="mt-4">Kişisel veriler saklama süresi dolduğu için silindi.</Uyari>}
             {answers.length === 0 ? <p className="mt-5 text-ikincil">Formda yanıt yok.</p> : (
                 <dl className="mt-5 space-y-4">
                     {answers.map((answer) => (
@@ -383,9 +507,9 @@ function CandidateInfo({ file, href }: { file: CandidateFile; href: string }) {
                 </summary>
                 <div className="space-y-4 pt-2 text-sm">
                     <dl className="grid gap-2 sm:grid-cols-2">
-                        <div><dt className="text-ikincil">E-posta</dt><dd>{app.university_email}</dd></div>
-                        <div><dt className="text-ikincil">Telefon</dt><dd>{app.phone}</dd></div>
-                        <div><dt className="text-ikincil">Öğrenci no</dt><dd>{app.student_number}</dd></div>
+                        {!evaluation.data_purged && <div><dt className="text-ikincil">E-posta</dt><dd>{app.university_email}</dd></div>}
+                        {!evaluation.data_purged && <div><dt className="text-ikincil">Telefon</dt><dd>{app.phone}</dd></div>}
+                        {!evaluation.data_purged && <div><dt className="text-ikincil">Öğrenci no</dt><dd>{app.student_number}</dd></div>}
                         <div><dt className="text-ikincil">Form sürümü</dt><dd>v{app.form_version_no}</dd></div>
                         <div><dt className="text-ikincil">Toplam puan</dt><dd>{evaluation.has_score ? `${evaluation.total_score.replace('.', ',')} / 100` : 'Henüz puanlanmadı'}</dd></div>
                     </dl>
@@ -556,7 +680,10 @@ function CandidateFileView({ base, file, queue }: { base: string; file: Candidat
     );
 }
 
-export default function BasvuruMasasi({ event, isOrganizer, selectedCategory, quotas, queue, current, applications, filters = {} }: DeskProps) {
+export default function BasvuruMasasi({
+    event, isOrganizer, selectedCategory, quotas, queue, current, applications, filters = {},
+    pagination, sort = 'oncelik', dir = 'artan', rosterView = false,
+}: DeskProps) {
     const base = `${management}/${event.id}/basvurular`;
     const quotaList = quotas ?? [];
     const candidates = queue ?? [];
@@ -564,12 +691,13 @@ export default function BasvuruMasasi({ event, isOrganizer, selectedCategory, qu
         || filters.decisionFilter || filters.minScoreFilter || filters.maxScoreFilter);
     return (
         <Shell title={`${event.name} — Başvurular`} actions={
-            <SearchTools key={JSON.stringify(filters)} base={base} filters={filters} isOrganizer={isOrganizer} />
+            <SearchTools key={JSON.stringify({ filters, sort, dir })} base={base} filters={filters} isOrganizer={isOrganizer} sort={sort} dir={dir} />
         }>
             <QuotaCards key={selectedCategory} base={base} quotas={quotaList} selectedCategory={selectedCategory} />
             {current ? <CandidateFileView key={current.application.id} base={base} file={current} queue={candidates} /> : (
                 <CandidateGrid base={base} quota={quotaList.find((quota) => quota.category === selectedCategory)}
-                    queue={candidates} results={filtered ? applications ?? [] : undefined} clearCategory={filters.categoryFilter} />
+                    queue={candidates} results={filtered ? applications ?? [] : undefined} clearCategory={filters.categoryFilter}
+                    filters={filters} pagination={pagination} sort={sort} dir={dir} rosterView={rosterView} />
             )}
         </Shell>
     );

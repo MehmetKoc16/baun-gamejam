@@ -28,6 +28,10 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	}).EveryMinute()
 	s.Call("planli-duyurular", PublishDueAnnouncements).EveryMinute()
 	s.Call("hatirlatmalar", QueueReminders).EveryFiveMinutes()
+	s.Call("kisisel-veri-saklama", func(ctx context.Context) error {
+		_, err := services.From(ctx).Basvuru.ApplyRetention(ctx)
+		return err
+	}).Daily()
 }
 
 func PublishDueAnnouncements(ctx context.Context) error {

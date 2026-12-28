@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"html"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -31,7 +32,8 @@ type mailTemplateSpec struct {
 }
 
 var mailTemplateKinds = []string{models.MailKindAnnouncement, models.MailKindTrainingReminder,
-	models.MailKindSubmissionReminder, models.MailKindScheduleChange, models.MailKindAttendanceWarning, models.MailKindJuryReminder}
+	models.MailKindSubmissionReminder, models.MailKindApplicationReminder, models.MailKindScheduleChange,
+	models.MailKindAttendanceWarning, models.MailKindJuryReminder}
 
 var mailTemplateSpecs = map[string]mailTemplateSpec{
 	models.MailKindAnnouncement: {
@@ -51,6 +53,12 @@ var mailTemplateSpecs = map[string]mailTemplateSpec{
 		Placeholders:   []string{"etkinlik", "ad_soyad", "son_tarih", "baglanti"},
 		DefaultSubject: "{{etkinlik}} — Oyun teslim süresi yaklaşıyor",
 		DefaultBody:    "Merhaba {{ad_soyad}},\n\nTakımınız henüz bir sürüm teslim etmedi. Son teslim tarihi: {{son_tarih}}.\n\nTakım çalışma alanı: {{baglanti}}",
+	},
+	models.MailKindApplicationReminder: {
+		Label:          "Başvuru tamamlama hatırlatması",
+		Placeholders:   []string{"etkinlik", "son_tarih", "baglanti"},
+		DefaultSubject: "{{etkinlik}} — Başvuru süresi yaklaşıyor",
+		DefaultBody:    "{{etkinlik}} başvurunuzu henüz tamamlamadınız. Son başvuru tarihi: {{son_tarih}}.\n\nBaşvurunuzu tamamlamak için: {{baglanti}}",
 	},
 	models.MailKindScheduleChange: {
 		Label:          "Eğitim programı değişikliği",
@@ -265,7 +273,12 @@ func (Bildirim) MailTemplates(ctx context.Context, eventID int64) (MailTemplates
 				item.Custom, item.Subject, item.Body = true, *tpl.Subject, *tpl.Body
 			}
 		}
-		preview := renderMail(item.Subject, item.Body, mailPreviewValues)
+		values := mailPreviewValues
+		if kind == models.MailKindApplicationReminder {
+			values = maps.Clone(mailPreviewValues)
+			values["baglanti"] = "https://ornek.edu.tr/etkinlikler/ornek-game-jam/basvuru"
+		}
+		preview := renderMail(item.Subject, item.Body, values)
 		item.PreviewSubject, item.PreviewText = preview.Subject, preview.Text
 		view.Templates = append(view.Templates, item)
 	}
@@ -291,7 +304,11 @@ func (Bildirim) SaveMailTemplate(ctx context.Context, eventID int64, kind, subje
 		if err != nil {
 			return err
 		}
-		if err := validatePlaceholders("body", cleanBody, spec.Placeholders, "baglanti"); err != nil {
+		required := []string{"baglanti"}
+		if kind == models.MailKindApplicationReminder {
+			required = spec.Placeholders
+		}
+		if err := validatePlaceholders("body", cleanBody, spec.Placeholders, required...); err != nil {
 			return err
 		}
 		subjectArg, bodyArg = &cleanSubject, &cleanBody

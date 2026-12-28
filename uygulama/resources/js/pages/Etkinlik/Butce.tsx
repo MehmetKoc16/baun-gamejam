@@ -4,6 +4,7 @@ import { management, type EventSummary } from '../../components/Etkinlik';
 import { DisaAktarBaglantilari } from '../../components/Grafik';
 import { localDate } from '../../components/Hakedis';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { YuklemeDurumu } from '../../components/YuklemeDurumu';
 
 type Sponsor = {
     id: number;
@@ -86,13 +87,14 @@ const categories: Record<string, string> = {
 function MoneyForm({ action, method = 'post', label, children }: { action: string; method?: 'post' | 'put'; label: string; children: ReactNode }) {
     return (
         <Form action={action} method={method} className="space-y-2" options={{ preserveScroll: true }}>
-            {({ processing, errors }) => (
+            {({ processing, progress, errors }) => (
                 <>
                     <Errors errors={errors} />
                     <div className="flex flex-wrap items-end gap-3">
                         {children}
                         <button className={buttonClass} type="submit" disabled={processing}>{label}</button>
                     </div>
+                    <YuklemeDurumu progress={progress} />
                 </>
             )}
         </Form>

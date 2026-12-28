@@ -1,8 +1,12 @@
 import { Form, Link, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { dugmeSiniflari } from '../../components/Arayuz';
 import { EventErrors, management, Submit, type EventSummary } from '../../components/Etkinlik';
 import { buttonClass, inputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
+import { TarihSaatAlani } from '../../components/TarihSaatAlani';
+import { YuklemeDurumu } from '../../components/YuklemeDurumu';
+import { dateToRfc3339 } from '../../components/zaman';
 
 type InstructorItem = {
     id: number;
@@ -150,6 +154,17 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
     const questions = detail.questions ?? [];
     const attendanceSessions = detail.attendance_sessions ?? [];
 
+    const [opensAt, setOpensAt] = useState(training.starts_at);
+    const [closesAt, setClosesAt] = useState(training.ends_at);
+    const [lateAfter, setLateAfter] = useState('');
+
+    function hizliYoklamaDoldur() {
+        const now = Date.now();
+        setOpensAt(dateToRfc3339(new Date(now), timeZone));
+        setClosesAt(dateToRfc3339(new Date(now + 15 * 60000), timeZone));
+        setLateAfter(dateToRfc3339(new Date(now + 5 * 60000), timeZone));
+    }
+
     const materialForm = useForm<{
         title: string;
         kind: MaterialItem['kind'];
@@ -229,23 +244,43 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                         </ul>
                     )}
                     {event.status !== 'archived' && training.status !== 'cancelled' && (
-                        <Form action={`${trainingBase}/yoklama`} method="post" className="max-w-2xl space-y-3 rounded-lg border border-cizgi bg-kart p-4">
+                        <Form action={`${trainingBase}/yoklama`} method="post" className="max-w-3xl space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                             {({ processing }) => (
                                 <>
-                                    <h3 className="text-sm font-semibold">Yeni yoklama oturumu aç</h3>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 className="text-sm font-semibold">Yeni yoklama oturumu aç</h3>
+                                        <button
+                                            type="button"
+                                            className={dugmeSiniflari('ikincil', 'sm')}
+                                            onClick={hizliYoklamaDoldur}
+                                        >
+                                            Şimdi başlat · 15 dk · 5 dk sonra geç
+                                        </button>
+                                    </div>
                                     <div className="grid gap-3 sm:grid-cols-3">
-                                        <label className="block space-y-1 text-sm">
-                                            <span>Açılış (RFC3339)</span>
-                                            <input className={inputClass} name="opens_at" defaultValue={training.starts_at} required />
-                                        </label>
-                                        <label className="block space-y-1 text-sm">
-                                            <span>Kapanış (RFC3339)</span>
-                                            <input className={inputClass} name="closes_at" defaultValue={training.ends_at} required />
-                                        </label>
-                                        <label className="block space-y-1 text-sm">
-                                            <span>Geç kalma (isteğe bağlı)</span>
-                                            <input className={inputClass} name="late_after" placeholder="RFC3339" />
-                                        </label>
+                                        <TarihSaatAlani
+                                            name="opens_at"
+                                            label="Açılış"
+                                            timeZone={timeZone}
+                                            value={opensAt}
+                                            onChange={(rfc) => setOpensAt(rfc)}
+                                            required
+                                        />
+                                        <TarihSaatAlani
+                                            name="closes_at"
+                                            label="Kapanış"
+                                            timeZone={timeZone}
+                                            value={closesAt}
+                                            onChange={(rfc) => setClosesAt(rfc)}
+                                            required
+                                        />
+                                        <TarihSaatAlani
+                                            name="late_after"
+                                            label="Geç kalma (isteğe bağlı)"
+                                            timeZone={timeZone}
+                                            value={lateAfter}
+                                            onChange={(rfc) => setLateAfter(rfc)}
+                                        />
                                     </div>
                                     <Submit processing={processing}>Yoklama oturumu aç</Submit>
                                 </>
@@ -362,6 +397,7 @@ export default function Egitim({ detail }: { detail: TrainingDetail }) {
                                 />
                             </label>
                         )}
+                        <YuklemeDurumu progress={materialForm.progress} />
                         <button type="submit" className={buttonClass} disabled={materialForm.processing}>
                             Materyal yükle
                         </button>

@@ -129,6 +129,7 @@ type TeamWorkspaceView struct {
 	Devlogs                     []DevlogView             `json:"devlogs"`
 	SupportRequests             []SupportRequestView     `json:"support_requests"`
 	GameSummary                 *TeamGameSummary         `json:"game_summary"`
+	WorkspaceAllocation         *TeamWorkspaceAllocation `json:"workspace_allocation"`
 }
 
 func teamSizeBoundsSetting(ctx context.Context, eventID int64) (minSize, maxSize int, hasBounds bool, err error) {
@@ -1186,6 +1187,12 @@ func (Jam) TeamWorkspace(ctx context.Context, slug string, requestedTeamID int64
 		return TeamWorkspaceView{}, err
 	}
 
+	now := date.Now(ctx)
+	allocation, err := currentTeamWorkspace(ctx, access.Event.ID, access.TeamID, now)
+	if err != nil {
+		return TeamWorkspaceView{}, err
+	}
+
 	return TeamWorkspaceView{
 		Event: EventSummary{
 			ID:        access.Event.ID,
@@ -1198,7 +1205,7 @@ func (Jam) TeamWorkspace(ctx context.Context, slug string, requestedTeamID int64
 		RulesText:                   access.Event.Rules,
 		JamStartsAt:                 access.Event.JamStartsAt,
 		EffectiveSubmissionDeadline: deadline,
-		ServerNow:                   date.Now(ctx),
+		ServerNow:                   now,
 		Theme:                       theme,
 		Team: ActiveTeamView{
 			ID:            teamRow.ID,
@@ -1210,15 +1217,16 @@ func (Jam) TeamWorkspace(ctx context.Context, slug string, requestedTeamID int64
 			Members:       members,
 			MissingByCat:  map[string]int{},
 		},
-		LogoURL:         logoURL,
-		CanEdit:         access.Event.Status != models.EventArchived && (access.IsParticipant || access.IsOrganizer),
-		IsOrganizer:     access.IsOrganizer,
-		IsParticipant:   access.IsParticipant,
-		CreativeInputs:  creativeGroups,
-		Tasks:           tasks,
-		Devlogs:         devlogs,
-		SupportRequests: supports,
-		GameSummary:     gameSummary,
+		LogoURL:             logoURL,
+		CanEdit:             access.Event.Status != models.EventArchived && (access.IsParticipant || access.IsOrganizer),
+		IsOrganizer:         access.IsOrganizer,
+		IsParticipant:       access.IsParticipant,
+		CreativeInputs:      creativeGroups,
+		Tasks:               tasks,
+		Devlogs:             devlogs,
+		SupportRequests:     supports,
+		GameSummary:         gameSummary,
+		WorkspaceAllocation: allocation,
 	}, nil
 }
 
@@ -1238,6 +1246,9 @@ func storeTeamLogoUpload(ctx context.Context, eventID, teamID int64, upload *web
 	}
 	if len(data) == 0 || len(data) > models.MaxTeamLogoBytes {
 		return "", "", 0, nil, eventInput("logo", "Logo dosyası en fazla 2 MB olabilir.")
+	}
+	if err := rejectEICAR(data, "logo"); err != nil {
+		return "", "", 0, nil, err
 	}
 
 	var ext string
@@ -1305,10 +1316,19 @@ func (Jam) UpdateTeamProfile(ctx context.Context, slug string, requestedTeamID i
 		}
 		var logoFileID any
 		if storedKey != "" {
-			fid, err := db.SelectOne[int64](tx, `INSERT INTO files
-				(event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-				VALUES (?, ?, ?, 'private', ?, ?, ?, ?) RETURNING id`,
-				recheck.Event.ID, recheck.User.ID, storedKey, storedMime, storedSize, storedHash, date.Now(tx))
+			ownerID := recheck.User.ID
+			tid := recheck.TeamID
+			fid, err := insertFile(tx, fileRow{
+				EventID:     recheck.Event.ID,
+				OwnerUserID: &ownerID,
+				TeamID:      &tid,
+				QuotaScope:  quotaScopeTeam,
+				StorageKey:  storedKey,
+				Visibility:  "private",
+				MimeType:    storedMime,
+				SizeBytes:   storedSize,
+				SHA256:      storedHash,
+			}, "logo")
 			if err != nil {
 				return err
 			}

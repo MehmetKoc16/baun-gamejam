@@ -10,17 +10,21 @@ import (
 )
 
 type User struct {
-	ID              int64      `json:"id"`
-	Name            string     `json:"name"`
-	Email           string     `json:"email"`
-	EmailVerifiedAt *time.Time `json:"email_verified_at"`
-	Password        string     `json:"-"`
-	RememberToken   *string    `json:"-"`
-	IsActive        bool       `json:"is_active"`
-	IsSystemAdmin   bool       `json:"is_system_admin"`
-	ActivatedAt     *time.Time `json:"activated_at"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	ID                 int64      `json:"id"`
+	Name               string     `json:"name"`
+	Email              string     `json:"email"`
+	Phone              *string    `json:"-"`
+	GitHubURL          *string    `json:"-" db:"github_url"`
+	Bio                *string    `json:"-"`
+	ArchiveNameConsent bool       `json:"-" db:",default"`
+	EmailVerifiedAt    *time.Time `json:"email_verified_at"`
+	Password           string     `json:"-"`
+	RememberToken      *string    `json:"-"`
+	IsActive           bool       `json:"is_active"`
+	IsSystemAdmin      bool       `json:"is_system_admin"`
+	ActivatedAt        *time.Time `json:"activated_at"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
 }
 
 func (u User) AuthIdentifier() string {

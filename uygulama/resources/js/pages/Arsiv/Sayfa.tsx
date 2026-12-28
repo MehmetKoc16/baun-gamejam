@@ -15,6 +15,7 @@ type Snapshot = {
     organizers: string[] | null;
     instructors: string[] | null;
     judges: string[] | null;
+    participant_names?: string[] | null;
     program: { title: string; starts_at: string; ends_at: string; location: string }[] | null;
     teams: { name: string; game_title: string | null; game_slug: string | null }[] | null;
     results_published: boolean;
@@ -213,6 +214,7 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
                     <Names title="Eğitmenler" names={s.instructors} />
                     <Names title="Jüri" names={s.judges} />
                 </div>
+                <Names title="Katılımcılar" names={s.participant_names ?? null} />
                 {Boolean(s.media?.length) && (
                     <section className="space-y-3">
                         <h2 className="font-baslik text-xl font-bold">Medya</h2>

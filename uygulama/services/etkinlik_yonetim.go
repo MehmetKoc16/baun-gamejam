@@ -298,6 +298,22 @@ func validateEventSetting(key, value string) error {
 			return nil
 		}
 		return eventInput("value", "Takım kurallarını geçerli JSON nesnesi olarak girin. Örnek: {\"takim_sayisi\":8,\"kategori_dagilimi\":{\"programci\":2,\"tasarimci\":1}}.")
+	case "depolama_kotasi_mb":
+		var raw map[string]*int
+		if json.Unmarshal([]byte(value), &raw) == nil && len(raw) == 3 &&
+			raw["etkinlik"] != nil && raw["takim"] != nil && raw["kisi"] != nil &&
+			*raw["etkinlik"] >= 1 && *raw["etkinlik"] <= 10240 &&
+			*raw["takim"] >= 1 && *raw["takim"] <= 10240 &&
+			*raw["kisi"] >= 1 && *raw["kisi"] <= 10240 {
+			return nil
+		}
+		return eventInput("value", "Depolama kotası etkinlik, takım ve kişi için 1 ile 10240 MB arasında tam sayılar içermeli.")
+	case "kisisel_veri_saklama_gun":
+		var days *int
+		if json.Unmarshal([]byte(value), &days) == nil && days != nil && *days >= 1 && *days <= 3650 {
+			return nil
+		}
+		return eventInput("value", "Kişisel veri saklama süresi 1 ile 3650 gün arasında bir tam sayı olmalı.")
 	default:
 		return eventInput("key", "Bilinmeyen etkinlik ayarı.")
 	}

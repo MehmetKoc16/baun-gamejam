@@ -231,15 +231,3 @@ func imageResponse(r *web.Request, key string, cacheable bool) *web.Response {
 		WithHeader("Content-Disposition", "inline").
 		WithHeader("Cache-Control", cache)
 }
-
-func PublicSponsorLogo(r *web.Request) *web.Response {
-	id, ok := pathID(r, "sponsor")
-	if !ok {
-		return web.Abort(http.StatusNotFound)
-	}
-	key, cacheable, err := services.From(r).Butce.SponsorLogo(r, r.PathValue("slug"), id)
-	if err != nil {
-		return respondError(err)
-	}
-	return imageResponse(r, key, cacheable)
-}

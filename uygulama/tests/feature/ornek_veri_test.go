@@ -147,6 +147,22 @@ func TestOrnekVeriTohumlayiciAkisVeIdempotency(t *testing.T) {
 		t.Errorf("kamuya açık arşiv sayfası gövdesinde @ornek.edu.tr adresi sızdı")
 	}
 
+	// SSS, lojistik, profil ve arşivde yalnız izin veren katılımcı adları.
+	for _, id := range []int64{evA.ID, evB.ID, evC.ID} {
+		n, err := db.SelectOne[int](ctx, `SELECT COUNT(*)::int FROM event_faqs WHERE event_id = ?`, id)
+		if err != nil || n < 4 {
+			t.Errorf("etkinlik %d SSS sayısı = %d (err=%v), en az 4 olmalı", id, n, err)
+		}
+	}
+	seeded := snapshotCounts(t, ctx)
+	if seeded.meals != 10 || seeded.workspaces != 3 || seeded.allocations != 12 || seeded.profiles != 6 {
+		t.Errorf("lojistik veya profil örnekleri eksik: %+v", seeded)
+	}
+	names, err := db.SelectOne[string](ctx, `SELECT (snapshot -> 'participant_names')::text FROM event_archives WHERE event_id = ?`, evC.ID)
+	if err != nil || strings.Count(names, `"`) != 10 || strings.Contains(names, "Miray Çetin") {
+		t.Errorf("arşivde yalnız izin veren 5 katılımcı görünmeli: %s (err=%v)", names, err)
+	}
+
 	// 6. İkinci çalıştırmada çoğaltma yapmamalı (idempotent).
 	before := snapshotCounts(t, ctx)
 	client.Seed("ornek_veri")
@@ -164,6 +180,11 @@ type tableCounts struct {
 	games        int
 	certificates int
 	archives     int
+	faqs         int
+	meals        int
+	workspaces   int
+	allocations  int
+	profiles     int
 }
 
 func snapshotCounts(t *testing.T, ctx context.Context) tableCounts {
@@ -183,5 +204,10 @@ func snapshotCounts(t *testing.T, ctx context.Context) tableCounts {
 		games:        mustCount("games"),
 		certificates: mustCount("certificates"),
 		archives:     mustCount("event_archives"),
+		faqs:         mustCount("event_faqs"),
+		meals:        mustCount("event_meals"),
+		workspaces:   mustCount("event_workspaces"),
+		allocations:  mustCount("workspace_allocations"),
+		profiles:     mustCount("users WHERE github_url IS NOT NULL"),
 	}
 }

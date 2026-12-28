@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { Dugme, dugmeSiniflari, DurumRozeti, durumTonu, Kart, type RozetTon, Uyari } from '../../components/Arayuz';
 import { Errors, kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
+import { YuklemeDurumu } from '../../components/YuklemeDurumu';
 
 type Department = { id: number; faculty_id: number; name: string; is_active: boolean };
 type Faculty = { id: number; name: string; is_active: boolean; departments: Department[] };
@@ -430,14 +431,17 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                         )}
 
                         {windowOpen && (
-                            <div className="flex flex-wrap items-center justify-end gap-3">
-                                <button
-                                    type="submit"
-                                    className={`${kamusalButtonClass} w-full sm:w-auto sm:min-w-52`}
-                                    disabled={form.processing}
-                                >
-                                    {app ? 'Başvuruyu güncelle' : 'Başvuruyu gönder'}
-                                </button>
+                            <div className="space-y-3">
+                                <YuklemeDurumu progress={form.progress} />
+                                <div className="flex flex-wrap items-center justify-end gap-3">
+                                    <button
+                                        type="submit"
+                                        className={`${kamusalButtonClass} w-full sm:w-auto sm:min-w-52`}
+                                        disabled={form.processing}
+                                    >
+                                        {app ? 'Başvuruyu güncelle' : 'Başvuruyu gönder'}
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </fieldset>

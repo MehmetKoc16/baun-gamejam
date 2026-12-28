@@ -192,6 +192,9 @@ func storeBrandImage(ctx context.Context, eventID int64, folder string, upload *
 	if len(data) == 0 || len(data) > models.MaxBrandImageBytes {
 		return storedBrandImage{}, eventInput("file", "Görsel dosyası en fazla 8 MB olabilir.")
 	}
+	if err := rejectEICAR(data, "file"); err != nil {
+		return storedBrandImage{}, err
+	}
 	processed, err := gorseliIsle(data)
 	if err != nil {
 		return storedBrandImage{}, err
@@ -211,11 +214,17 @@ func storeBrandImage(ctx context.Context, eventID int64, folder string, upload *
 	return out, nil
 }
 
-func insertPublicImageFile(tx context.Context, eventID, ownerID int64, img storedBrandImage) (int64, error) {
-	return db.SelectOne[int64](tx, `INSERT INTO files
-		(event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-		VALUES (?, ?, ?, 'public', 'image/jpeg', ?, ?, ?) RETURNING id`,
-		eventID, ownerID, img.Key, img.Size, img.Sum[:], date.Now(tx))
+func insertPublicImageFile(tx context.Context, eventID, ownerID int64, img storedBrandImage, field string) (int64, error) {
+	return insertFile(tx, fileRow{
+		EventID:     eventID,
+		OwnerUserID: &ownerID,
+		QuotaScope:  quotaScopeEvent,
+		StorageKey:  img.Key,
+		Visibility:  "public",
+		MimeType:    "image/jpeg",
+		SizeBytes:   img.Size,
+		SHA256:      img.Sum[:],
+	}, field)
 }
 
 func (GorselTema) Save(ctx context.Context, eventID int64, in VisualThemeInput, info IstekBilgisi) (int, error) {
@@ -267,7 +276,7 @@ func (GorselTema) Save(ctx context.Context, eventID int64, in VisualThemeInput, 
 			files[kind] = nil
 		}
 		for kind, img := range stored {
-			id, err := insertPublicImageFile(tx, eventID, actor.ID, img)
+			id, err := insertPublicImageFile(tx, eventID, actor.ID, img, kind)
 			if err != nil {
 				return err
 			}
@@ -336,4 +345,21 @@ func (GorselTema) PublicImage(ctx context.Context, slug, kind string) (string, e
 		return "", sql.ErrNoRows
 	}
 	return themeImageKey(ctx, row.ID, theme.ID, kind)
+}
+
+const visibleSponsorLogoSQL = `SELECT f.storage_key FROM sponsors s
+	JOIN events e ON e.id = s.event_id
+	JOIN files f ON f.event_id = s.event_id AND f.id = s.logo_file_id AND f.visibility = 'public'
+	WHERE s.id = ? AND s.is_public AND `
+
+func (GorselTema) PublicSponsorImage(ctx context.Context, slug string, sponsorID int64) (string, error) {
+	return db.SelectOne[string](ctx, visibleSponsorLogoSQL+`e.slug = ? AND e.visibility = ? AND e.status IN (?, ?)`,
+		sponsorID, slug, models.EventPublic, models.EventPublished, models.EventArchived)
+}
+
+func (GorselTema) PreviewSponsorImage(ctx context.Context, eventID, sponsorID int64) (string, error) {
+	if _, err := (Etkinlik{}).Find(ctx, eventID); err != nil {
+		return "", err
+	}
+	return db.SelectOne[string](ctx, visibleSponsorLogoSQL+`e.id = ?`, sponsorID, eventID)
 }

@@ -40,7 +40,8 @@ function Zil({ unread, active }: { unread: number; active: boolean }) {
 function HesapBaglantilari() {
     return (
         <>
-            <Link className={hesapSatiri} href="/oturumlar">Hesabım</Link>
+            <Link className={hesapSatiri} href="/profil">Profilim</Link>
+            <Link className={hesapSatiri} href="/oturumlar">Açık oturumlar</Link>
             <Link className={hesapSatiri} href="/sertifikalarim">Sertifikalarım</Link>
             <Form action="/cikis" method="post">
                 {({ processing }) => <button type="submit" className={hesapSatiri} disabled={processing}>Çıkış yap</button>}

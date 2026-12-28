@@ -19,6 +19,26 @@ import (
 	"app/models"
 )
 
+const (
+	ApplicationSortRank  = "oncelik"
+	ApplicationSortScore = "puan"
+	ApplicationSortName  = "ad"
+	ApplicationSortDate  = "tarih"
+	ApplicationSortClass = "sinif"
+
+	SortDirAsc  = "artan"
+	SortDirDesc = "azalan"
+)
+
+type ApplicationPagination struct {
+	Page       int `json:"page"`
+	PerPage    int `json:"per_page"`
+	Total      int `json:"total"`
+	TotalPages int `json:"total_pages"`
+	From       int `json:"from"`
+	To         int `json:"to"`
+}
+
 type ApplicationFilter struct {
 	Category string
 	Status   string
@@ -27,10 +47,36 @@ type ApplicationFilter struct {
 	MinScore string
 	MaxScore string
 	Search   string
+	Sort     string
+	Dir      string
+	Page     int
 }
 
 func (f ApplicationFilter) HasFilters() bool {
 	return f.Status != "" || f.Class > 0 || f.Decision != "" || f.MinScore != "" || f.MaxScore != "" || f.Search != ""
+}
+
+func NormalizeApplicationSort(sortBy, dir string) (string, string) {
+	switch sortBy {
+	case ApplicationSortScore, ApplicationSortName, ApplicationSortDate, ApplicationSortClass:
+	default:
+		sortBy = ApplicationSortRank
+	}
+	switch {
+	case dir == SortDirAsc || dir == SortDirDesc:
+	case sortBy == ApplicationSortRank || sortBy == ApplicationSortName:
+		dir = SortDirAsc
+	default:
+		dir = SortDirDesc
+	}
+	return sortBy, dir
+}
+
+func NormalizeApplicationPage(page int) int {
+	if page < 1 {
+		return 1
+	}
+	return page
 }
 
 type RankedApplication struct {
@@ -87,6 +133,7 @@ type ApplicationEvaluation struct {
 	CurrentOutcome     string                `json:"current_outcome"`
 	WaitlistPosition   *int                  `json:"waitlist_position"`
 	SelectionOpen      bool                  `json:"selection_open"`
+	DataPurged         bool                  `json:"data_purged"`
 }
 
 type ProposalItem struct {
@@ -249,9 +296,10 @@ func loadRankedApplications(ctx context.Context, event models.Event) ([]RankedAp
 		return nil, err
 	}
 
-	rows, err := db.Select[RankedApplication](ctx, `SELECT a.id, a.student_id, d.full_name, d.student_number,
+	rows, err := db.Select[RankedApplication](ctx, `SELECT a.id, a.student_id, coalesce(d.full_name, 'Silinmiş kayıt') AS full_name,
+		coalesce(d.student_number, '') AS student_number,
 		a.category, a.status, d.faculty_name, d.department_name, d.class_year,
-		d.grade_average::text AS grade_average, a.submitted_at,
+		coalesce(d.grade_average::text, '') AS grade_average, a.submitted_at,
 		coalesce(gp.status, '') AS github_status,
 		CASE WHEN gp.status = 'ok' THEN gp.public_repos ELSE NULL END AS github_repos
 		FROM applications a
@@ -389,6 +437,138 @@ func filterApplications(all []RankedApplication, filter ApplicationFilter) []Ran
 	return filtered
 }
 
+const turkishAlphabet = "abcçdefgğhıijklmnoöpqrsştuüvwxyz"
+
+func turkishRuneOrder(r rune) int {
+	switch r {
+	case 'â':
+		r = 'a'
+	case 'î':
+		r = 'i'
+	case 'û':
+		r = 'u'
+	}
+	if i := strings.IndexRune(turkishAlphabet, r); i >= 0 {
+		return 1000 + i
+	}
+	if r < 'a' {
+		return int(r)
+	}
+	return 2000 + int(r)
+}
+
+func compareTurkish(a, b string) int {
+	ra := []rune(strings.ToLowerSpecial(unicode.TurkishCase, a))
+	rb := []rune(strings.ToLowerSpecial(unicode.TurkishCase, b))
+	limit := min(len(ra), len(rb))
+	for i := range limit {
+		if order := cmp.Compare(turkishRuneOrder(ra[i]), turkishRuneOrder(rb[i])); order != 0 {
+			return order
+		}
+	}
+	if order := cmp.Compare(len(ra), len(rb)); order != 0 {
+		return order
+	}
+	return cmp.Compare(a, b)
+}
+
+func sortApplications(items []RankedApplication, sortBy, dir string) {
+	sortBy, dir = NormalizeApplicationSort(sortBy, dir)
+	slices.SortFunc(items, func(a, b RankedApplication) int {
+		switch sortBy {
+		case ApplicationSortRank:
+			if dir == SortDirDesc {
+				return cmp.Compare(b.Rank, a.Rank)
+			}
+			return cmp.Compare(a.Rank, b.Rank)
+		case ApplicationSortScore:
+			if !a.HasScore && !b.HasScore {
+				return cmp.Compare(a.ID, b.ID)
+			}
+			if !a.HasScore {
+				return 1
+			}
+			if !b.HasScore {
+				return -1
+			}
+			if a.ScoreHundredths != b.ScoreHundredths {
+				if dir == SortDirAsc {
+					return cmp.Compare(a.ScoreHundredths, b.ScoreHundredths)
+				}
+				return cmp.Compare(b.ScoreHundredths, a.ScoreHundredths)
+			}
+		case ApplicationSortName:
+			if order := compareTurkish(a.FullName, b.FullName); order != 0 {
+				if dir == SortDirDesc {
+					return -order
+				}
+				return order
+			}
+		case ApplicationSortDate:
+			if a.SubmittedAt == nil && b.SubmittedAt == nil {
+				return cmp.Compare(a.ID, b.ID)
+			}
+			if a.SubmittedAt == nil {
+				return 1
+			}
+			if b.SubmittedAt == nil {
+				return -1
+			}
+			if order := a.SubmittedAt.Compare(*b.SubmittedAt); order != 0 {
+				if dir == SortDirDesc {
+					return -order
+				}
+				return order
+			}
+		case ApplicationSortClass:
+			if order := cmp.Compare(a.ClassYear, b.ClassYear); order != 0 {
+				if dir == SortDirDesc {
+					return -order
+				}
+				return order
+			}
+		}
+		return cmp.Compare(a.ID, b.ID)
+	})
+}
+
+func paginateSlice[T any](items []T, page, perPage int) ([]T, ApplicationPagination) {
+	if perPage <= 0 {
+		perPage = ApplicationPageSize
+	}
+	total := len(items)
+	totalPages := 1
+	if total > 0 {
+		totalPages = (total + perPage - 1) / perPage
+	}
+	page = NormalizeApplicationPage(page)
+	if page > totalPages {
+		page = totalPages
+	}
+	if total == 0 {
+		return make([]T, 0), ApplicationPagination{
+			Page:       1,
+			PerPage:    perPage,
+			Total:      0,
+			TotalPages: 1,
+			From:       0,
+			To:         0,
+		}
+	}
+	start := (page - 1) * perPage
+	end := min(start+perPage, total)
+	pageItems := make([]T, end-start)
+	copy(pageItems, items[start:end])
+	return pageItems, ApplicationPagination{
+		Page:       page,
+		PerPage:    perPage,
+		Total:      total,
+		TotalPages: totalPages,
+		From:       start + 1,
+		To:         end,
+	}
+}
+
 func (Degerlendirme) ApplicationDetail(ctx context.Context, event models.Event, detail ApplicationDetail) (ApplicationEvaluation, error) {
 	user := models.CurrentUser(ctx)
 	isOrg, err := models.IsEventOrganizer(ctx, user, event.ID)
@@ -418,6 +598,12 @@ func (Degerlendirme) ApplicationDetail(ctx context.Context, event models.Event, 
 		PreviouslyRejected: prevRejected[detail.StudentID],
 		PriorityClass:      slices.Contains(priorityClasses, detail.ClassYear),
 		SelectionOpen:      selectionWindowOpen(ctx, event),
+	}
+
+	eval.DataPurged, err = db.SelectOne[bool](ctx, `SELECT purged_at IS NOT NULL FROM application_private_details
+		WHERE event_id = ? AND application_id = ?`, event.ID, detail.ID)
+	if err != nil {
+		return ApplicationEvaluation{}, err
 	}
 
 	if sc, ok := scores[detail.ID]; ok {

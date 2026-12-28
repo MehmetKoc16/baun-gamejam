@@ -61,6 +61,10 @@ func TestAktivasyonTekKullanimlikVeVeritabanindaOzetli(t *testing.T) {
 		AssertProp("purpose", services.Activation).AssertHeader("Referrer-Policy", "no-referrer")
 	davetliTarayici.From("/aktivasyon").Post("/aktivasyon", url.Values{"token": {token}, "password": {"kisa"}}).
 		AssertRedirectBackWithErrors("password").AssertSessionMissingInput("token").AssertSessionMissingInput("password")
+	for _, yaygin := range []string{"1234567890", "Parola2026!", "Şifre-123456", "Galatasaray1905", "aaaaaaaaaaaa"} {
+		davetliTarayici.From("/aktivasyon").Post("/aktivasyon", url.Values{"token": {token}, "password": {yaygin}}).
+			AssertRedirectBackWithErrors("password")
+	}
 	davetliTarayici.PostJSON("/aktivasyon", baglantiFormu(token, yeniParola)).AssertNoContent()
 	davetliTarayici.PostJSON("/aktivasyon", baglantiFormu(token, eskiParola)).AssertUnprocessable().AssertInvalid("token")
 	err = db.Transaction(c.Context(), func(tx context.Context) error {

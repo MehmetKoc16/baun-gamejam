@@ -95,6 +95,9 @@ func seedOrnekVeri(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := seedDemoProfiles(ctx, users); err != nil {
+		return fmt.Errorf("demo profilleri: %w", err)
+	}
 	depts, err := loadDemoDepartments(ctx)
 	if err != nil {
 		return err
@@ -454,6 +457,9 @@ func seedEventA(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	if err := svc.Etkinlik.Transition(orgCtx, eventID, models.EventPublished); err != nil {
 		return 0, err
 	}
+	if err := seedEventFAQs(ctx, eventID, users, demoFAQsA); err != nil {
+		return 0, err
+	}
 
 	engines := []string{"Godot", "Unity", "Godot"}
 	var firstAppID int64
@@ -550,8 +556,8 @@ func seedHistoricalApplications(ctx context.Context, eventID int64, submittedAt 
 			return err
 		}
 		fileID, err := db.SelectOne[int64](ctx, `INSERT INTO files
-			(event_id, owner_student_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-			VALUES (?, ?, ?, 'private', 'application/pdf', ?, ?, ?) RETURNING id`,
+			(event_id, owner_student_id, quota_scope, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
+			VALUES (?, ?, 'kisi', ?, 'private', 'application/pdf', ?, ?, ?) RETURNING id`,
 			eventID, studentID, storageKey, int64(len(pdfData)), pdfSum[:], submittedAt)
 		if err != nil {
 			return err

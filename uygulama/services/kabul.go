@@ -441,7 +441,7 @@ func (Kabul) Overview(ctx context.Context, eventID int64) (AcceptanceOverview, e
 	}
 
 	invitations, err := db.Select[InvitationListItem](ctx, `SELECT
-		i.id, i.application_id, d.full_name, i.category, i.status,
+		i.id, i.application_id, coalesce(d.full_name, 'Silinmiş kayıt') AS full_name, i.category, i.status,
 		i.created_at, i.expires_at, i.responded_at,
 		m.id AS mail_delivery_id,
 		coalesce(m.status, '') AS mail_status,

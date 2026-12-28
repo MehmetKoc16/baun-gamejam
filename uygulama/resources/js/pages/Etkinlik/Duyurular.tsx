@@ -1,7 +1,8 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 import { EventErrors, management, Submit } from '../../components/Etkinlik';
 import { inputClass, Shell } from '../../components/Kimlik';
 import { formatDate } from '../../components/Sosyal';
+import { TarihSaatAlani } from '../../components/TarihSaatAlani';
 
 type Announcement = {
     id: number; title: string; body: string; target_roles: string[]; send_email: boolean; publish_at: string;
@@ -41,9 +42,13 @@ export default function Duyurular({ page }: { page: Page }) {
                             <label className="flex items-center gap-2">
                                 <input type="checkbox" name="send_email" value="1" /> E-posta olarak da gönder
                             </label>
-                            <label className="block space-y-1 sm:w-96"><span>Planlı yayın zamanı (boşsa hemen)</span>
-                                <input className={inputClass} name="publish_at" placeholder="2027-03-08T09:00:00+03:00" maxLength={40} />
-                            </label>
+                            <TarihSaatAlani
+                                name="publish_at"
+                                label="Planlı yayın zamanı"
+                                timeZone={page.time_zone}
+                                hint="Boş bırakırsanız duyuru hemen yayınlanır."
+                                className="sm:w-96"
+                            />
                             <Submit processing={processing}>Duyuruyu kaydet</Submit>
                         </>
                     )}

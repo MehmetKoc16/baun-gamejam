@@ -1,7 +1,6 @@
 package services
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -194,9 +193,10 @@ func (b Basvuru) Workspace(ctx context.Context, slug string, sess ApplicantSessi
 func (b Basvuru) findByEventAndStudent(ctx context.Context, eventID, studentID int64) (*ApplicationDetail, error) {
 	row, err := db.SelectOne[ApplicationDetail](ctx, `SELECT a.id, a.event_id, a.student_id, a.form_version_id,
 		v.version_no AS form_version_no, a.category, a.status, a.created_at, a.updated_at, a.submitted_at,
-		d.full_name, d.phone, d.university_email, d.student_number, d.faculty_id, d.department_id,
-		d.faculty_name, d.department_name, d.class_year, d.grade_average::text AS grade_average,
-		d.transcript_file_id
+		coalesce(d.full_name, 'Silinmiş kayıt') AS full_name, coalesce(d.phone, '') AS phone,
+		coalesce(d.university_email, '') AS university_email, coalesce(d.student_number, '') AS student_number,
+		d.faculty_id, d.department_id, d.faculty_name, d.department_name, d.class_year,
+		coalesce(d.grade_average::text, '') AS grade_average, coalesce(d.transcript_file_id, 0) AS transcript_file_id
 		FROM applications a
 		JOIN application_private_details d ON d.application_id = a.id
 		JOIN application_form_versions v ON v.id = a.form_version_id
@@ -260,8 +260,8 @@ func storeTranscriptUpload(ctx context.Context, eventID int64, upload *web.Uploa
 	if len(data) == 0 || len(data) > models.MaxTranscriptBytes {
 		return nil, eventInput("transcript", "Transkript dosyası en fazla 10 MB olabilir.")
 	}
-	if len(data) < 5 || !bytes.Equal(data[:5], []byte("%PDF-")) {
-		return nil, eventInput("transcript", "Transkript geçerli bir PDF dosyası olmalıdır.")
+	if err := inspectPDF(data, false, "transcript"); err != nil {
+		return nil, err
 	}
 
 	sum := sha256.Sum256(data)
@@ -404,10 +404,17 @@ func (b Basvuru) Create(ctx context.Context, info IstekBilgisi, slug string, ses
 		}
 
 		now := date.Now(tx)
-		fileID, err := db.SelectOne[int64](tx, `INSERT INTO files
-			(event_id, owner_student_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-			VALUES (?, ?, ?, 'private', 'application/pdf', ?, ?, ?) RETURNING id`,
-			event.ID, sess.StudentID, stored.storageKey, stored.sizeBytes, stored.sha256, now)
+		studentID := sess.StudentID
+		fileID, err := insertFile(tx, fileRow{
+			EventID:        event.ID,
+			OwnerStudentID: &studentID,
+			QuotaScope:     quotaScopePerson,
+			StorageKey:     stored.storageKey,
+			Visibility:     "private",
+			MimeType:       "application/pdf",
+			SizeBytes:      stored.sizeBytes,
+			SHA256:         stored.sha256,
+		}, "transcript")
 		if err != nil {
 			return err
 		}
@@ -455,7 +462,7 @@ func (b Basvuru) Create(ctx context.Context, info IstekBilgisi, slug string, ses
 		return queueConfirmationMail(tx, event, sess.UniversityEmail, false)
 	})
 	if err != nil {
-		_ = storage.From(ctx).Delete(ctx, stored.storageKey)
+		discardUpload(ctx, stored.storageKey)
 		return 0, err
 	}
 	return appID, nil
@@ -511,15 +518,29 @@ func (b Basvuru) Update(ctx context.Context, info IstekBilgisi, slug string, ses
 		}
 
 		now := date.Now(tx)
-		transcriptFileID := existing.TranscriptFileID
+		// Eşzamanlı güncelleme eski dosyayı silmiş olabilir; güncel kimlik kilit altında okunur.
+		transcriptFileID, err := db.SelectOne[int64](tx, `SELECT transcript_file_id FROM application_private_details
+			WHERE application_id = ?`, existing.ID)
+		if err != nil {
+			return err
+		}
+		oldFileID := transcriptFileID
 		var transcriptSize int64
 		changed := changedFieldNames(existing, base, stored != nil)
 
 		if stored != nil {
-			transcriptFileID, err = db.SelectOne[int64](tx, `INSERT INTO files
-				(event_id, owner_student_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-				VALUES (?, ?, ?, 'private', 'application/pdf', ?, ?, ?) RETURNING id`,
-				event.ID, sess.StudentID, stored.storageKey, stored.sizeBytes, stored.sha256, now)
+			studentID := sess.StudentID
+			transcriptFileID, err = insertFile(tx, fileRow{
+				EventID:        event.ID,
+				OwnerStudentID: &studentID,
+				QuotaScope:     quotaScopePerson,
+				StorageKey:     stored.storageKey,
+				Visibility:     "private",
+				MimeType:       "application/pdf",
+				SizeBytes:      stored.sizeBytes,
+				SHA256:         stored.sha256,
+				ReplacesID:     oldFileID,
+			}, "transcript")
 			if err != nil {
 				return err
 			}
@@ -547,6 +568,11 @@ func (b Basvuru) Update(ctx context.Context, info IstekBilgisi, slug string, ses
 			transcriptFileID, transcriptSize, existing.ID); err != nil {
 			return err
 		}
+		if stored != nil {
+			if err := QueueFileDeletion(tx, event.ID, oldFileID); err != nil {
+				return err
+			}
+		}
 
 		if _, err := db.Exec(tx, `DELETE FROM application_answers WHERE application_id = ?`, existing.ID); err != nil {
 			return err
@@ -572,7 +598,11 @@ func (b Basvuru) Update(ctx context.Context, info IstekBilgisi, slug string, ses
 		return queueConfirmationMail(tx, event, sess.UniversityEmail, true)
 	})
 	if err != nil && stored != nil {
-		_ = storage.From(ctx).Delete(ctx, stored.storageKey)
+		discardUpload(ctx, stored.storageKey)
+	}
+	if err == nil && stored != nil {
+		// Silinemezse kuyrukta kalır ve günlük görev yeniden dener.
+		_ = ProcessFileDeletions(ctx)
 	}
 	return err
 }
@@ -657,8 +687,9 @@ func (Basvuru) ListForEvent(ctx context.Context, eventID int64, category, status
 		return event, nil, nil, err
 	}
 	var args []any
-	query := `SELECT a.id, d.full_name, d.student_number, a.category, a.status,
-		d.faculty_name, d.department_name, d.class_year, d.grade_average::text AS grade_average, a.submitted_at
+	query := `SELECT a.id, coalesce(d.full_name, 'Silinmiş kayıt') AS full_name, coalesce(d.student_number, '') AS student_number,
+		a.category, a.status, d.faculty_name, d.department_name, d.class_year,
+		coalesce(d.grade_average::text, '') AS grade_average, a.submitted_at
 		FROM applications a JOIN application_private_details d ON d.application_id = a.id
 		WHERE a.event_id = ?`
 	args = append(args, eventID)
@@ -688,9 +719,10 @@ func (Basvuru) DetailForEvent(ctx context.Context, eventID, applicationID int64)
 	}
 	row, err := db.SelectOne[ApplicationDetail](ctx, `SELECT a.id, a.event_id, a.student_id, a.form_version_id,
 		v.version_no AS form_version_no, a.category, a.status, a.created_at, a.updated_at, a.submitted_at,
-		d.full_name, d.phone, d.university_email, d.student_number, d.faculty_id, d.department_id,
-		d.faculty_name, d.department_name, d.class_year, d.grade_average::text AS grade_average,
-		d.transcript_file_id
+		coalesce(d.full_name, 'Silinmiş kayıt') AS full_name, coalesce(d.phone, '') AS phone,
+		coalesce(d.university_email, '') AS university_email, coalesce(d.student_number, '') AS student_number,
+		d.faculty_id, d.department_id, d.faculty_name, d.department_name, d.class_year,
+		coalesce(d.grade_average::text, '') AS grade_average, coalesce(d.transcript_file_id, 0) AS transcript_file_id
 		FROM applications a
 		JOIN application_private_details d ON d.application_id = a.id
 		JOIN application_form_versions v ON v.id = a.form_version_id

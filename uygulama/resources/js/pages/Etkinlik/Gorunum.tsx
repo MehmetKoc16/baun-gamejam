@@ -3,6 +3,7 @@ import { management, type EventSummary } from '../../components/Etkinlik';
 import { localDate } from '../../components/Hakedis';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
 import { fontLabels, layoutLabels, themeStyle, type VisualTheme } from '../../components/Tema';
+import { YuklemeDurumu } from '../../components/YuklemeDurumu';
 
 type ThemePage = { event: EventSummary; versions: VisualTheme[]; archived_theme_version: number | null; fonts: string[]; layouts: string[] };
 
@@ -38,7 +39,7 @@ export default function Gorunum({ page }: { page: ThemePage }) {
             )}
             {!readOnly && (
                 <Form action={`${base}/gorunum`} method="post" className="space-y-3">
-                    {({ processing, errors }) => (
+                    {({ processing, progress, errors }) => (
                         <>
                             <Errors errors={errors} />
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -72,6 +73,7 @@ export default function Gorunum({ page }: { page: ThemePage }) {
                                 ))}
                             </div>
                             <p className="text-sm text-ikincil">Metin/arka plan kontrastı en az 4.5:1, ana renk/arka plan en az 3:1 olmalıdır.</p>
+                            <YuklemeDurumu progress={progress} />
                             <button className={buttonClass} type="submit" disabled={processing}>Yeni sürüm olarak kaydet</button>
                         </>
                     )}

@@ -4,6 +4,7 @@ import { canliYayinHazir } from '../../canliYayin';
 import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart, Uyari } from '../../components/Arayuz';
 import { Errors, kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
 import { type EventRef, formatDate, mediaStatuses, type MediaPost, type Option, PostCard, visibilities } from '../../components/Sosyal';
+import { YuklemeDurumu } from '../../components/YuklemeDurumu';
 
 type WallPage = {
     event: EventRef;
@@ -112,7 +113,7 @@ function ShareForm({ page, base }: { page: WallPage; base: string }) {
                 </p>
             </div>
             <Form action={base} method="post" className="space-y-4" resetOnSuccess options={{ preserveScroll: true }}>
-                {({ processing }) => (
+                {({ processing, progress }) => (
                     <>
                         <fieldset className="flex flex-wrap gap-4 border-0 bg-transparent p-0 text-sm">
                             <label className="inline-flex items-center gap-2">
@@ -169,6 +170,7 @@ function ShareForm({ page, base }: { page: WallPage; base: string }) {
                                 </div>
                             </details>
                         )}
+                        <YuklemeDurumu progress={progress} />
                         <button className={kamusalButtonClass} type="submit" disabled={processing}>Paylaş</button>
                     </>
                 )}

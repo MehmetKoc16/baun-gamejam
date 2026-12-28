@@ -1,6 +1,7 @@
-import { Form, Link, usePage } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { management } from '../../components/Etkinlik';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
+import { TarihSaatAlani } from '../../components/TarihSaatAlani';
 
 type ThemeData = {
     title: string;
@@ -66,10 +67,14 @@ export default function Tema({ page }: { page: PageData }) {
                                 <span>Tema açıklaması</span>
                                 <textarea className={inputClass} name="description" rows={4} defaultValue={page.theme?.description ?? ''} maxLength={5000} required />
                             </label>
-                            <label className="block space-y-1">
-                                <span>Açıklanma zamanı (RFC3339, ör. 2027-03-14T18:00:00+03:00)</span>
-                                <input className={inputClass} name="reveal_at" defaultValue={page.theme?.reveal_at ?? ''} placeholder="2027-03-14T18:00:00+03:00" required />
-                            </label>
+                            <TarihSaatAlani
+                                name="reveal_at"
+                                label="Açıklanma zamanı"
+                                timeZone={page.time_zone}
+                                defaultValue={page.theme?.reveal_at ?? ''}
+                                disabled={!page.can_edit_theme}
+                                required
+                            />
                             {page.can_edit_theme && (
                                 <button type="submit" className={buttonClass} disabled={processing}>
                                     {processing ? 'Kaydediliyor...' : 'Temayı kaydet'}
@@ -92,10 +97,12 @@ export default function Tema({ page }: { page: PageData }) {
                     <Form action={`${base}/tema/sure-uzat`} method="post" className="max-w-2xl space-y-3 rounded-lg border border-cizgi bg-kart p-4">
                         {({ processing }) => (
                             <>
-                                <label className="block space-y-1">
-                                    <span>Yeni teslim son tarihi (RFC3339)</span>
-                                    <input className={inputClass} name="extended_until" placeholder="2027-03-16T15:00:00+03:00" required />
-                                </label>
+                                <TarihSaatAlani
+                                    name="extended_until"
+                                    label="Yeni teslim son tarihi"
+                                    timeZone={page.time_zone}
+                                    required
+                                />
                                 <label className="block space-y-1">
                                     <span>Uzatma gerekçesi (zorunlu)</span>
                                     <input className={inputClass} name="reason" maxLength={500} required />

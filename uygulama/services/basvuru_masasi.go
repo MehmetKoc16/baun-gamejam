@@ -40,6 +40,11 @@ type ApplicationDesk struct {
 	Quotas           []ApplicationQuota
 	SelectedCategory string
 	Queue            []ApplicationQueueRow
+	RosterQueue      []ApplicationQueueRow
+	ApplicationsPage ApplicationPagination
+	RosterPage       ApplicationPagination
+	Sort             string
+	Dir              string
 	IsOrganizer      bool
 }
 
@@ -54,11 +59,19 @@ func (Degerlendirme) ApplicationDesk(ctx context.Context, eventID int64, filter 
 	if err != nil {
 		return desk, err
 	}
+	sortBy, sortDir := NormalizeApplicationSort(filter.Sort, filter.Dir)
+	page := NormalizeApplicationPage(filter.Page)
+	desk.Sort = sortBy
+	desk.Dir = sortDir
+
 	all, err := loadRankedApplications(ctx, event)
 	if err != nil {
 		return desk, err
 	}
-	desk.Applications = filterApplications(all, filter)
+	filtered := filterApplications(all, filter)
+	sortApplications(filtered, sortBy, sortDir)
+	desk.Applications, desk.ApplicationsPage = paginateSlice(filtered, page, ApplicationPageSize)
+
 	desk.Quotas, err = applicationQuotas(ctx, eventID, all)
 	if err != nil {
 		return desk, err
@@ -74,7 +87,34 @@ func (Degerlendirme) ApplicationDesk(ctx context.Context, eventID int64, filter 
 		}
 	}
 	desk.Queue, err = applicationQueue(ctx, eventID, models.CurrentUser(ctx).ID, desk.SelectedCategory, all)
-	return desk, err
+	if err != nil {
+		return desk, err
+	}
+
+	scoredByID := make(map[int64]bool, len(desk.Queue))
+	for _, row := range desk.Queue {
+		if row.ScoredByMe {
+			scoredByID[row.ID] = true
+		}
+	}
+	rosterApps := make([]RankedApplication, 0, len(desk.Queue))
+	for _, app := range all {
+		if app.Category == desk.SelectedCategory && app.Status == models.ApplicationSubmitted {
+			rosterApps = append(rosterApps, app)
+		}
+	}
+	sortApplications(rosterApps, sortBy, sortDir)
+	rosterSlice, rosterPage := paginateSlice(rosterApps, page, ApplicationPageSize)
+	desk.RosterPage = rosterPage
+	desk.RosterQueue = make([]ApplicationQueueRow, 0, len(rosterSlice))
+	for _, app := range rosterSlice {
+		desk.RosterQueue = append(desk.RosterQueue, ApplicationQueueRow{
+			ID: app.ID, FullName: app.FullName, ClassYear: app.ClassYear, DepartmentName: app.DepartmentName,
+			CurrentOutcome: app.CurrentOutcome, WaitlistPosition: app.WaitlistPosition,
+			HasScore: app.HasScore, TotalScore: app.TotalScore, ScoredByMe: scoredByID[app.ID],
+		})
+	}
+	return desk, nil
 }
 
 func applicationQuotas(ctx context.Context, eventID int64, all []RankedApplication) ([]ApplicationQuota, error) {
@@ -176,7 +216,7 @@ func (d Degerlendirme) ReviewApplication(ctx context.Context, eventID, appID int
 		if input.OrganizerUserID != 0 && input.OrganizerUserID != user.ID {
 			return result, sql.ErrNoRows
 		}
-		app, err := db.SelectOne[RankedApplication](tx, `SELECT a.id, a.category, a.submitted_at, d.full_name
+		app, err := db.SelectOne[RankedApplication](tx, `SELECT a.id, a.category, a.submitted_at, coalesce(d.full_name, 'Silinmiş kayıt') AS full_name
 			FROM applications a JOIN application_private_details d ON d.application_id = a.id
 			WHERE a.event_id = ? AND a.id = ?`, eventID, appID)
 		if err != nil {

@@ -151,16 +151,29 @@ func storeMaterialUpload(ctx context.Context, eventID, trainingID int64, kind st
 
 	switch kind {
 	case models.MaterialKindPDF:
-		if len(data) < 5 || !bytes.Equal(data[:5], []byte("%PDF-")) {
-			return nil, eventInput("file", "Yüklenen dosya geçerli bir PDF imzasına sahip değil.")
+		if err := inspectPDF(data, false, "file"); err != nil {
+			return nil, err
 		}
-	case models.MaterialKindSlides, models.MaterialKindSource:
+	case models.MaterialKindSlides:
 		if len(data) < 4 || !bytes.Equal(data[:4], zipMagicHeader) {
 			return nil, eventInput("file", "Yüklenen dosya geçerli bir ZIP/sunum imzasına sahip değil.")
+		}
+		if err := inspectZIP(data, zipPolicySlides, "file"); err != nil {
+			return nil, err
+		}
+	case models.MaterialKindSource:
+		if len(data) < 4 || !bytes.Equal(data[:4], zipMagicHeader) {
+			return nil, eventInput("file", "Yüklenen dosya geçerli bir ZIP/sunum imzasına sahip değil.")
+		}
+		if err := inspectZIP(data, zipPolicySource, "file"); err != nil {
+			return nil, err
 		}
 	case models.MaterialKindNote:
 		if !utf8.Valid(data) || bytes.Contains(data, []byte{0}) {
 			return nil, eventInput("file", "Not dosyası geçerli UTF-8 metin olmalıdır.")
+		}
+		if err := rejectEICAR(data, "file"); err != nil {
+			return nil, err
 		}
 	}
 
@@ -467,10 +480,17 @@ func (Kamp) AddMaterial(ctx context.Context, slug string, trainingID int64, in M
 		now := date.Now(tx)
 
 		if stored != nil {
-			fid, err := db.SelectOne[int64](tx, `INSERT INTO files
-				(event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-				VALUES (?, ?, ?, 'private', ?, ?, ?, ?) RETURNING id`,
-				access.Event.ID, access.User.ID, stored.storageKey, stored.mimeType, stored.sizeBytes, stored.sha256, now)
+			ownerID := access.User.ID
+			fid, err := insertFile(tx, fileRow{
+				EventID:     access.Event.ID,
+				OwnerUserID: &ownerID,
+				QuotaScope:  quotaScopeEvent,
+				StorageKey:  stored.storageKey,
+				Visibility:  "private",
+				MimeType:    stored.mimeType,
+				SizeBytes:   stored.sizeBytes,
+				SHA256:      stored.sha256,
+			}, "file")
 			if err != nil {
 				return 0, err
 			}

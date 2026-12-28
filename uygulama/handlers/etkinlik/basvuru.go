@@ -64,6 +64,10 @@ func Applications(r *web.Request) *web.Response {
 	if classYear < 0 {
 		classYear = 0
 	}
+	page, _ := strconv.Atoi(strings.TrimSpace(params.Get("sayfa")))
+	sortBy := strings.TrimSpace(params.Get("sirala"))
+	sortDir := strings.TrimSpace(params.Get("yon"))
+	rosterView := params.Get("gorunum") == "kadro"
 
 	filter := services.ApplicationFilter{
 		Category: category,
@@ -73,6 +77,9 @@ func Applications(r *web.Request) *web.Response {
 		MinScore: minScore,
 		MaxScore: maxScore,
 		Search:   strings.TrimSpace(params.Get("ara")),
+		Sort:     sortBy,
+		Dir:      sortDir,
+		Page:     page,
 	}
 	desk, err := services.From(r).Degerlendirme.ApplicationDesk(r, eventID(r), filter)
 	if err != nil {
@@ -85,7 +92,7 @@ func Applications(r *web.Request) *web.Response {
 	slices.Sort(categories)
 
 	var current *applicationFile
-	if !filter.HasFilters() && params.Get("gorunum") != "kadro" {
+	if !filter.HasFilters() && !rosterView {
 		for _, candidate := range desk.Queue {
 			if candidate.CurrentOutcome != "" {
 				continue
@@ -98,9 +105,22 @@ func Applications(r *web.Request) *web.Response {
 			break
 		}
 	}
+
+	applications := desk.Applications
+	queue := desk.Queue
+	pagination := desk.RosterPage
+	if filter.HasFilters() {
+		queue = make([]services.ApplicationQueueRow, 0)
+		pagination = desk.ApplicationsPage
+	} else if current == nil {
+		applications = make([]services.RankedApplication, 0)
+		queue = desk.RosterQueue
+		pagination = desk.RosterPage
+	}
+
 	return eventPage("Etkinlik/Basvurular", inertia.Props{
 		"event":            desk.Event,
-		"applications":     desk.Applications,
+		"applications":     applications,
 		"categories":       categories,
 		"isOrganizer":      desk.IsOrganizer,
 		"categoryFilter":   category,
@@ -112,8 +132,12 @@ func Applications(r *web.Request) *web.Response {
 		"searchFilter":     filter.Search,
 		"quotas":           desk.Quotas,
 		"selectedCategory": desk.SelectedCategory,
-		"queue":            desk.Queue,
+		"queue":            queue,
 		"current":          current,
+		"pagination":       pagination,
+		"sort":             desk.Sort,
+		"dir":              desk.Dir,
+		"rosterView":       rosterView,
 	})
 }
 

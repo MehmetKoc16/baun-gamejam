@@ -66,7 +66,8 @@ func (f *changeForm) Rules() validation.Rules {
 
 func passwordRules(password *string) validation.FieldRules {
 	return rule.Field(password, rule.Required.Message("Yeni parolanızı girin."),
-		rule.Min(10).Message("Parola en az 10 karakter olmalı."), hash.Password.Message("Parola en fazla 72 bayt olabilir."))
+		rule.Min(10).Message("Parola en az 10 karakter olmalı."), hash.Password.Message("Parola en fazla 72 bayt olabilir."),
+		uncommonPassword{})
 }
 
 func LoginPage(_ *web.Request) *web.Response {

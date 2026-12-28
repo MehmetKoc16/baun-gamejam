@@ -473,6 +473,9 @@ func storeMediaImage(ctx context.Context, eventID int64, upload *web.Upload) (st
 	if len(data) == 0 || len(data) > models.MaxMediaImageBytes {
 		return storedMediaImage{}, eventInput("file", "Görsel dosyası en fazla 8 MB olabilir.")
 	}
+	if err := rejectEICAR(data, "file"); err != nil {
+		return storedMediaImage{}, err
+	}
 	processed, err := gorseliIsle(data)
 	if err != nil {
 		return storedMediaImage{}, err
@@ -614,17 +617,30 @@ func (Sosyal) CreatePost(ctx context.Context, slug string, in MediaPostInput, in
 		var fileID, thumbID *int64
 		var width, height *int
 		if in.Kind == models.MediaKindImage {
-			id, err := db.SelectOne[int64](tx, `INSERT INTO files
-				(event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-				VALUES (?, ?, ?, 'private', 'image/jpeg', ?, ?, ?) RETURNING id`,
-				ev.ID, user.ID, image.Key, image.Size, image.Sum[:], now)
+			ownerID := user.ID
+			id, err := insertFile(tx, fileRow{
+				EventID:     ev.ID,
+				OwnerUserID: &ownerID,
+				QuotaScope:  quotaScopePerson,
+				StorageKey:  image.Key,
+				Visibility:  "private",
+				MimeType:    "image/jpeg",
+				SizeBytes:   image.Size,
+				SHA256:      image.Sum[:],
+			}, "file")
 			if err != nil {
 				return err
 			}
-			tid, err := db.SelectOne[int64](tx, `INSERT INTO files
-				(event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-				VALUES (?, ?, ?, 'private', 'image/jpeg', ?, ?, ?) RETURNING id`,
-				ev.ID, user.ID, image.ThumbKey, image.ThumbSize, image.ThumbSum[:], now)
+			tid, err := insertFile(tx, fileRow{
+				EventID:     ev.ID,
+				OwnerUserID: &ownerID,
+				QuotaScope:  quotaScopePerson,
+				StorageKey:  image.ThumbKey,
+				Visibility:  "private",
+				MimeType:    "image/jpeg",
+				SizeBytes:   image.ThumbSize,
+				SHA256:      image.ThumbSum[:],
+			}, "file")
 			if err != nil {
 				return err
 			}

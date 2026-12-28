@@ -70,6 +70,30 @@ func PublicThemeImage(r *web.Request) *web.Response {
 	return imageResponse(r, key, true)
 }
 
+func PublicSponsorImage(r *web.Request) *web.Response {
+	id, ok := pathID(r, "sponsor")
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	key, err := services.From(r).GorselTema.PublicSponsorImage(r, r.PathValue("slug"), id)
+	if err != nil {
+		return respondError(err)
+	}
+	return imageResponse(r, key, true)
+}
+
+func PreviewSponsorImage(r *web.Request) *web.Response {
+	id, ok := pathID(r, "sponsor")
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	key, err := services.From(r).GorselTema.PreviewSponsorImage(r, eventID(r), id)
+	if err != nil {
+		return respondError(err)
+	}
+	return imageResponse(r, key, false)
+}
+
 func parseStatsFilter(r *web.Request) services.StatsFilter {
 	q := r.URL.Query()
 	f := services.StatsFilter{Category: q.Get("kategori")}

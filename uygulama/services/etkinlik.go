@@ -44,11 +44,20 @@ type PublicEvent struct {
 	Location                    string              `json:"location"`
 	Rules                       string              `json:"rules"`
 	TimeZone                    string              `json:"time_zone"`
+	ServerNow                   time.Time           `json:"server_now"`
 	EffectiveSubmissionDeadline time.Time           `json:"effective_submission_deadline"`
 	Theme                       *RevealedThemeView  `json:"theme"`
 	VisualTheme                 *VisualThemeView    `json:"visual_theme"`
 	Sponsors                    []PublicSponsorView `json:"sponsors"`
+	FAQs                        []EventFAQ          `json:"faqs"`
+	Staff                       PublicEventStaff    `json:"staff"`
 	models.EventDates
+}
+
+type PublicEventStaff struct {
+	Organizers           []string `json:"organizers"`
+	Instructors          []string `json:"instructors"`
+	AssistantInstructors []string `json:"assistant_instructors"`
 }
 
 const eventDateColumns = `application_opens_at, application_closes_at, training_starts_at, training_ends_at,
@@ -77,34 +86,77 @@ func (Etkinlik) PublicList(ctx context.Context) ([]PublicSummary, error) {
 }
 
 func (Etkinlik) Public(ctx context.Context, slug string) (PublicEvent, error) {
-	row, err := publicEvents().Where("slug", "=", slug).Select("id", "slug", "name", "event_year").
+	event, _, err := loadEventPage(ctx, publicEvents().Where("slug", "=", slug))
+	return event, err
+}
+
+func (Etkinlik) Preview(ctx context.Context, id int64) (PublicEvent, bool, error) {
+	if err := auth.Authorize(ctx, models.ManageEvent(id)); err != nil {
+		return PublicEvent{}, false, err
+	}
+	return loadEventPage(ctx, db.Table("events").Where("id", "=", id))
+}
+
+func loadEventPage(ctx context.Context, query *db.Query) (PublicEvent, bool, error) {
+	row, err := query.Select("id", "slug", "name", "event_year", "status", "visibility").
 		SelectRaw(`coalesce(description, '') AS description, coalesce(location, '') AS location, coalesce(rules, '') AS rules,
 			coalesce((SELECT value #>> '{}' FROM event_settings WHERE event_id = events.id AND setting_key = 'saat_dilimi'), 'UTC') AS time_zone, ` + eventDateColumns).
 		First[struct {
-		ID int64
+		ID         int64
+		Status     string
+		Visibility string
 		PublicEvent
 	}](ctx)
 	if err != nil {
-		return PublicEvent{}, err
+		return PublicEvent{}, false, err
 	}
 	ev := row.PublicEvent
-	deadline, err := (Jam{}).EffectiveSubmissionDeadline(ctx, row.ID)
-	if err != nil {
-		return PublicEvent{}, err
+	ev.ServerNow = date.Now(ctx)
+	if ev.EffectiveSubmissionDeadline, err = (Jam{}).EffectiveSubmissionDeadline(ctx, row.ID); err != nil {
+		return PublicEvent{}, false, err
 	}
-	ev.EffectiveSubmissionDeadline = deadline
-	theme, err := (Jam{}).RevealedTheme(ctx, row.ID)
-	if err != nil {
-		return PublicEvent{}, err
+	if ev.Theme, err = (Jam{}).RevealedTheme(ctx, row.ID); err != nil {
+		return PublicEvent{}, false, err
 	}
-	ev.Theme = theme
 	if ev.VisualTheme, err = activeVisualTheme(ctx, row.ID); err != nil {
-		return PublicEvent{}, err
+		return PublicEvent{}, false, err
 	}
 	if ev.Sponsors, err = publicSponsors(ctx, row.ID); err != nil {
-		return PublicEvent{}, err
+		return PublicEvent{}, false, err
 	}
-	return ev, nil
+	if ev.FAQs, err = eventFAQs(ctx, row.ID); err != nil {
+		return PublicEvent{}, false, err
+	}
+	if ev.Staff, err = publicEventStaff(ctx, row.ID); err != nil {
+		return PublicEvent{}, false, err
+	}
+	return ev, row.Status == models.EventPublished && row.Visibility == models.EventPublic, nil
+}
+
+func publicEventStaff(ctx context.Context, eventID int64) (PublicEventStaff, error) {
+	roles := []string{models.EventOrganizer, models.EventInstructor, models.EventAssistantInstructor}
+	rows, err := db.Select[struct {
+		Role       string
+		PublicName string
+	}](ctx, `SELECT role, public_name FROM (
+		SELECT DISTINCT ON (m.user_id) m.user_id, m.role, m.public_name
+		FROM event_memberships m JOIN users u ON u.id = m.user_id
+		WHERE m.event_id = ? AND m.role IN (?) AND m.revoked_at IS NULL AND u.is_active
+			AND btrim(m.public_name) <> ''
+		ORDER BY m.user_id, CASE m.role WHEN 'organizer' THEN 1 WHEN 'instructor' THEN 2 ELSE 3 END
+	) staff ORDER BY public_name, user_id`, eventID, db.In(roles))
+	var staff PublicEventStaff
+	for _, row := range rows {
+		switch row.Role {
+		case models.EventOrganizer:
+			staff.Organizers = append(staff.Organizers, row.PublicName)
+		case models.EventInstructor:
+			staff.Instructors = append(staff.Instructors, row.PublicName)
+		case models.EventAssistantInstructor:
+			staff.AssistantInstructors = append(staff.AssistantInstructors, row.PublicName)
+		}
+	}
+	return staff, err
 }
 
 func (Etkinlik) Find(ctx context.Context, id int64) (models.Event, error) {
@@ -266,6 +318,10 @@ func (Etkinlik) Copy(ctx context.Context, sourceID int64, slug string, year int,
 			return 0, err
 		}
 		if err := copyLatestFormVersion(tx, sourceID, id); err != nil {
+			return 0, err
+		}
+		if _, err := db.Exec(tx, `INSERT INTO event_faqs (event_id, question, answer, position)
+			SELECT ?, question, answer, position FROM event_faqs WHERE event_id = ?`, id, sourceID); err != nil {
 			return 0, err
 		}
 		actor := models.CurrentUser(tx)

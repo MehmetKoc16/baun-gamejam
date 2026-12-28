@@ -85,3 +85,13 @@ Tüm hesaplar aktif durumdadır ve tohumlama sırasında belirlenen tek demo par
 4. `/sertifika-dogrula/{numara}` adresinde geçerli belgenin `gecerli`, iptal edilmiş belgenin ise `iptal` durumunu (kişisel veri sızdırmadan maskeli adla) gösterdiğini doğrulayın.
 5. **Mali Yetki Ayrımı:** `org.mali@ornek.edu.tr` ile Etkinlik C'nin `/butce` ekranında (salt okunur) sponsor, gelir/gider ve eğitmen hakediş özetini açın; ardından `org.genel@ornek.edu.tr` ile aynı adrese girildiğinde **404** döndüğünü gösterin.
 6. `katilimci01@ornek.edu.tr` ile `/sertifikalarim` üzerinden katılım ve ödül sertifikasının PDF indirmesini gösterin.
+
+---
+
+## 4. Yeni Ekranlar (SSS, Lojistik, Profil)
+
+- **SSS:** Giriş yapmadan `/etkinlikler/baun-game-jam-2026-guz` sayfasında sık sorulan sorular görünür; `org.mali@ornek.edu.tr` ile `/yonetim/etkinlikler/{id}/sss` ekranında düzenlenir.
+- **Lojistik:** `org.mali@ornek.edu.tr` ile Bahar etkinliğinin `/yonetim/etkinlikler/{id}/lojistik` ekranında 3 günlük yemek planı, 3 çalışma alanı ve takım tahsisleri görünür.
+- **Takım alanı:** `katilimci01@ornek.edu.tr` ile `/etkinlikler/baun-game-jam-2026-bahar/takim` sayfasında takımın güncel ya da sıradaki çalışma alanı görünür.
+- **Profil ve ad izni:** `katilimci01@ornek.edu.tr` ile `/profil` dolu görünür; `/arsiv/baun-game-jam-2025-kis` yalnız izin veren 5 katılımcının adını listeler (`katilimci04` izin vermediği için yoktur).
+- Daha önce tohumlanmış bir veritabanına bu örnekler eklenmez; `migrate:fresh --seeder ornek_veri` ile baştan kurun.

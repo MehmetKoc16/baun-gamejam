@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -319,7 +318,7 @@ func (Butce) SaveSponsor(ctx context.Context, eventID, sponsorID int64, in Spons
 			}
 		}
 		if logo.Key != "" {
-			fid, err := insertPublicImageFile(tx, eventID, actor.ID, logo)
+			fid, err := insertPublicImageFile(tx, eventID, actor.ID, logo, "logo")
 			if err != nil {
 				return 0, err
 			}
@@ -476,11 +475,14 @@ func storeReceipt(ctx context.Context, eventID int64, upload *web.Upload) (store
 	if len(data) == 0 || len(data) > models.MaxReceiptBytes {
 		return storedReceipt{}, eventInput("receipt", "Makbuz dosyası en fazla 10 MB olabilir.")
 	}
+	if err := rejectEICAR(data, "receipt"); err != nil {
+		return storedReceipt{}, err
+	}
 	var mime string
 	switch {
 	case ext == ".pdf":
-		if !validReceiptPDF(data) {
-			return storedReceipt{}, eventInput("receipt", "PDF yapısı geçersiz veya etkin içerik barındırıyor.")
+		if err := inspectPDF(data, true, "receipt"); err != nil {
+			return storedReceipt{}, err
 		}
 		mime = "application/pdf"
 	case (ext == ".jpg" || ext == ".jpeg") && bytes.HasPrefix(data, jpegMagicHeader):
@@ -517,29 +519,18 @@ func storeReceipt(ctx context.Context, eventID int64, upload *web.Upload) (store
 	return out, nil
 }
 
-var escapedPDFNameByte = regexp.MustCompile(`#[0-9a-fA-F]{2}`)
-
-func validReceiptPDF(data []byte) bool {
-	if !bytes.HasPrefix(data, []byte("%PDF-")) || !bytes.HasSuffix(bytes.TrimSpace(data), []byte("%%EOF")) {
-		return false
-	}
-	decoded := escapedPDFNameByte.ReplaceAllFunc(data, func(token []byte) []byte {
-		b, _ := hex.DecodeString(string(token[1:]))
-		return b
-	})
-	for _, name := range []string{"/JavaScript", "/JS", "/OpenAction", "/Launch", "/EmbeddedFile"} {
-		if bytes.Contains(decoded, []byte(name)) {
-			return false
-		}
-	}
-	return true
-}
-
 func insertReceipt(tx context.Context, eventID, entryID, actorID int64, r storedReceipt) (int64, error) {
 	now := date.Now(tx)
-	fileID, err := db.SelectOne[int64](tx, `INSERT INTO files
-		(event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-		VALUES (?, ?, ?, 'private', ?, ?, ?, ?) RETURNING id`, eventID, actorID, r.Key, r.Mime, r.Size, r.Sum[:], now)
+	fileID, err := insertFile(tx, fileRow{
+		EventID:     eventID,
+		OwnerUserID: &actorID,
+		QuotaScope:  quotaScopeEvent,
+		StorageKey:  r.Key,
+		Visibility:  "private",
+		MimeType:    r.Mime,
+		SizeBytes:   r.Size,
+		SHA256:      r.Sum[:],
+	}, "receipt")
 	if err != nil {
 		return 0, err
 	}
@@ -876,35 +867,4 @@ func publicSponsors(ctx context.Context, eventID int64) ([]PublicSponsorView, er
 		logo_file_id IS NOT NULL AS has_logo FROM sponsors WHERE event_id = ? AND is_public
 		ORDER BY array_position(ARRAY['ana','altin','gumus','bronz','destekci'], level), name`, eventID)
 	return append([]PublicSponsorView{}, rows...), err
-}
-
-// SponsorLogo kamuya açık sponsorun logosunu yayındaki/arşivdeki herkese açık etkinlik için,
-// diğer durumlarda yalnız organizatöre verir.
-func (Butce) SponsorLogo(ctx context.Context, slug string, sponsorID int64) (string, bool, error) {
-	row, err := db.SelectOne[struct {
-		EventID    int64
-		Status     string
-		Visibility string
-		IsPublic   bool
-		StorageKey string
-	}](ctx, `SELECT e.id AS event_id, e.status, e.visibility, s.is_public, f.storage_key FROM sponsors s
-		JOIN events e ON e.id = s.event_id
-		JOIN files f ON f.event_id = s.event_id AND f.id = s.logo_file_id AND f.visibility = 'public'
-		WHERE e.slug = ? AND s.id = ?`, slug, sponsorID)
-	if err != nil {
-		return "", false, err
-	}
-	public := row.IsPublic && row.Visibility == models.EventPublic &&
-		(row.Status == models.EventPublished || row.Status == models.EventArchived)
-	if public {
-		return row.StorageKey, true, nil
-	}
-	ok, err := models.IsEventOrganizer(ctx, models.CurrentUser(ctx), row.EventID)
-	if err != nil {
-		return "", false, err
-	}
-	if !ok {
-		return "", false, sql.ErrNoRows
-	}
-	return row.StorageKey, false, nil
 }

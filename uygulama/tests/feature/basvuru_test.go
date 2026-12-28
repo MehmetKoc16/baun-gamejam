@@ -386,7 +386,8 @@ func TestBasvuruPenceresiDisindaReddedilirIcindeGuncellenirVeGeriCekilir(t *test
 	if err != nil || newFileID == oldFileID {
 		t.Fatalf("güncellemede yeni dosya satırı oluşmadı: old=%d new=%d err=%v", oldFileID, newFileID, err)
 	}
-	c.AssertDatabaseHas("files", db.Values{"id": oldFileID})
+	// Eski transkript artık gerekmez; kişisel veri birikmesin diye hemen silinir.
+	c.AssertDatabaseMissing("files", db.Values{"id": oldFileID})
 	c.AssertDatabaseHas("applications", db.Values{"id": appID, "category": "tasarimci", "status": "submitted"})
 
 	// Pencere içinde geri çekme

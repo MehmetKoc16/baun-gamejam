@@ -53,7 +53,7 @@ func mailJobFor(kind string, id int64) any {
 		return SendAttendanceWarningMail{DeliveryID: id}
 	case juryReminderKind:
 		return SendJuryReminderMail{DeliveryID: id}
-	case models.MailKindAnnouncement, models.MailKindTrainingReminder, models.MailKindSubmissionReminder:
+	case models.MailKindAnnouncement, models.MailKindTrainingReminder, models.MailKindSubmissionReminder, models.MailKindApplicationReminder:
 		return SendNotificationMail{DeliveryID: id}
 	}
 	return SendInvitationMail{DeliveryID: id}
@@ -94,7 +94,7 @@ func claimMailDelivery(tx context.Context, id int64, kind string) (time.Time, er
 	return db.SelectOne[time.Time](tx, `UPDATE mail_deliveries SET status = 'sending', lease_until = ?, next_attempt_at = NULL
   WHERE id = ? AND (status = 'queued' OR (status = 'failed' AND attempts < ? AND next_attempt_at <= ?))
   AND (kind = ? OR (? = 'invitation' AND kind = 'reminder') OR
-   (? = 'duyuru' AND kind IN ('hatirlatma_egitim','hatirlatma_teslim')))
+   (? = 'duyuru' AND kind IN ('hatirlatma_egitim', 'hatirlatma_teslim', 'hatirlatma_basvuru')))
   RETURNING lease_until`, now.Add(mailDeliveryLease), id, maxMailAttempts, now, kind, kind, kind)
 }
 
@@ -138,7 +138,7 @@ func formatEventTime(t time.Time, loc *time.Location) string {
 }
 
 // ProcessNotificationMail duyuru ve hatırlatma e-postasını gönderir. Hatırlatmanın
-// konusu artık geçerli değilse (eğitim ertelendi, takım teslim etti) ileti gönderilmez.
+// konusu artık geçerli değilse ileti gönderilmez.
 func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64) error {
 	var (
 		recipient string
@@ -164,21 +164,30 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 			return err
 		}
 		row, err := db.SelectOne[struct {
-			EventID         int64
-			Kind            string
-			RecipientUserID int64
-			AnnouncementID  *int64
-			TrainingID      *int64
-			ScheduleVersion *int
-			Email           string
-			UserName        string
-			EventName       string
-			EventSlug       string
-			IsActive        bool
-			EventStatus     string
-		}](tx, `SELECT m.event_id, m.kind, m.recipient_user_id, m.announcement_id, m.training_id, m.schedule_version,
-			u.email, u.name AS user_name, e.name AS event_name, e.slug AS event_slug, u.is_active, e.status AS event_status
-			FROM mail_deliveries m JOIN users u ON u.id = m.recipient_user_id JOIN events e ON e.id = m.event_id
+			EventID             int64
+			Kind                string
+			RecipientUserID     int64
+			RecipientStudentID  *int64
+			AnnouncementID      *int64
+			TrainingID          *int64
+			ScheduleVersion     *int
+			Email               string
+			UserName            string
+			EventName           string
+			EventSlug           string
+			IsActive            bool
+			EventStatus         string
+			IsPublic            bool
+			ApplicationOpensAt  time.Time
+			ApplicationClosesAt time.Time
+		}](tx, `SELECT m.event_id, m.kind, coalesce(m.recipient_user_id, 0) AS recipient_user_id,
+			m.recipient_student_id, m.announcement_id, m.training_id, m.schedule_version,
+			coalesce(u.email, s.university_email) AS email, coalesce(u.name, '') AS user_name,
+			e.name AS event_name, e.slug AS event_slug, coalesce(u.is_active, false) AS is_active,
+			e.status AS event_status, e.visibility = 'public' AS is_public, e.application_opens_at, e.application_closes_at
+			FROM mail_deliveries m JOIN events e ON e.id = m.event_id
+			LEFT JOIN users u ON u.id = m.recipient_user_id
+			LEFT JOIN students s ON s.id = m.recipient_student_id
 			WHERE m.id = ?`, deliveryID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
@@ -186,7 +195,7 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 		if err != nil {
 			return err
 		}
-		if !row.IsActive || row.EventStatus != models.EventPublished {
+		if row.EventStatus != models.EventPublished || (row.Kind != models.MailKindApplicationReminder && !row.IsActive) {
 			return skipMailDelivery(tx, deliveryID, "Alıcı hesabı etkin değil veya etkinlik yayında değil.")
 		}
 		now := date.Now(tx)
@@ -194,6 +203,25 @@ func (b Bildirim) ProcessNotificationMail(ctx context.Context, deliveryID int64)
 		eventBase := base + "/etkinlikler/" + row.EventSlug
 		vars := map[string]string{"etkinlik": row.EventName, "ad_soyad": row.UserName}
 		switch row.Kind {
+		case models.MailKindApplicationReminder:
+			hours, err := loadReminderHours(tx, row.EventID)
+			if err != nil {
+				return err
+			}
+			if !row.IsPublic || !applicationReminderDue(now, row.ApplicationOpensAt, row.ApplicationClosesAt, hours.Application) {
+				return skipMailDelivery(tx, deliveryID, "Başvuru hatırlatması artık geçerli değil.")
+			}
+			eligible, err := db.SelectOne[bool](tx, `SELECT EXISTS (
+				SELECT 1 FROM students s WHERE s.id = ? AND `+applicationReminderCandidateSQL+`)`,
+				row.RecipientStudentID, row.EventID, row.EventID)
+			if err != nil {
+				return err
+			}
+			if !eligible {
+				return skipMailDelivery(tx, deliveryID, "Aday artık başvuru hatırlatmasına uygun değil.")
+			}
+			vars["son_tarih"] = formatEventTime(row.ApplicationClosesAt, eventLocation(tx, row.EventID))
+			vars["baglanti"] = eventBase + "/basvuru"
 		case models.MailKindAnnouncement:
 			a, err := db.SelectOne[struct{ Title, Body string }](tx, `SELECT a.title, a.body FROM announcements a
     WHERE a.event_id = ? AND a.id = ? AND a.published_at IS NOT NULL
@@ -542,26 +570,30 @@ func (Bildirim) PublishDueAnnouncements(ctx context.Context) (int, error) {
 // --- Hatırlatmalar ---
 
 type reminderHours struct {
-	Training   int `json:"egitim"`
-	Submission int `json:"teslim"`
-	Acceptance int `json:"kabul"`
+	Training    int `json:"egitim"`
+	Submission  int `json:"teslim"`
+	Acceptance  int `json:"kabul"`
+	Application int `json:"basvuru"`
 }
 
 func validateReminderHours(value string) error {
 	var raw map[string]*int
 	if json.Unmarshal([]byte(value), &raw) == nil && len(raw) > 0 {
 		for key, hours := range raw {
-			if !slices.Contains([]string{"egitim", "teslim", "kabul"}, key) || hours == nil || *hours < 0 || *hours > models.MaxReminderHours {
-				return eventInput("value", "Hatırlatma saatleri \"egitim\", \"teslim\", \"kabul\" anahtarları ve 0 ile 168 arasında tam sayılar içermeli (0 kapatır).")
+			if !slices.Contains([]string{"egitim", "teslim", "kabul", "basvuru"}, key) || hours == nil || *hours < 0 || *hours > models.MaxReminderHours {
+				return eventInput("value", "Hatırlatma saatleri \"egitim\", \"teslim\", \"kabul\" veya \"basvuru\" için 0 ile 168 arasında tam sayı olmalı (0 kapatır).")
 			}
 		}
 		return nil
 	}
-	return eventInput("value", "Hatırlatma saatlerini JSON nesnesi olarak girin. Örnek: {\"egitim\":24,\"teslim\":12,\"kabul\":24}.")
+	return eventInput("value", "Hatırlatma saatlerini JSON nesnesi olarak girin. Örnek: {\"egitim\":24,\"teslim\":12,\"kabul\":24,\"basvuru\":24}.")
 }
 
 func loadReminderHours(ctx context.Context, eventID int64) (reminderHours, error) {
-	hours := reminderHours{models.DefaultReminderHours, models.DefaultReminderHours, models.DefaultReminderHours}
+	hours := reminderHours{
+		Training: models.DefaultReminderHours, Submission: models.DefaultReminderHours,
+		Acceptance: models.DefaultReminderHours, Application: models.DefaultReminderHours,
+	}
 	raw, err := db.SelectOne[string](ctx, `SELECT value::text FROM event_settings WHERE event_id = ? AND setting_key = 'hatirlatma_saatleri'`, eventID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return hours, nil
@@ -573,6 +605,16 @@ func loadReminderHours(ctx context.Context, eventID int64) (reminderHours, error
 	return hours, nil
 }
 
+func applicationReminderDue(now, opens, closes time.Time, hours int) bool {
+	return hours > 0 && !now.Before(opens) && now.Before(closes) && !closes.After(now.Add(time.Duration(hours)*time.Hour))
+}
+
+const applicationReminderCandidateSQL = `s.email_verified_at IS NOT NULL
+	AND EXISTS (SELECT 1 FROM applicant_access_tokens v
+		WHERE v.event_id = ? AND v.university_email = s.university_email AND v.used_at IS NOT NULL)
+	AND NOT EXISTS (SELECT 1 FROM applications a
+		WHERE a.event_id = ? AND a.student_id = s.id AND a.status <> 'draft')`
+
 // insertReminderNotification uygulama içi hatırlatmayı (kullanıcı, anahtar) tekilliğiyle yazar.
 func insertReminderNotification(tx context.Context, userID, eventID int64, title, body, link, key string) error {
 	_, err := db.Exec(tx, `INSERT INTO notifications (user_id, event_id, kind, title, body, link, dedupe_key, created_at)
@@ -581,7 +623,7 @@ func insertReminderNotification(tx context.Context, userID, eventID int64, title
 	return err
 }
 
-// QueueReminders yaklaşan eğitim, teslim son tarihi ve kabul onay süresi için hatırlatmaları
+// QueueReminders eğitim, teslim, kabul ve başvuru için hatırlatmaları
 // bir kez kuyruğa alır. Zamanlayıcı her çalıştığında aynı hedef için yeni satır oluşmaz:
 // e-posta satırı kısmi UNIQUE indekslerle, bildirim (kullanıcı, anahtar) tekilliğiyle korunur.
 func (Bildirim) QueueReminders(ctx context.Context) (int, error) {
@@ -591,30 +633,57 @@ func (Bildirim) QueueReminders(ctx context.Context) (int, error) {
 	}
 	var mails []queuedMail
 	for _, eventID := range eventIDs {
-		err := db.Transaction(ctx, func(tx context.Context) error {
-			batch, err := queueEventReminders(tx, eventID)
-			mails = append(mails, batch...)
-			return err
+		batch, err := db.TransactionValue(ctx, func(tx context.Context) ([]queuedMail, error) {
+			return queueEventReminders(tx, eventID)
 		})
 		if err != nil {
 			return len(mails), err
 		}
+		mails = append(mails, batch...)
 	}
 	return len(mails), dispatchQueuedMails(ctx, mails)
 }
 
 func queueEventReminders(tx context.Context, eventID int64) ([]queuedMail, error) {
-	hours, err := loadReminderHours(tx, eventID)
+	ev, err := db.SelectOne[struct {
+		Slug                string
+		IsPublic            bool
+		ApplicationOpensAt  time.Time
+		ApplicationClosesAt time.Time
+	}](tx, `SELECT slug, visibility = 'public' AS is_public, application_opens_at, application_closes_at
+		FROM events WHERE id = ? AND status = 'published' FOR SHARE`, eventID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
-	ev, err := db.SelectOne[struct{ Slug string }](tx, `SELECT slug FROM events WHERE id = ? AND status = 'published' FOR SHARE`, eventID)
+	hours, err := loadReminderHours(tx, eventID)
 	if err != nil {
 		return nil, err
 	}
 	now := date.Now(tx)
 	loc := eventLocation(tx, eventID)
 	var mails []queuedMail
+	if ev.IsPublic && applicationReminderDue(now, ev.ApplicationOpensAt, ev.ApplicationClosesAt, hours.Application) {
+		ids, err := db.Select[int64](tx, `INSERT INTO mail_deliveries (event_id, kind, recipient_student_id, created_at)
+			SELECT ?, 'hatirlatma_basvuru', s.id, ? FROM students s
+			WHERE `+applicationReminderCandidateSQL+` ORDER BY s.id
+			ON CONFLICT (event_id, recipient_student_id) WHERE kind = 'hatirlatma_basvuru' DO NOTHING RETURNING id`,
+			eventID, now, eventID, eventID)
+		if err != nil {
+			return nil, err
+		}
+		if count := len(ids); count > 0 {
+			if err := auditScoped(tx, IstekBilgisi{}, nil, &eventID, &eventID, "basvuru_hatirlatmasi_kuyruga_alindi", "event", nil,
+				&AuditState{MailKind: models.MailKindApplicationReminder, RecipientCount: &count}); err != nil {
+				return nil, err
+			}
+		}
+		for _, id := range ids {
+			mails = append(mails, queuedMail{ID: id, Kind: models.MailKindApplicationReminder})
+		}
+	}
 	insert := func(kind, query string, args ...any) error {
 		id, err := db.SelectOne[int64](tx, query, args...)
 		if errors.Is(err, sql.ErrNoRows) {

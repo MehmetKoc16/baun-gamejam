@@ -1,4 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import { AyarAlani } from '../../components/AyarAlani';
 import { management } from '../../components/Etkinlik';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
@@ -94,18 +95,20 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                         : Object.entries(overview.category_counts).map(([cat, cnt]) => `${cat}: ${cnt}`).join(' · ')}
                 </p>
                 {!readOnly && (
-                    <Form action={`${base}/takimlar/onizleme`} method="post" className="grid gap-3 sm:grid-cols-3">
+                    <Form action={`${base}/takimlar/onizleme`} method="post" className="space-y-4">
                         {({ processing }) => (
                             <>
-                                <label className="block space-y-1 sm:col-span-2">
-                                    <span>Takım kuralları (JSON, boş bırakılırsa etkinlik ayarı kullanılır)</span>
-                                    <input className={inputClass} name="rules_json" defaultValue={defaultRulesJSON} />
-                                </label>
-                                <label className="block space-y-1">
-                                    <span>Tohum (seed, isteğe bağlı)</span>
+                                <AyarAlani
+                                    settingKey="takim_kurallari"
+                                    label="Takım kuralları"
+                                    defaultValue={defaultRulesJSON}
+                                    inputName="rules_json"
+                                />
+                                <label className="block max-w-xs space-y-1">
+                                    <span className="text-sm font-medium text-murekkep">Tohum (seed, isteğe bağlı)</span>
                                     <input className={inputClass} name="seed" placeholder="Otomatik rastgele" maxLength={120} />
                                 </label>
-                                <div className="sm:col-span-3">
+                                <div>
                                     <button type="submit" className={buttonClass} disabled={processing}>
                                         {processing ? 'Hazırlanıyor...' : 'Ön izleme / yeniden oluştur'}
                                     </button>

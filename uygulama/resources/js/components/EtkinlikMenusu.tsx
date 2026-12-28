@@ -17,8 +17,8 @@ function gruplar(e: EventNav): { ad: string; ogeler: Oge[] }[] {
         { ad: 'İletişim ve medya', ogeler: [...org(y('Duyurular', 'duyurular'), y('E-posta şablonları', 'eposta-sablonlari')), y('Paylaşım onayı', 'medya'), { label: 'Paylaşım duvarı', href: `/etkinlikler/${e.slug}/duvar` }] },
         {
             ad: 'Ayarlar',
-            ogeler: [y('Etkinlik bilgileri', 'ayarlar'), y('Görsel tema', 'gorunum'), ...mali(y('Bütçe ve sponsorlar', 'butce'), y('Hakedişler', 'hakedisler')),
-                ...org(y('Ücret tarifeleri', 'tarifeler'), y('Envanter', 'envanter'), y('Organizatör görevleri', 'gorevler')), y('İstatistik', 'istatistik'), y('Etkinliği kopyala', 'kopyala')],
+            ogeler: [y('Etkinlik bilgileri', 'ayarlar'), y('Görsel tema', 'gorunum'), ...org(y('Sık sorulan sorular', 'sss'), y('Ön izleme', 'onizleme')), ...mali(y('Bütçe ve sponsorlar', 'butce'), y('Hakedişler', 'hakedisler')),
+                ...org(y('Ücret tarifeleri', 'tarifeler'), y('Envanter', 'envanter'), y('Yemek ve çalışma alanları', 'lojistik'), y('Organizatör görevleri', 'gorevler')), y('İstatistik', 'istatistik'), y('Etkinliği kopyala', 'kopyala')],
         },
     ].filter((g) => g.ogeler.length > 0);
 }

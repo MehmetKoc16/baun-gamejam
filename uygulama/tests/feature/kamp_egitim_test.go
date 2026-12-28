@@ -1,6 +1,8 @@
 package feature_test
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"fmt"
 	"net/url"
@@ -19,7 +21,12 @@ import (
 )
 
 func ornekZIP() []byte {
-	return []byte{'P', 'K', 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, _ := zw.Create("ornek.txt")
+	_, _ = w.Write([]byte("ornek kaynak kodu"))
+	_ = zw.Close()
+	return buf.Bytes()
 }
 
 func kampEtkinligiHazirla(t *testing.T, c *laraveltest.Client, slug string) int64 {

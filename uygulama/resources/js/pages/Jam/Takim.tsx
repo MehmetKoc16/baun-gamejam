@@ -89,6 +89,7 @@ type Workspace = {
     devlogs: DevlogItem[];
     support_requests: SupportRequestItem[];
     game_summary: GameSummary | null;
+    workspace_allocation: { name: string; location: string; starts_at: string; ends_at: string; capacity: number } | null;
 };
 
 const categoryLabels: Record<string, string> = {
@@ -165,6 +166,16 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
 
     return (
         <Shell title={`${workspace.team.name} — Takım Çalışma Alanı`}>
+            {workspace.workspace_allocation && (
+                <p className="break-words text-sm">
+                    <strong>{Date.parse(workspace.workspace_allocation.starts_at) <= now ? 'Güncel alan' : 'Sıradaki alan'}</strong>{' '}
+                    {workspace.workspace_allocation.name}
+                    {workspace.workspace_allocation.location && ` · ${workspace.workspace_allocation.location}`}
+                    {' · '}{formatDate(workspace.workspace_allocation.starts_at, workspace.time_zone)}
+                    {' – '}{formatDate(workspace.workspace_allocation.ends_at, workspace.time_zone)}
+                    {workspace.team.members.length > workspace.workspace_allocation.capacity && <strong className="text-hata"> · Kapasite aşıldı</strong>}
+                </p>
+            )}
             <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link className="underline" href={`/etkinlikler/${workspace.event.slug}/kamp`}>Eğitim kampı</Link>
                 <Link className="underline font-semibold" href={`${teamBase}/oyun`}>Oyun teslimi</Link>

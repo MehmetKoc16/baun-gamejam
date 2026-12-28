@@ -255,9 +255,28 @@ func PublicShow(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
+	return renderEventDetail(r, event, nil)
+}
+
+func renderEventDetail(r *web.Request, event services.PublicEvent, preview inertia.Props) *web.Response {
 	links, err := services.From(r).Jam.PublicJamLinks(r, event.Slug)
 	if err != nil {
 		return respondError(err)
 	}
-	return eventPage("Etkinlik/Detay", inertia.Props{"event": event, "jam_links": links})
+	props := inertia.Props{"event": event, "jam_links": links}
+	if preview != nil {
+		props["preview"] = preview
+	}
+	return eventPage("Etkinlik/Detay", props)
+}
+
+func Preview(r *web.Request) *web.Response {
+	id := eventID(r)
+	event, published, err := services.From(r).Etkinlik.Preview(r, id)
+	if err != nil {
+		return respondError(err)
+	}
+	return renderEventDetail(r, event, inertia.Props{
+		"base": management + "/" + strconv.FormatInt(id, 10), "published": published,
+	})
 }

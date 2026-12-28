@@ -2,6 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import { EventErrors, management, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { inputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
+import { TarihSaatAlani } from '../../components/TarihSaatAlani';
 
 type InstructorItem = {
     id: number;
@@ -113,14 +114,20 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
                                     </label>
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                    <label className="block space-y-1">
-                                        <span>Başlangıç (RFC3339)</span>
-                                        <input className={inputClass} name="starts_at" defaultValue={event.training_starts_at} required />
-                                    </label>
-                                    <label className="block space-y-1">
-                                        <span>Bitiş (RFC3339)</span>
-                                        <input className={inputClass} name="ends_at" defaultValue={event.training_ends_at} required />
-                                    </label>
+                                    <TarihSaatAlani
+                                        name="starts_at"
+                                        label="Başlangıç"
+                                        timeZone={timeZone}
+                                        defaultValue={event.training_starts_at}
+                                        required
+                                    />
+                                    <TarihSaatAlani
+                                        name="ends_at"
+                                        label="Bitiş"
+                                        timeZone={timeZone}
+                                        defaultValue={event.training_ends_at}
+                                        required
+                                    />
                                 </div>
                                 <Submit processing={processing}>Eğitim oluştur</Submit>
                             </>
@@ -180,15 +187,21 @@ export default function Egitimler({ overview }: { overview: TrainingManagementOv
                                                         <span>Açıklama</span>
                                                         <textarea className={inputClass} name="description" defaultValue={tr.description} rows={2} maxLength={10000} />
                                                     </label>
-                                                    <div className="grid gap-3 sm:grid-cols-4">
-                                                        <label className="block space-y-1 text-sm">
-                                                            <span>Başlangıç</span>
-                                                            <input className={inputClass} name="starts_at" defaultValue={tr.starts_at} required />
-                                                        </label>
-                                                        <label className="block space-y-1 text-sm">
-                                                            <span>Bitiş</span>
-                                                            <input className={inputClass} name="ends_at" defaultValue={tr.ends_at} required />
-                                                        </label>
+                                                    <div className="grid gap-3 sm:grid-cols-2">
+                                                        <TarihSaatAlani
+                                                            name="starts_at"
+                                                            label="Başlangıç"
+                                                            timeZone={timeZone}
+                                                            defaultValue={tr.starts_at}
+                                                            required
+                                                        />
+                                                        <TarihSaatAlani
+                                                            name="ends_at"
+                                                            label="Bitiş"
+                                                            timeZone={timeZone}
+                                                            defaultValue={tr.ends_at}
+                                                            required
+                                                        />
                                                         <label className="block space-y-1 text-sm">
                                                             <span>Süre (dk)</span>
                                                             <input className={inputClass} name="planned_minutes" type="number" min={1} max={10080} defaultValue={tr.planned_minutes} required />

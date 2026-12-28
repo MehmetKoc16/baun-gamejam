@@ -648,6 +648,9 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 	var mimeType, ext string
 	switch assetType {
 	case models.GameAssetCover, models.GameAssetScreenshot:
+		if err := rejectEICAR(data, "file"); err != nil {
+			return 0, err
+		}
 		switch {
 		case len(data) >= len(pngMagicHeader) && bytes.Equal(data[:len(pngMagicHeader)], pngMagicHeader):
 			mimeType = "image/png"
@@ -662,14 +665,24 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 		if strings.ToLower(filepath.Ext(upload.Name)) != ".zip" || len(data) < 4 || !bytes.Equal(data[:4], zipMagicHeader) {
 			return 0, eventInput("file", "Kaynak kod, derleme ve HTML5 paketi geçerli bir .zip dosyası olmalıdır.")
 		}
+		policy := zipPolicySource
+		if assetType == models.GameAssetBuild {
+			policy = zipPolicyBuild
+		} else if assetType == models.GameAssetHTML5 {
+			policy = zipPolicyHTML5
+		}
+		if err := inspectZIP(data, policy, "file"); err != nil {
+			return 0, err
+		}
 		mimeType = "application/zip"
 		ext = ".zip"
 	}
 
 	var bundleKey string
 	var bundleFiles []string
+	var expandedBytes int64
 	if assetType == models.GameAssetHTML5 {
-		bundleKey, bundleFiles, err = extractHTML5Zip(ctx, data)
+		bundleKey, bundleFiles, expandedBytes, err = extractHTML5Zip(ctx, data)
 		if err != nil {
 			return 0, err
 		}
@@ -724,10 +737,20 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 		}
 
 		draftID := draft.ID
-		fileID, err := db.SelectOne[int64](tx, `INSERT INTO files
-			(event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
-			VALUES (?, ?, ?, 'private', ?, ?, ?, ?) RETURNING id`,
-			recheck.Event.ID, recheck.User.ID, storageKey, mimeType, int64(len(data)), sum[:], date.Now(tx))
+		ownerID := recheck.User.ID
+		tid := recheck.TeamID
+		fileID, err := insertFile(tx, fileRow{
+			EventID:       recheck.Event.ID,
+			OwnerUserID:   &ownerID,
+			TeamID:        &tid,
+			QuotaScope:    quotaScopeTeam,
+			StorageKey:    storageKey,
+			Visibility:    "private",
+			MimeType:      mimeType,
+			SizeBytes:     int64(len(data)),
+			ExpandedBytes: expandedBytes,
+			SHA256:        sum[:],
+		}, "file")
 		if err != nil {
 			return err
 		}

@@ -1,25 +1,24 @@
 import { useEffect, useState } from 'react';
 
-// Sunucu saati ile bu cihazın saati arasındaki fark, sunucu saati ilk görüldüğü anda ölçülür.
-// Tarayıcıda "geri" ile dönülünce aynı (eski) server_now yeniden gelir; fark saklanmazsa sayaç
-// aradaki süre kadar fazla gösterirdi.
-const saatFarklari = new Map<string, number>();
+// Geri dönülen bir sayfa eski server_now değerini yeniden kullanır.
+const ilkGorulme = new Map<string, number>();
 
-function saatFarki(serverNow: string): number {
-    let fark = saatFarklari.get(serverNow);
-    if (fark === undefined) {
-        fark = new Date(serverNow).getTime() - Date.now();
-        saatFarklari.set(serverNow, fark);
+function sunucuSaati(serverNow: string): number {
+    const sunucu = Date.parse(serverNow);
+    if (typeof window === 'undefined') return sunucu;
+    const an = window.performance.now();
+    let ilk = ilkGorulme.get(serverNow);
+    if (ilk === undefined) {
+        ilk = an;
+        ilkGorulme.set(serverNow, ilk);
     }
-    return fark;
+    return sunucu + an - ilk;
 }
 
-// Kalan süreyi her saniye 1000 ms düşerek değil, saate bakarak hesaplar: tarayıcı arka plandaki
-// sekmede zamanlayıcıyı seyreltir, düşerek sayan sayaç geri kalıp fazla süre gösterir.
 export function useSunucuSaati(serverNow: string): number {
-    const [simdi, setSimdi] = useState(() => Date.now() + saatFarki(serverNow));
+    const [gecen, setGecen] = useState(0);
     useEffect(() => {
-        const guncelle = () => setSimdi(Date.now() + saatFarki(serverNow));
+        const guncelle = () => setGecen(sunucuSaati(serverNow) - Date.parse(serverNow));
         guncelle();
         const timer = window.setInterval(guncelle, 1000);
         document.addEventListener('visibilitychange', guncelle);
@@ -28,7 +27,7 @@ export function useSunucuSaati(serverNow: string): number {
             document.removeEventListener('visibilitychange', guncelle);
         };
     }, [serverNow]);
-    return simdi;
+    return Date.parse(serverNow) + gecen;
 }
 
 export function kalanSureMetni(ms: number): string {

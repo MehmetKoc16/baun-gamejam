@@ -1,8 +1,10 @@
 import { Form, Link } from '@inertiajs/react';
 import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart, Uyari } from '../../components/Arayuz';
+import { AyarAlani } from '../../components/AyarAlani';
 import { EventErrors, EventFields, management, statuses, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { EmailInput, inputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
+import { saatDilimiAyariniOku } from '../../components/zaman';
 
 const roles: Record<string, string> = {
     organizer: 'Organizatör',
@@ -14,29 +16,64 @@ const roles: Record<string, string> = {
     visitor: 'Ziyaretçi',
 };
 
-const settingFields = [
-    { key: 'saat_dilimi', label: 'Saat dilimi', hint: '"Europe/Istanbul"' },
-    { key: 'takim_boyutu', label: 'Takım boyutu', hint: '{"min": 2, "max": 5}' },
-    { key: 'oncelikli_siniflar', label: 'Öncelikli sınıflar', hint: '[2, 3]' },
-    { key: 'oncelik_sirasi', label: 'Öncelik sırası', hint: '["onceki_ret","oncelikli_sinif","puan"]' },
-    { key: 'yedek_sayisi', label: 'Yedek liste sayısı', hint: '5' },
-    { key: 'onay_suresi_saat', label: 'Davet onay süresi (saat)', hint: '72' },
-    { key: 'notlar_paylasimli', label: 'Organizatör notları paylaşımlı', hint: 'false' },
-    { key: 'devam_esigi_yuzde', label: 'Devam eşiği (%)', hint: '70' },
-    { key: 'devamsizlik_uyari_yuzde', label: 'Devamsızlık uyarı eşiği (%)', hint: '80' },
-    { key: 'qr_gecerlilik_saniye', label: 'QR geçerlilik süresi (sn)', hint: '30' },
-    { key: 'izinli_eposta_alanlari', label: 'İzinli e-posta alanları', hint: '["ogr.ornek.edu.tr"]' },
-    { key: 'yaratici_girdi_turleri', label: 'Yaratıcı girdi türleri', hint: '{"kavram":2,"renk":2,"cumle":1}' },
-    { key: 'yaratici_girdi_son_tarihi', label: 'Yaratıcı girdi son tarihi', hint: '"2027-03-14T18:00:00+03:00"' },
-    { key: 'takim_kurallari', label: 'Takım kuralları', hint: '{"takim_sayisi":8,"kategori_dagilimi":{"programci":2,"tasarimci":1}}' },
-    { key: 'aktif_juri_kriter_surumu', label: 'Aktif jüri kriter sürümü', hint: '1' },
-    { key: 'esitlik_kurallari', label: 'Jüri eşitlik kuralları', hint: '["en_yuksek_medyan","erken_teslim"]' },
-    { key: 'odul_kategorileri', label: 'Ödül kategorileri', hint: '[{"key":"birinci","title":"Birincilik","kaynak":"genel","adet":1}]' },
-    { key: 'medya_on_onay', label: 'Medya paylaşımları ön onaylı', hint: 'true' },
-    { key: 'medya_gunluk_sinir', label: 'Kişi başı günlük paylaşım sınırı', hint: '20' },
-    { key: 'sertifika_kosullari', label: 'Sertifika koşulları', hint: '{"devam_esigi_yuzde":70,"teslim_zorunlu":false,"juri_tum_degerlendirmeler":true}' },
-    { key: 'hatirlatma_saatleri', label: 'Hatırlatma saatleri (0 kapatır)', hint: '{"egitim":24,"teslim":24,"kabul":24}' },
-    { key: 'halk_oyu_penceresi', label: 'Halk oyu penceresi', hint: '{"baslangic":"2027-03-16T13:00:00+03:00","bitis":"2027-03-17T12:00:00+03:00"}' },
+type SettingField = { key: string; label: string };
+type SettingGroup = { title: string; fields: SettingField[] };
+
+const settingGroups: SettingGroup[] = [
+    {
+        title: 'Başvuru ve seçim',
+        fields: [
+            { key: 'oncelikli_siniflar', label: 'Öncelikli sınıflar' },
+            { key: 'oncelik_sirasi', label: 'Öncelik sırası' },
+            { key: 'yedek_sayisi', label: 'Yedek liste sayısı' },
+            { key: 'onay_suresi_saat', label: 'Davet onay süresi (saat)' },
+            { key: 'notlar_paylasimli', label: 'Organizatör notları paylaşımlı' },
+            { key: 'izinli_eposta_alanlari', label: 'İzinli e-posta alanları' },
+        ],
+    },
+    {
+        title: 'Kamp',
+        fields: [
+            { key: 'devam_esigi_yuzde', label: 'Devam eşiği (%)' },
+            { key: 'devamsizlik_uyari_yuzde', label: 'Devamsızlık uyarı eşiği (%)' },
+            { key: 'qr_gecerlilik_saniye', label: 'QR geçerlilik süresi (sn)' },
+        ],
+    },
+    {
+        title: 'Takım ve jam',
+        fields: [
+            { key: 'takim_boyutu', label: 'Takım boyutu' },
+            { key: 'takim_kurallari', label: 'Takım kuralları' },
+            { key: 'yaratici_girdi_turleri', label: 'Yaratıcı girdi türleri' },
+            { key: 'yaratici_girdi_son_tarihi', label: 'Yaratıcı girdi son tarihi' },
+        ],
+    },
+    {
+        title: 'Jüri ve ödül',
+        fields: [
+            { key: 'aktif_juri_kriter_surumu', label: 'Aktif jüri kriter sürümü' },
+            { key: 'esitlik_kurallari', label: 'Jüri eşitlik kuralları' },
+            { key: 'odul_kategorileri', label: 'Ödül kategorileri' },
+            { key: 'halk_oyu_penceresi', label: 'Halk oyu penceresi' },
+        ],
+    },
+    {
+        title: 'Belge ve bildirim',
+        fields: [
+            { key: 'sertifika_kosullari', label: 'Sertifika koşulları' },
+            { key: 'hatirlatma_saatleri', label: 'Hatırlatma saatleri (0 kapatır)' },
+        ],
+    },
+    {
+        title: 'Paylaşım ve veri',
+        fields: [
+            { key: 'saat_dilimi', label: 'Saat dilimi' },
+            { key: 'medya_on_onay', label: 'Medya paylaşımları ön onaylı' },
+            { key: 'medya_gunluk_sinir', label: 'Kişi başı günlük paylaşım sınırı' },
+            { key: 'kisisel_veri_saklama_gun', label: 'Arşivden sonra kişisel veriyi saklama süresi (gün)' },
+            { key: 'depolama_kotasi_mb', label: 'Depolama kotası (MB)' },
+        ],
+    },
 ];
 
 type Member = { id: number; user_id?: number; public_name: string; role: string; revoked_at: string | null };
@@ -97,39 +134,77 @@ function Members({ base, readOnly, members }: { base: string; readOnly: boolean;
     );
 }
 
-function Settings({ base, readOnly, settings, canManageFinance }: { base: string; readOnly: boolean; settings: Setting[]; canManageFinance: boolean }) {
-    const fields = canManageFinance
-        ? [...settingFields, { key: 'mali_yetkili_kullanicilar', label: 'Mali yetkili organizatörlerin kullanıcı numaraları (JSON listesi)', hint: '[1, 2]' }]
-        : settingFields;
+function Settings({
+    base,
+    readOnly,
+    settings,
+    members,
+    timeZone,
+    canManageFinance,
+}: {
+    base: string;
+    readOnly: boolean;
+    settings: Setting[];
+    members: Member[];
+    timeZone: string;
+    canManageFinance: boolean;
+}) {
+    const groups = settingGroups.map((group) =>
+        group.title === 'Paylaşım ve veri' && canManageFinance
+            ? {
+                  ...group,
+                  fields: [
+                      ...group.fields,
+                      { key: 'mali_yetkili_kullanicilar', label: 'Mali yetkili organizatörler' },
+                  ],
+              }
+            : group,
+    );
     return (
-        <Kart className="space-y-4">
+        <Kart className="space-y-6">
             <h2 className="font-baslik text-lg font-bold">Ayarlar</h2>
-            <div className="divide-y divide-cizgi">
-                {fields.map(({ key, label, hint }) => {
-                    const value = settings.find((setting) => setting.key === key)?.value;
-                    return (
-                        <Form key={key + (value ?? '')} action={base + '/ayarlar'} method="post" className={`${controlsClass} py-3 first:pt-0 last:pb-0`}>
-                            {({ processing }) => (
-                                <>
-                                    <input name="key" type="hidden" value={key} />
-                                    <label className="block w-full space-y-1.5 sm:max-w-md sm:flex-1">
-                                        <span>{label}</span>
-                                        <input
-                                            className={`${inputClass} font-mono text-sm`}
-                                            name="value"
-                                            defaultValue={value}
-                                            placeholder={readOnly ? 'Ayarlanmadı' : hint}
-                                            maxLength={4096}
-                                            readOnly={readOnly}
-                                            required
-                                        />
-                                    </label>
-                                    {!readOnly && <Submit processing={processing}>Kaydet</Submit>}
-                                </>
-                            )}
-                        </Form>
-                    );
-                })}
+            <div className="space-y-8">
+                {groups.map((group) => (
+                    <section key={group.title} className="space-y-4">
+                        <h3 className="border-b border-cizgi pb-2 font-baslik text-base font-semibold text-murekkep">
+                            {group.title}
+                        </h3>
+                        <div className="divide-y divide-cizgi">
+                            {group.fields.map(({ key, label }) => {
+                                const value = settings.find((setting) => setting.key === key)?.value;
+                                return (
+                                    <Form
+                                        key={key + ':' + (value ?? '')}
+                                        action={base + '/ayarlar'}
+                                        method="post"
+                                        className="flex flex-col items-start gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-end sm:justify-between"
+                                    >
+                                        {({ processing }) => (
+                                            <>
+                                                <input name="key" type="hidden" value={key} />
+                                                <div className="min-w-0 w-full flex-1">
+                                                    <AyarAlani
+                                                        settingKey={key}
+                                                        label={label}
+                                                        defaultValue={value}
+                                                        readOnly={readOnly}
+                                                        timeZone={timeZone}
+                                                        members={members}
+                                                    />
+                                                </div>
+                                                {!readOnly && (
+                                                    <div className="shrink-0">
+                                                        <Submit processing={processing}>Kaydet</Submit>
+                                                    </div>
+                                                )}
+                                            </>
+                                        )}
+                                    </Form>
+                                );
+                            })}
+                        </div>
+                    </section>
+                ))}
             </div>
         </Kart>
     );
@@ -188,8 +263,8 @@ type Pending = {
 };
 
 // Dört aşama, etkinliğin kendi tarihlerinden hesaplanır; saat sunucudan gelir.
-function Asamalar({ event, now }: { event: ManagedEvent; now: number }) {
-    const bicim = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' });
+function Asamalar({ event, now, timeZone }: { event: ManagedEvent; now: number; timeZone: string }) {
+    const bicim = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone });
     const asamalar = [
         { ad: 'Başvuru', bas: event.application_opens_at, son: event.application_closes_at },
         { ad: 'Eğitim kampı', bas: event.training_starts_at, son: event.training_ends_at },
@@ -250,6 +325,7 @@ function BekleyenIsler({ base, slug, pending }: { base: string; slug: string; pe
 export default function Panel({ event, members, settings, quotas, can_manage_finance, can_organize, section, pending }: Props) {
     const base = management + '/' + event.id;
     const readOnly = event.status === 'archived';
+    const timeZone = saatDilimiAyariniOku(settings);
     return (
         <Shell
             title={section === 'ayarlar' ? 'Etkinlik bilgileri' : event.name}
@@ -300,7 +376,7 @@ export default function Panel({ event, members, settings, quotas, can_manage_fin
 
             {section === 'ozet' ? (
                 <>
-                    <Asamalar event={event} now={pending ? new Date(pending.server_now).getTime() : Date.now()} />
+                    <Asamalar event={event} now={pending ? new Date(pending.server_now).getTime() : Date.now()} timeZone={timeZone} />
                     {pending && <BekleyenIsler base={base} slug={event.slug} pending={pending} />}
                 </>
             ) : (
@@ -310,14 +386,14 @@ export default function Panel({ event, members, settings, quotas, can_manage_fin
                         <Form action={base} method="put" className="max-w-3xl">
                             {({ processing }) => (
                                 <fieldset className="space-y-4 border-0 bg-transparent p-0" disabled={readOnly}>
-                                    <EventFields event={event} />
+                                    <EventFields event={event} timeZone={timeZone} />
                                     {!readOnly && <Submit processing={processing}>Etkinliği kaydet</Submit>}
                                 </fieldset>
                             )}
                         </Form>
                     </Kart>
                     <Members base={base} readOnly={readOnly} members={members ?? []} />
-                    <Settings base={base} readOnly={readOnly} settings={settings ?? []} canManageFinance={can_manage_finance} />
+                    <Settings base={base} readOnly={readOnly} settings={settings ?? []} members={members ?? []} timeZone={timeZone} canManageFinance={can_manage_finance} />
                     <Quotas base={base} readOnly={readOnly} quotas={quotas ?? []} />
                 </>
             )}

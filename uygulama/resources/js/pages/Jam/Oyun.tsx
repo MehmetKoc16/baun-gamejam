@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Uyari } from '../../components/Arayuz';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
+import { YuklemeDurumu } from '../../components/YuklemeDurumu';
 
 type TeamMember = {
     user_id: number;
@@ -208,7 +209,7 @@ export default function Oyun({ page, jury_feedback }: {
                         <div className="space-y-4 rounded-lg border border-cizgi bg-kart p-4 max-w-3xl">
                             <h3 className="font-semibold">Taslak dosyaları</h3>
                             <Form action={`${base}/dosyalar`} method="post" encType="multipart/form-data" className="flex flex-wrap items-end gap-3">
-                                {({ processing }) => (
+                                {({ processing, progress }) => (
                                     <>
                                         <label className="block space-y-1">
                                             <span>Dosya türü</span>
@@ -225,6 +226,7 @@ export default function Oyun({ page, jury_feedback }: {
                                         <button type="submit" className={buttonClass} disabled={processing}>
                                             {processing ? 'Yükleniyor...' : 'Yükle'}
                                         </button>
+                                        <YuklemeDurumu progress={progress} />
                                     </>
                                 )}
                             </Form>

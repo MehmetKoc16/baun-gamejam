@@ -72,6 +72,15 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	juri1Ctx := asUser(ctx, users.Judge1)
 	userMap := buildUserMap(users)
 
+	dates := models.EventDates{
+		ApplicationOpensAt:  now.AddDate(0, 0, -30),
+		ApplicationClosesAt: now.AddDate(0, 0, -20),
+		TrainingStartsAt:    now.AddDate(0, 0, -15),
+		TrainingEndsAt:      now.AddDate(0, 0, -5),
+		JamStartsAt:         now.AddDate(0, 0, -2),
+		SubmissionClosesAt:  now.AddDate(0, 0, 2),
+		ResultsPublishAt:    now.AddDate(0, 0, 5),
+	}
 	eventID, err := svc.Etkinlik.Create(adminCtx, models.Event{
 		Slug:           demoSlugB,
 		Name:           "BAÜN Game Jam 2026 Bahar",
@@ -81,15 +90,7 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		ContactDetails: "İletişim: gamejam-iletisim@ornek.edu.tr",
 		Rules:          "Oyunlar son teslim saatine kadar yüklenmelidir; jüri değerlendirmesi teslim sonrası tamamlanır.",
 		Visibility:     models.EventPublic,
-		EventDates: models.EventDates{
-			ApplicationOpensAt:  now.AddDate(0, 0, -30),
-			ApplicationClosesAt: now.AddDate(0, 0, -20),
-			TrainingStartsAt:    now.AddDate(0, 0, -15),
-			TrainingEndsAt:      now.AddDate(0, 0, -5),
-			JamStartsAt:         now.AddDate(0, 0, -2),
-			SubmissionClosesAt:  now.AddDate(0, 0, 2),
-			ResultsPublishAt:    now.AddDate(0, 0, 5),
-		},
+		EventDates:     dates,
 	})
 	if err != nil {
 		return 0, err
@@ -342,6 +343,13 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 			return 0, err
 		}
 		teams[i].Name = tp.name
+	}
+
+	if err := seedEventFAQs(ctx, eventID, users, demoFAQsB); err != nil {
+		return 0, err
+	}
+	if err := seedEventLogistics(ctx, eventID, users, teams, dates.JamStartsAt, dates.SubmissionClosesAt); err != nil {
+		return 0, err
 	}
 
 	// Açıklanmış Jam teması.
@@ -1083,6 +1091,10 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	}
 	if err := svc.Sertifika.Revoke(orgCtx, eventID, revokeCertID,
 		"Demo: hatalı bilgi nedeniyle belge iptal edildi.", services.IstekBilgisi{}); err != nil {
+		return 0, err
+	}
+
+	if err := seedEventFAQs(ctx, eventID, users, demoFAQsC); err != nil {
 		return 0, err
 	}
 
