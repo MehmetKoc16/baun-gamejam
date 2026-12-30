@@ -12,6 +12,7 @@ Sürüm numaraları fazlara verilen etiketlerdir (depoda git etiketi yok). Tarih
 - Depolama kotası (etkinlik / takım / kişi) ve dosya içerik denetimi
 - Arşivden sonra kişisel veri saklama süresi ve otomatik silme
 - Canlıda ziyaretçi IP'sinin doğru okunması (Cloudflare ve Render vekil listesi)
+- 8 MB'tan büyük oyun dosyalarının açılması ve indirilmesi; büyük dosyalarda bellek sınırı
 
 ## v0.8 (24–27.12) — kullanım düzeltmeleri
 - Tek menü ve tema, role göre ilk sayfa, etkinlik yönetiminde sol menü

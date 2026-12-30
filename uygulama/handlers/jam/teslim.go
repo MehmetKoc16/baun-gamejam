@@ -328,31 +328,25 @@ func GameDeleteAsset(r *web.Request) *web.Response {
 	return web.Redirect(teamGameURL(slug, teamID))
 }
 
+// serveGameAssetResponse dosyayı belleğe almadan akıtır; storage.Get 8 MB'tan büyük dosyada hata verir.
 func serveGameAssetResponse(r *web.Request, storageKey, mimeType, filename, assetType string, isPublic bool) *web.Response {
-	data, err := storage.From(r).Get(r, storageKey)
-	if err != nil {
-		return web.Abort(http.StatusNotFound)
-	}
-	res := (&web.Response{
-		Status: http.StatusOK,
-		Header: http.Header{"Content-Type": {mimeType}},
-		Body:   data,
-	}).WithHeader("X-Content-Type-Options", "nosniff")
-
+	cacheControl := "private, no-store"
+	var res *web.Response
 	if assetType == models.GameAssetCover || assetType == models.GameAssetScreenshot {
 		if isPublic {
-			res = res.WithHeader("Cache-Control", "public, max-age=300")
-		} else {
-			res = res.WithHeader("Cache-Control", "private, no-store")
+			cacheControl = "public, max-age=300"
 		}
-		return res
-	}
-	if filename == "" {
-		filename = assetType + ".zip"
+		res = web.DiskFile(storage.From(r), storageKey)
+	} else {
+		if filename == "" {
+			filename = assetType + ".zip"
+		}
+		res = web.DiskDownload(storage.From(r), storageKey, filename)
 	}
 	return res.
-		WithHeader("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename)).
-		WithHeader("Cache-Control", "private, no-store")
+		WithHeader("Content-Type", mimeType).
+		WithHeader("X-Content-Type-Options", "nosniff").
+		WithHeader("Cache-Control", cacheControl)
 }
 
 func GameDownloadAsset(r *web.Request) *web.Response {

@@ -135,6 +135,11 @@ func storeMaterialUpload(ctx context.Context, eventID, trainingID int64, kind st
 		return nil, eventInput("kind", "Geçersiz dosya materyali türü.")
 	}
 
+	birak, err := agirDosyaBaslat(ctx, "file")
+	if err != nil {
+		return nil, err
+	}
+	defer birak()
 	f, err := upload.Open()
 	if err != nil {
 		return nil, err

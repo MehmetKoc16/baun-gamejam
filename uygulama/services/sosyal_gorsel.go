@@ -18,8 +18,61 @@ type islenmisGorsel struct {
 	Yukseklik int
 }
 
-// Görsel çözme bellek yoğun olduğundan aynı anda işlenen yükleme sayısı sınırlanır.
-var gorselIslemSiniri = make(chan struct{}, 2)
+// Aynı piksel sayısı biçime göre çok farklı bellek tutar (16 bit PNG, aşamalı JPEG); bu yüzden
+// piksel sınırına ek olarak çözerken gereken bellek de sınırlanır.
+const enFazlaCozmeBellegi = 128 << 20
+
+// cozmeBellegi görseli çözmek için gereken belleğin üst tahminidir. data, DecodeConfig'den geçmiş olmalıdır.
+func cozmeBellegi(data []byte, cfg image.Config) int64 {
+	perPixel := int64(4)
+	if bytes.HasPrefix(data, pngMagicHeader) {
+		// IHDR: 24. bayt bit derinliği, 28. bayt satır aralama (interlace).
+		if data[24] == 16 {
+			perPixel = 8
+		}
+		if data[28] != 0 {
+			perPixel *= 2
+		}
+	} else if jpegAsamali(data) {
+		// Aşamalı JPEG'de her katsayı 4 baytla ayrıca saklanır.
+		perPixel += 12
+		if cfg.ColorModel == color.CMYKModel {
+			perPixel += 4
+		}
+	}
+	return int64(cfg.Width) * int64(cfg.Height) * perPixel
+}
+
+// jpegAsamali çerçeve başlığının (SOF) türünü image/jpeg'in okuduğu sırayla arar; bulamazsa
+// güvenli tarafta kalıp true döner.
+func jpegAsamali(data []byte) bool {
+	i := 2
+	for i+1 < len(data) {
+		if data[i] != 0xFF {
+			i++
+			continue
+		}
+		marker := data[i+1]
+		if marker == 0xFF {
+			i++
+			continue
+		}
+		i += 2
+		switch {
+		case marker == 0xC0 || marker == 0xC1:
+			return false
+		case marker == 0xC2:
+			return true
+		case marker == 0x00 || (marker >= 0xD0 && marker <= 0xD7):
+			continue
+		}
+		if i+2 > len(data) {
+			return true
+		}
+		i += int(binary.BigEndian.Uint16(data[i : i+2]))
+	}
+	return true
+}
 
 func gorselHatasi(message string) error {
 	return eventInput("file", message)
@@ -27,6 +80,7 @@ func gorselHatasi(message string) error {
 
 // gorseliIsle yüklenen dosyayı yalnız piksel verisi üzerinden yeniden kodlar:
 // EXIF/GPS, ICC, yorum ve sonuna eklenmiş baytlar çıktıya taşınamaz.
+// Çağıran, bellek için agirDosyaBaslat sırasını tutmalıdır.
 func gorseliIsle(data []byte) (islenmisGorsel, error) {
 	var (
 		decode       func([]byte) (image.Image, error)
@@ -52,8 +106,9 @@ func gorseliIsle(data []byte) (islenmisGorsel, error) {
 		return islenmisGorsel{}, gorselHatasi("Görsel çözünürlüğü izin verilen sınırı aşıyor.")
 	}
 
-	gorselIslemSiniri <- struct{}{}
-	defer func() { <-gorselIslemSiniri }()
+	if cozmeBellegi(data, cfg) > enFazlaCozmeBellegi {
+		return islenmisGorsel{}, gorselHatasi("Görsel açılınca çok yer kaplıyor. Çözünürlüğünü küçültüp yeniden kaydedin.")
+	}
 
 	src, err := decode(data)
 	if err != nil {

@@ -99,14 +99,13 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 		return "", nil, 0, eventInput("file", "HTML5 paketi geçerli bir ZIP arşivi olmalıdır.")
 	}
 
-	type unpackedFile struct {
+	type packedFile struct {
 		relPath string
-		data    []byte
+		file    *zip.File
 	}
-	files := make([]unpackedFile, 0, len(zr.File))
+	files := make([]packedFile, 0, len(zr.File))
 	seen := make(map[string]bool)
 	hasRootIndex := false
-	var totalBytes int64
 
 	for _, f := range zr.File {
 		if f.Mode()&os.ModeSymlink != 0 {
@@ -140,25 +139,10 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 			return "", nil, 0, eventInput("file", fmt.Sprintf("HTML5 paketi en fazla %d dosya içerebilir.", models.MaxHTML5FileCount))
 		}
 
-		rc, err := f.Open()
-		if err != nil {
-			return "", nil, 0, eventInput("file", "HTML5 paketi içeriği okunamadı.")
-		}
-		remaining := int64(models.MaxHTML5UnpackedBytes) - totalBytes
-		data, readErr := io.ReadAll(io.LimitReader(rc, remaining+1))
-		_ = rc.Close()
-		if readErr != nil {
-			return "", nil, 0, eventInput("file", "HTML5 paketi içeriği okunamadı.")
-		}
-		totalBytes += int64(len(data))
-		if totalBytes > models.MaxHTML5UnpackedBytes {
-			return "", nil, 0, eventInput("file", "HTML5 paketinin açılmış toplam boyutu en fazla 60 MB olabilir.")
-		}
-
 		if cleanPath == "index.html" {
 			hasRootIndex = true
 		}
-		files = append(files, unpackedFile{relPath: cleanPath, data: data})
+		files = append(files, packedFile{relPath: cleanPath, file: f})
 	}
 
 	if !hasRootIndex {
@@ -170,11 +154,13 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 		return "", nil, 0, err
 	}
 
+	// Dosyalar belleğe alınmadan tek tek diske akıtılır; hata olursa yazılanlar geri silinir.
 	disk := storage.From(ctx)
 	written := make([]string, 0, len(files))
-	for _, uf := range files {
-		sk := HTML5BundleStorageKey(key, uf.relPath)
-		if err := disk.Put(ctx, sk, uf.data); err != nil {
+	budget := &paketButcesi{kalan: models.MaxHTML5UnpackedBytes}
+	for _, pf := range files {
+		sk := HTML5BundleStorageKey(key, pf.relPath)
+		if err := html5DosyasiYaz(ctx, disk, sk, pf.file, budget); err != nil {
 			for _, k := range written {
 				_ = disk.Delete(ctx, k)
 			}
@@ -182,5 +168,46 @@ func extractHTML5Zip(ctx context.Context, zipBytes []byte) (bundleKey string, wr
 		}
 		written = append(written, sk)
 	}
-	return key, written, totalBytes, nil
+	return key, written, models.MaxHTML5UnpackedBytes - budget.kalan, nil
+}
+
+// paketButcesi paketin bütün dosyalarının paylaştığı açılmış boyut sınırıdır.
+type paketButcesi struct{ kalan int64 }
+
+// butceliOkuyucu açılan baytları bütçeden düşer. Paket kaynaklı hatayı ayrıca saklar;
+// böylece disk hatasıyla karışmaz.
+type butceliOkuyucu struct {
+	kaynak io.Reader
+	butce  *paketButcesi
+	hata   error
+}
+
+func (b *butceliOkuyucu) Read(p []byte) (int, error) {
+	n, err := b.kaynak.Read(p)
+	b.butce.kalan -= int64(n)
+	if b.butce.kalan < 0 {
+		b.hata = eventInput("file", "HTML5 paketinin açılmış toplam boyutu en fazla 60 MB olabilir.")
+		return 0, b.hata
+	}
+	if err != nil && err != io.EOF {
+		b.hata = eventInput("file", "HTML5 paketi içeriği okunamadı.")
+		return n, b.hata
+	}
+	return n, err
+}
+
+func html5DosyasiYaz(ctx context.Context, disk *storage.Disk, key string, f *zip.File, budget *paketButcesi) error {
+	rc, err := f.Open()
+	if err != nil {
+		return eventInput("file", "HTML5 paketi içeriği okunamadı.")
+	}
+	defer rc.Close()
+	reader := &butceliOkuyucu{kaynak: rc, butce: budget}
+	if err := disk.WriteStream(ctx, key, reader); err != nil {
+		if reader.hata != nil {
+			return reader.hata
+		}
+		return err
+	}
+	return nil
 }

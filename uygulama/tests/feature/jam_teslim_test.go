@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -16,6 +17,7 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/storage"
 	"go.laravel.com/webtest"
 
 	"app/models"
@@ -690,4 +692,53 @@ func TestGitHubDepoVeVideoBaglantisiGuvenligi(t *testing.T) {
 		"video_url":      {"https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
 		"download_url":   {"https://example.com/oyun.zip"},
 	}).AssertRedirect(game1URL)
+}
+
+// Unity ve Godot oyunlarının .wasm/.data dosyaları çoğu zaman 8 MB'ı aşar; hem oynanmalı hem indirilmelidir.
+func TestSekizMBUstuOyunDosyasiOynanirVeIndirilir(t *testing.T) {
+	env := jamTeslimOrtamHazirla(t, "jam-buyuk-oyun")
+	gameURL := fmt.Sprintf("/etkinlikler/%s/takim/%d/oyun", env.slug, env.team1ID)
+	env.u1Browser.Post(gameURL, url.Values{"title": {"Büyük Oyun"}}).AssertRedirect(gameURL)
+
+	random := make([]byte, 9<<20)
+	if _, err := rand.Read(random); err != nil {
+		t.Fatal(err)
+	}
+	wasm := string(random)
+	pkg := zipOlustur(t, map[string]string{"index.html": "<!doctype html><title>x</title>", "oyun.wasm": wasm})
+	env.u1Browser.Upload(gameURL+"/dosyalar", url.Values{"asset_type": {"html5"}},
+		webtest.File{Field: "file", Name: "oyun.zip", Content: pkg}).AssertRedirect(gameURL)
+
+	page := env.u1Browser.Get(gameURL).AssertOK()
+	play := strings.TrimSuffix(page.Prop[string]("page.draft.html5_play_url"), "index.html") + "oyun.wasm"
+	res := env.c.NewBrowser().Get(play).AssertOK()
+	if got := res.Body; got != wasm {
+		t.Fatalf("oyun dosyası eksik ya da bozuk: %d bayt, beklenen %d", len(got), len(wasm))
+	}
+	res.AssertHeader("Content-Type", "application/wasm")
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "sandbox allow-scripts") {
+		t.Fatalf("akışlı yanıtta oyun CSP'si yok: %q", csp)
+	}
+
+	download := env.u1Browser.Get(page.Prop[string]("page.draft.assets.0.url")).AssertOK()
+	if got := download.Body; got != string(pkg) {
+		t.Fatalf("indirilen paket eksik ya da bozuk: %d bayt, beklenen %d", len(got), len(pkg))
+	}
+	if d := download.Header.Get("Content-Disposition"); !strings.HasPrefix(d, "attachment") || !strings.Contains(d, "oyun.zip") {
+		t.Fatalf("paket ek olarak inmeli: %q", d)
+	}
+}
+
+// Açılınca sınırı aşan paket, o ana kadar yazdığı dosyaları diskte bırakmamalıdır.
+func TestAcilincaSiniriAsanPaketArtikBirakmaz(t *testing.T) {
+	env := jamTeslimOrtamHazirla(t, "jam-sisen-paket")
+	gameURL := fmt.Sprintf("/etkinlikler/%s/takim/%d/oyun", env.slug, env.team1ID)
+	env.u1Browser.Post(gameURL, url.Values{"title": {"Büyük Oyun"}}).AssertRedirect(gameURL)
+	part := strings.Repeat("0", 31<<20)
+	pkg := zipOlustur(t, map[string]string{"index.html": "<!doctype html>", "a.data": part, "b.data": part})
+	env.u1Browser.From(gameURL).Upload(gameURL+"/dosyalar", url.Values{"asset_type": {"html5"}},
+		webtest.File{Field: "file", Name: "sisen.zip", Content: pkg}).AssertRedirectBackWithErrors("file")
+	for path, err := range storage.From(env.c.Context()).AllFiles(env.c.Context(), "html5-bundles") {
+		t.Fatalf("reddedilen paketten dosya kaldı: %s (%v)", path, err)
+	}
 }

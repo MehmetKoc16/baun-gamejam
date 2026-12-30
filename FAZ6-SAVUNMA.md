@@ -23,6 +23,7 @@ Yayın ayrıntıları (Render servisleri, zamanlanmış görevler, Docker deneme
 |---|---|---|
 | Kota veritabanı tetikleyicisinde | İki eşzamanlı yükleme uygulama denetimini birlikte geçebilirdi; danışma kilidi sıraya sokar | Kural SQL'de, okuması daha zor |
 | Tahsis çakışması tetikleyicide | Aynı yarış sorunu; etkinlik satırı güncellenerek işlemler sıralanır | Aynı etkinlikte tahsisler sırayla yazılır |
+| Ağır dosyalar tek sırada, oyunlar akıtılarak sunulur | Sunucuda 512 MB var; iki özel PNG 817 MB tutuyordu | Aynı anda çok yükleme olursa bekleme, 20 sn sonra "yeniden deneyin" |
 | Silme için kalıcı kuyruk | Veritabanı işlemi geri alınabilir, disk silme alınamaz; önce commit, sonra sil | Dosya diskte kısa süre daha durur; hata olursa artan aralıkla yeniden denenir |
 | `students` satırı kalıyor | "Daha önce reddedilene öncelik" kuralı buna bağlı | Tam anonimleştirme değil |
 | Hatırlatma outbox + kısmi unique | 5 dakikalık görev aynı kişiye iki kez yazamasın | Kişi başı etkinlikte tek hatırlatma |

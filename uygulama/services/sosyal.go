@@ -461,6 +461,11 @@ func storeMediaImage(ctx context.Context, eventID int64, upload *web.Upload) (st
 	if upload.Size <= 0 || upload.Size > models.MaxMediaImageBytes {
 		return storedMediaImage{}, eventInput("file", "Görsel dosyası en fazla 8 MB olabilir.")
 	}
+	birak, err := agirDosyaBaslat(ctx, "file")
+	if err != nil {
+		return storedMediaImage{}, err
+	}
+	defer birak()
 	f, err := upload.Open()
 	if err != nil {
 		return storedMediaImage{}, err

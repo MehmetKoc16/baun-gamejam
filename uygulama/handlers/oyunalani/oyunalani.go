@@ -153,24 +153,22 @@ func Serve(r *web.Request) *web.Response {
 		return web.Abort(http.StatusForbidden)
 	}
 
-	data, err := storage.From(r).Get(r, services.HTML5BundleStorageKey(bundle, relPath))
-	if err != nil {
-		return web.Abort(http.StatusNotFound)
-	}
-
 	csp := "sandbox allow-scripts allow-pointer-lock; default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src 'self'; frame-ancestors " + frameAncestorsDirective(r)
 	cacheControl := "no-store"
 	if info.IsPublic {
 		cacheControl = "public, max-age=300"
 	}
 
-	return (&web.Response{
-		Status: http.StatusOK,
-		Header: http.Header{"Content-Type": {contentType}},
-		Body:   data,
-	}).
-		WithHeader("Content-Security-Policy", csp).
-		WithHeader("X-Content-Type-Options", "nosniff").
-		WithHeader("Referrer-Policy", "no-referrer").
-		WithHeader("Cache-Control", cacheControl)
+	// Dosya belleğe alınmadan akıtılır: storage.Get 8 MB'tan büyük .wasm/.data dosyasında hata verir ve
+	// her ziyaretçi için ayrı kopya tutar. DiskFile kendi CSP'sini koyduğundan başlıklar sonradan yazılır.
+	return web.DiskFile(storage.From(r), services.HTML5BundleStorageKey(bundle, relPath)).
+		Then(func(_ *web.Request, res *web.Response) error {
+			res.Header.Set("Content-Type", contentType)
+			res.Header.Del("Content-Disposition")
+			res.Header.Set("Content-Security-Policy", csp)
+			res.Header.Set("X-Content-Type-Options", "nosniff")
+			res.Header.Set("Referrer-Policy", "no-referrer")
+			res.Header.Set("Cache-Control", cacheControl)
+			return nil
+		})
 }

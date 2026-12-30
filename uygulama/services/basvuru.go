@@ -247,6 +247,11 @@ func storeTranscriptUpload(ctx context.Context, eventID int64, upload *web.Uploa
 	if upload.ContentType() != "application/pdf" {
 		return nil, eventInput("transcript", "Transkript geçerli bir PDF dosyası olmalıdır.")
 	}
+	birak, err := agirDosyaBaslat(ctx, "transcript")
+	if err != nil {
+		return nil, err
+	}
+	defer birak()
 	f, err := upload.Open()
 	if err != nil {
 		return nil, err

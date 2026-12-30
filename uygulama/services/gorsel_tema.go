@@ -180,6 +180,11 @@ func storeBrandImage(ctx context.Context, eventID int64, folder string, upload *
 	if upload.Size <= 0 || upload.Size > models.MaxBrandImageBytes {
 		return storedBrandImage{}, eventInput("file", "Görsel dosyası en fazla 8 MB olabilir.")
 	}
+	birak, err := agirDosyaBaslat(ctx, "file")
+	if err != nil {
+		return storedBrandImage{}, err
+	}
+	defer birak()
 	f, err := upload.Open()
 	if err != nil {
 		return storedBrandImage{}, err

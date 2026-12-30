@@ -1,13 +1,13 @@
 # Test Raporu
 
-28 Aralık 2026, yerel makine (Windows 11, Go 1.27.3, PostgreSQL 18.7). Sonuçlar o anki çalışma ağacına aittir.
+28 Aralık 2026 (dosya ölçümü ve yeniden koşu 30 Aralık), yerel makine (Windows 11, Go 1.27.3, PostgreSQL 18.7). Sonuçlar o anki çalışma ağacına aittir.
 
 ## Test türleri
 
 | Tür | Yer | Sayı | Sonuç |
 |---|---|---|---|
-| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 232 | Hepsi geçti |
-| Birim | `uygulama/services` | 4 | Hepsi geçti |
+| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 234 | Hepsi geçti |
+| Birim | `uygulama/services` | 6 | Hepsi geçti |
 | Uçtan uca tarayıcı | `uygulama/tests/e2e/akislar.py` | 11 akış | 11 geçti |
 | Yük ve yazma yarışı | `perf/go/main.go` | 7 sayfa × 4 basamak, 1 yarış | Hata yok |
 
@@ -47,6 +47,22 @@ Tarayıcı testlerinin ilk koşusunda çıktı, düzeltildi ve bütün akışlar
 
 Ayrıntı ve ölçüm koşulları: [perf/README.md](../perf/README.md).
 
+## Büyük dosya ölçümü (30 Aralık)
+
+Canlı sunucuda toplam 512 MB bellek var. Geçici bir sunucuda, web sürecinin bellek tepesi ölçüldü:
+
+| Durum | Aynı anda | Önce | Sonra |
+|---|---|---|---|
+| 12 MP telefon fotoğrafı | 6 | 153 MB | 88 MB |
+| 24 MP, 16 bit PNG (dosya 0,2 MB) | 6 | 1.172 MB | 33 MB (reddedilir) |
+| 24 MP aşamalı JPEG | 6 | ölçülmedi | 51 MB (reddedilir) |
+| 8 MP aşamalı JPEG (kabul edilen en ağır örnek) | 6 | ölçülmedi | 285 MB |
+| Açılınca 55 MB olan HTML5 paketi | 6 | 623 MB | 34 MB |
+| 7 MB'lık oyun dosyasını açan ziyaretçi | 30 | 481 MB | 34 MB |
+| 40 MB'lık oyun dosyasını açan ziyaretçi | 30 | 404 (8 MB okuma sınırı) | 34 MB, dosya tam indi |
+
+Ağır dosyalar tek sırada işlenir; 20 saniyede sıra gelmezse kullanıcı "biraz sonra yeniden deneyin" yanıtını alır. Süreler yerel makinenindir; Render'ın ücretsiz işlemcisi belirgin biçimde yavaştır.
+
 ## Nasıl çalıştırılır
 
 Komutlar `uygulama/` klasöründe, Windows PowerShell 5.1 içindir. Yerel PostgreSQL, Edge, Python Playwright ve derlenmiş ön yüz (`npm run build`) gerekir.
@@ -80,4 +96,4 @@ Her koşu test veritabanında rastgele adlı bir şema açar, geçici klasörde 
 - Tarayıcıda: hesap aktivasyonu ve parola sıfırlama, takım kurma, jüri puanının kaydı, katılımcının QR okutması, medya yükleme, sertifika, bütçe ve hakediş ekranları.
 - Yetki denetiminde yalnız okuma adresleri denendi.
 - Erişilebilirlik taraması (yalnız tek bir karşıtlık denetimi var).
-- Yükte: dosya yükleme, statik dosyalar, uzun süreli koşu, yayın ortamı (Render).
+- Yükte: PDF ve sunum yükleme (düzeltmeden sonra yeniden ölçülmedi), statik dosyalar, uzun süreli koşu, yayın ortamı (Render).

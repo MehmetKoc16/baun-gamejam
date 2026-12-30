@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"go.laravel.com/date"
@@ -77,4 +79,27 @@ func mapFileQuotaError(err error, field string) error {
 	default:
 		return nil
 	}
+}
+
+// Görsel çözme, PDF/ZIP denetimi ve HTML5 paketi açma bellek yoğundur; canlı sunucuda toplam 512 MB vardır.
+// Hepsi tek sırayı paylaşır: aynı anda yalnız bir yükleme işlenir, bekleyenler dosyayı belleğe almaz.
+var agirDosyaSirasi = make(chan struct{}, 1)
+
+// Rota süresi (30 sn) dolmadan kullanıcıya anlaşılır yanıt verilsin diye bekleme sınırlıdır.
+var agirDosyaBekleme = 20 * time.Second
+
+// agirDosyaBaslat sıra gelince bırakma işlevini döner; işlev birden çok kez çağrılabilir.
+// Veritabanı işlemi içinde çağrılmamalıdır: sıradakiler kilit tutarken beklerdi.
+func agirDosyaBaslat(ctx context.Context, field string) (func(), error) {
+	timer := time.NewTimer(agirDosyaBekleme)
+	defer timer.Stop()
+	select {
+	case agirDosyaSirasi <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-timer.C:
+		return nil, eventInput(field, "Sunucu şu anda başka dosyaları işliyor. Biraz sonra yeniden deneyin.")
+	}
+	var once sync.Once
+	return func() { once.Do(func() { <-agirDosyaSirasi }) }, nil
 }

@@ -631,6 +631,11 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 		return 0, eventInput("file", "Arşiv dosyası en fazla 15 MB olabilir.")
 	}
 
+	birak, err := agirDosyaBaslat(ctx, "file")
+	if err != nil {
+		return 0, err
+	}
+	defer birak()
 	f, err := upload.Open()
 	if err != nil {
 		return 0, err
@@ -700,6 +705,10 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 		}
 		return 0, err
 	}
+	// Sıra, veritabanı kilitleri beklenmeden bırakılır.
+	size := int64(len(data))
+	data = nil
+	birak()
 
 	origName := sanitizeDownloadFilename(upload.Name, assetType+ext)
 	var assetID int64
@@ -747,7 +756,7 @@ func (Jam) UploadGameAsset(ctx context.Context, slug string, teamID int64, asset
 			StorageKey:    storageKey,
 			Visibility:    "private",
 			MimeType:      mimeType,
-			SizeBytes:     int64(len(data)),
+			SizeBytes:     size,
 			ExpandedBytes: expandedBytes,
 			SHA256:        sum[:],
 		}, "file")

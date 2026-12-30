@@ -463,6 +463,11 @@ func storeReceipt(ctx context.Context, eventID int64, upload *web.Upload) (store
 		return storedReceipt{}, eventInput("receipt", "Makbuz dosyası en fazla 10 MB olabilir.")
 	}
 	ext := strings.ToLower(filepath.Ext(upload.Name))
+	birak, err := agirDosyaBaslat(ctx, "receipt")
+	if err != nil {
+		return storedReceipt{}, err
+	}
+	defer birak()
 	f, err := upload.Open()
 	if err != nil {
 		return storedReceipt{}, err
