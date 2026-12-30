@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"net"
 	"net/http/httptest"
 	"os"
 	"regexp"
@@ -84,7 +85,8 @@ func TestYayinAyarlariCloudflareVeRenderArkasindakiZiyaretciyiBulur(t *testing.T
 		if match == nil {
 			t.Fatalf("%s içinde TRUSTED_PROXIES bulunamadı", name)
 		}
-		for _, peer := range []string{"127.0.0.1", "10.201.3.7", "100.64.0.9"} {
+		// Render uygulamaya ::1 üzerinden bağlanıyor (canlı denetim kaydı, 30.12.2026).
+		for _, peer := range []string{"::1", "127.0.0.1", "10.201.3.7", "100.64.0.9"} {
 			t.Run(name+"/"+peer, func(t *testing.T) {
 				c := tests.New(t, laraveltest.Env(map[string]string{"TRUSTED_PROXIES": string(match[1])}))
 				// İlk adresi ziyaretçi uydurmuş olabilir; Cloudflare'in eklediği adres geçerlidir.
@@ -99,7 +101,7 @@ func TestYayinAyarlariCloudflareVeRenderArkasindakiZiyaretciyiBulur(t *testing.T
 				}
 
 				request := httptest.NewRequest("GET", "http://localhost/profil", nil)
-				request.RemoteAddr = peer + ":4000"
+				request.RemoteAddr = net.JoinHostPort(peer, "4000")
 				request.Header.Set("X-Forwarded-Proto", "https")
 				location := c.WithoutRedirects().Do(request).Header.Get("Location")
 				if !strings.HasPrefix(location, "https://") {
