@@ -41,7 +41,7 @@ $sql = "SELECT (SELECT count(*) FROM users) AS kullanici, (SELECT count(*) FROM 
 & "$pg\psql.exe" -h 127.0.0.1 -U postgres -d gamejam_geri -c $sql
 ```
 
-**Dosyalar** kayıtlardaki özetle (SHA-256) uyuşmalı. Çıktı boşsa her kayıtlı dosya yerinde ve sağlamdır:
+**Dosyalar** kayıtlardaki özetle (SHA-256) uyuşmalı. `EKSIK` ya da `BOZUK` satırı çıkmamalı, son satırdaki sayı da yukarıdaki `dosya` sütunuyla aynı olmalı. Sayı 0 ise bağlantı kurulamamış, hiçbir dosya denetlenmemiştir:
 
 ```powershell
 $satirlar = & "$pg\psql.exe" -h 127.0.0.1 -U postgres -d gamejam_geri -At -F "|" -c "SELECT storage_key, encode(sha256, 'hex') FROM files"
@@ -51,6 +51,7 @@ foreach ($s in $satirlar) {
   if (-not (Test-Path -LiteralPath $yol)) { "EKSIK  $anahtar" }
   elseif ((Get-FileHash -LiteralPath $yol -Algorithm SHA256).Hash -ne $ozet) { "BOZUK  $anahtar" }
 }
+"Denetlenen kayıt: $(@($satirlar).Count)"
 ```
 
 Uygulamayı geri yüklenen kopyayla denemek isterseniz `$env:DATABASE_URL`'i `gamejam_geri`'ye çevirip yalnız web sunucusunu başlatın. Kuyruk ve zamanlayıcıyı çalıştırmayın: bekleyen e-postalar gider, saklama görevi veri siler.
@@ -61,6 +62,19 @@ Deneme bitince:
 & "$pg\dropdb.exe" -h 127.0.0.1 -U postgres gamejam_geri
 Remove-Item -Recurse -Force "C:\Users\pc\yedek\geri-private"
 ```
+
+### Deneme kaydı (30.12.2026)
+
+1–3. bölümdeki komutlar demo verisiyle, geçici ve ayrı bir PostgreSQL 18.7 sunucusunda çalıştırıldı (yalnız klasör yolları ve port değiştirildi).
+
+| Kontrol | Sonuç |
+|---|---|
+| Tablolar | 98 tablonun satırları ve içerik özetleri aynı |
+| Dosyalar | 90 dosya birebir aynı, 53 kayıtlı özet uyuştu |
+| Bilerek silinen ve bozulan iki dosya | `EKSIK` ve `BOZUK` olarak yakalandı |
+| Uygulama geri yüklenen kopyayla | Açıldı, denenen herkese açık sayfalar 200 döndü |
+
+Render veritabanından yedek alma (4. bölümdeki komut) denenmedi.
 
 ## 4. Render ücretsiz planda kısıtlar
 
