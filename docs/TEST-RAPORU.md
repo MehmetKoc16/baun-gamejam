@@ -6,9 +6,9 @@
 
 | Tür | Yer | Sayı | Sonuç |
 |---|---|---|---|
-| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 234 | Hepsi geçti |
+| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 235 | Hepsi geçti |
 | Birim | `uygulama/services` | 6 | Hepsi geçti |
-| Uçtan uca tarayıcı | `uygulama/tests/e2e/akislar.py` | 11 akış | 11 geçti |
+| Uçtan uca tarayıcı | `uygulama/tests/e2e/akislar.py` | 12 akış | 12 geçti |
 | Yük ve yazma yarışı | `perf/go/main.go` | 7 sayfa × 4 basamak, 1 yarış | Hata yok |
 
 Sayılar `go test ./... -list .` çıktısındandır. Tarayıcı ve yük testleri tek bir Go testinden (`TestUctanUca`) başlar; `E2E=1` verilmezse atlanır.
@@ -30,6 +30,7 @@ Microsoft Edge (başsız), Python Playwright.
 | 9 | Jüri atanmış oyunları görür, puan formu açılır | Geçti |
 | 10 | Katılımcı yönetim adreslerinde 403 ya da 404 alır | Geçti |
 | 11 | 8 sayfa, 1440, 1024 ve 375 px: yatay taşma, konsol, CSP ve 5xx hatası yok | Geçti |
+| 12 | Yayındaki 3 örnek oyun, 1280 ve 375 px: yalıtılmış çerçevede açılır, başlar, konsol hatası yok | Geçti |
 
 ## Bulunan ve düzeltilen hatalar
 

@@ -408,6 +408,29 @@ def akis_gorunum(t):
     assert not sorunlar, "\n  ".join(["", *sorunlar])
 
 
+def akis_ornek_oyunlar(t):
+    yayinda = {"frekans-94": "Frekans 94", "son-istasyon": "Son İstasyon", "mors-kulesi": "Mors Kulesi"}
+    for genislik in (1280, 375):
+        s = yeni_sayfa(t)
+        s.set_viewport_size({"width": genislik, "height": 800})
+        hatalar = []
+        s.on("console", lambda m: hatalar.append(m.text) if m.type == "error" else None)
+        s.on("pageerror", lambda e: hatalar.append(str(e)))
+        for slug, ad in yayinda.items():
+            git(s, f"/etkinlikler/{C}/oyunlar/{slug}")
+            cerceve = s.locator(f"iframe[title='{ad}']")
+            cerceve.scroll_into_view_if_needed()
+            oyun = cerceve.content_frame
+            expect(oyun.get_by_role("heading", name=ad)).to_be_visible()
+            basla = oyun.get_by_role("button", name="Başla")
+            basla.click()
+            expect(basla).to_be_hidden()
+            s.wait_for_timeout(1500)
+            s.screenshot(path=os.path.join(CIKTI, f"oyun-{slug}-{genislik}.png"))
+            assert s.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{ad}: {genislik}px taşma"
+        assert not hatalar, "; ".join(hatalar)
+
+
 AKISLAR = [
     ("1 giriş ve çıkış", akis_giris_cikis),
     ("2 profil düzenleme", akis_profil),
@@ -420,6 +443,7 @@ AKISLAR = [
     ("9 jüri puan formu", akis_juri),
     ("10 yetki sınırı", akis_yetki),
     ("11 görünüm, taşma, konsol", akis_gorunum),
+    ("12 örnek oyunlar", akis_ornek_oyunlar),
 ]
 
 

@@ -13,6 +13,7 @@ Sürüm numaraları fazlara verilen etiketlerdir (depoda git etiketi yok). Tarih
 - Arşivden sonra kişisel veri saklama süresi ve otomatik silme
 - Canlıda ziyaretçi IP'sinin doğru okunması (Cloudflare ve Render vekil listesi)
 - 8 MB'tan büyük oyun dosyalarının açılması ve indirilmesi; büyük dosyalarda bellek sınırı
+- Örnek verideki 5 oyun tarayıcıda oynanıyor
 
 ## v0.8 (24–27.12) — kullanım düzeltmeleri
 - Tek menü ve tema, role göre ilk sayfa, etkinlik yönetiminde sol menü

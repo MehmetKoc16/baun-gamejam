@@ -107,7 +107,7 @@ export default function Sayfa({
 
             {vote.already_voted && <Uyari ton="bilgi">Bu etkinlikte zaten oy verdiniz.</Uyari>}
 
-            {cover && (
+            {cover && !game.version.html5_play_url && (
                 <div className="overflow-hidden rounded-2xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart">
                     <img
                         src={cover.url}

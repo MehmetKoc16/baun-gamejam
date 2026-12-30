@@ -385,36 +385,33 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		}
 	}
 
-	// En az 2 takımın teslim edilmiş oyun sürümü (HTML5 değil, bağlantılı).
+	// En az 2 takımın teslim edilmiş oyun sürümü (tarayıcıda oynanır).
 	gameSpecsB := []struct {
 		title  string
 		desc   string
 		genre  string
 		engine string
 		repo   string
-		dl     string
-		bg     color.RGBA
-		fg     color.RGBA
+		dosya  string
+		nasil  string
 	}{
 		{
 			title:  "Kum Saati Kaçışı",
 			desc:   "Zamanı 5 saniye geri sararak engelleri aştığınız 2D bulmaca-platform oyunu.",
 			genre:  "Bulmaca / Platform",
-			engine: "Godot 4",
+			engine: "HTML5 Canvas",
 			repo:   "https://github.com/baun-demo/kum-saati-kacisi",
-			dl:     "https://ornek.edu.tr/demo-oyunlar/kum-saati-kacisi",
-			bg:     color.RGBA{R: 30, G: 41, B: 59, A: 255},
-			fg:     color.RGBA{R: 251, G: 191, B: 36, A: 255},
+			dosya:  "kum-saati-kacisi",
+			nasil:  "Yön tuşlarıyla yürü, yukarı ok ya da Boşluk ile zıpla. R tuşunu basılı tut, zaman geri sarsın.",
 		},
 		{
 			title:  "Kuzeyin Yankısı",
 			desc:   "Ses dalgalarıyla yolunuzu bulduğunuz atmosferik keşif oyunu.",
 			genre:  "Keşif / Macera",
-			engine: "Unity",
+			engine: "HTML5 Canvas",
 			repo:   "https://github.com/baun-demo/kuzeyin-yankisi",
-			dl:     "https://ornek.edu.tr/demo-oyunlar/kuzeyin-yankisi",
-			bg:     color.RGBA{R: 15, G: 23, B: 42, A: 255},
-			fg:     color.RGBA{R: 56, G: 189, B: 248, A: 255},
+			dosya:  "kuzeyin-yankisi",
+			nasil:  "Yön tuşlarıyla yürü, Boşluk ile ses gönder. Üç yankı taşını topla, çıkışa git; yaratık da sesini duyar.",
 		},
 	}
 
@@ -437,25 +434,14 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 			Description:      gs.desc,
 			Genre:            gs.genre,
 			Engine:           gs.engine,
-			Technologies:     []string{gs.engine, "GDScript", "Aseprite"},
+			Technologies:     []string{"JavaScript", "Canvas", "Web Audio"},
 			RepositoryURL:    gs.repo,
-			DownloadURL:      gs.dl,
-			PlayInstructions: "Yön tuşları ile hareket edin, R tuşu ile zamanı geri sarın.",
+			PlayInstructions: gs.nasil,
 			Credits:          credits,
 		}, services.IstekBilgisi{}); err != nil {
 			return 0, err
 		}
-		pngBytes, err := makeDemoPNG(320, 200, gs.bg, gs.fg)
-		if err != nil {
-			return 0, err
-		}
-		up, cleanup, err := makeUpload("kapak.png", "image/png", pngBytes)
-		if err != nil {
-			return 0, err
-		}
-		_, err = svc.Jam.UploadGameAsset(memberCtx, demoSlugB, teams[i].ID, models.GameAssetCover, up, services.IstekBilgisi{})
-		cleanup()
-		if err != nil {
+		if err := uploadDemoGame(memberCtx, svc, demoSlugB, teams[i].ID, gs.dosya); err != nil {
 			return 0, err
 		}
 		// İlk teslim kendiliğinden jüri sürümü olur.
@@ -789,50 +775,46 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		genre    string
 		engine   string
 		repo     string
-		dl       string
+		dosya    string
+		nasil    string
 		j1Score  string
 		j2Score  string
-		bg       color.RGBA
-		fg       color.RGBA
 	}{
 		{
 			teamName: "Kutup Sinyali",
 			title:    "Frekans 94",
 			desc:     "Buzul araştırma üssünden gelen radyo dalgalarını çözümlediğiniz anlatı odaklı bulmaca oyunu.",
 			genre:    "Bulmaca / Anlatı",
-			engine:   "Godot 4",
+			engine:   "HTML5 Canvas",
 			repo:     "https://github.com/baun-demo/frekans-94",
-			dl:       "https://ornek.edu.tr/demo-oyunlar/frekans-94",
+			dosya:    "frekans-94",
+			nasil:    "Sol ve sağ oklarla kadranı çevir, yukarı ve aşağı oklarla dalgayı eşle. Son yayını Boşluk ile yap.",
 			j1Score:  "9.5",
 			j2Score:  "9.0",
-			bg:       color.RGBA{R: 30, G: 58, B: 138, A: 255},
-			fg:       color.RGBA{R: 251, G: 191, B: 36, A: 255},
 		},
 		{
 			teamName: "Buzul Yankısı",
 			title:    "Son İstasyon",
 			desc:     "Kar fırtınasında enerji hatlarını onararak hayatta kalmaya çalıştığınız strateji oyunu.",
 			genre:    "Strateji",
-			engine:   "Unity",
+			engine:   "HTML5 Canvas",
 			repo:     "https://github.com/baun-demo/son-istasyon",
-			dl:       "https://ornek.edu.tr/demo-oyunlar/son-istasyon",
+			dosya:    "son-istasyon",
+			nasil:    "Kopan hatta tıkla, teknisyen onarsın; soğuyan binaya tıklayıp ısıtıcı ver. Klavyede oklar ve Boşluk.",
 			j1Score:  "8.5",
 			j2Score:  "8.0",
-			bg:       color.RGBA{R: 15, G: 118, B: 110, A: 255},
-			fg:       color.RGBA{R: 204, G: 251, B: 241, A: 255},
 		},
 		{
 			teamName: "Kıvılcım Tayfası",
 			title:    "Mors Kulesi",
 			desc:     "Mors alfabesiyle kule savunması yaptığınız ritmik aksiyon oyunu.",
 			genre:    "Aksiyon / Ritim",
-			engine:   "Godot 4",
+			engine:   "HTML5 Canvas",
 			repo:     "https://github.com/baun-demo/mors-kulesi",
-			dl:       "https://ornek.edu.tr/demo-oyunlar/mors-kulesi",
+			dosya:    "mors-kulesi",
+			nasil:    "Boşluk tuşuna kısa basınca nokta, uzun basınca çizgi. Düşmanın harfini morsla yaz, kule ateş etsin.",
 			j1Score:  "7.5",
 			j2Score:  "8.0",
-			bg:       color.RGBA{R: 124, G: 45, B: 18, A: 255},
-			fg:       color.RGBA{R: 254, G: 215, B: 170, A: 255},
 		},
 	}
 
@@ -865,25 +847,14 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 			Description:      gs.desc,
 			Genre:            gs.genre,
 			Engine:           gs.engine,
-			Technologies:     []string{gs.engine, "C#", "FMOD"},
+			Technologies:     []string{"JavaScript", "Canvas", "Web Audio"},
 			RepositoryURL:    gs.repo,
-			DownloadURL:      gs.dl,
-			PlayInstructions: "Fare ve klavye ile oynanır.",
+			PlayInstructions: gs.nasil,
 			Credits:          credits,
 		}, services.IstekBilgisi{}); err != nil {
 			return 0, err
 		}
-		pngBytes, err := makeDemoPNG(320, 200, gs.bg, gs.fg)
-		if err != nil {
-			return 0, err
-		}
-		up, cleanup, err := makeUpload("oyun-kapak.png", "image/png", pngBytes)
-		if err != nil {
-			return 0, err
-		}
-		_, err = svc.Jam.UploadGameAsset(memberCtx, demoSlugC, teams[i].ID, models.GameAssetCover, up, services.IstekBilgisi{})
-		cleanup()
-		if err != nil {
+		if err := uploadDemoGame(memberCtx, svc, demoSlugC, teams[i].ID, gs.dosya); err != nil {
 			return 0, err
 		}
 		// İlk teslim kendiliğinden jüri sürümü olur.

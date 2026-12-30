@@ -68,7 +68,7 @@ Tüm hesaplar aktif durumdadır ve tohumlama sırasında belirlenen tek demo par
 5. Çıkış yapıp kamuya açık `/etkinlikler/baun-game-jam-2026-guz/basvuru` sayfasından yeni başvuru erişim akışını gösterin.
 
 ### Etkinlik B — Eğitim / Yarışma Aşamasında (`baun-game-jam-2026-bahar`)
-**Durum:** Yayında (`published`), kabul tamamlanmış (24 katılımcı), 2 tamamlanmış eğitim, bağlantılı materyaller, kapalı yoklama oturumları, hakediş tarifeleri ve onaylı hakedişler, 6 takım, açıklanmış tema (*"Zamanın Kıyısında"*), görev/devlog/destek, 2 teslim edilmiş oyun sürümü, jüri atamaları (1'i taslak), duyuru ve medya duvarı.
+**Durum:** Yayında (`published`), kabul tamamlanmış (24 katılımcı), 2 tamamlanmış eğitim, bağlantılı materyaller, kapalı yoklama oturumları, hakediş tarifeleri ve onaylı hakedişler, 6 takım, açıklanmış tema (*"Zamanın Kıyısında"*), görev/devlog/destek, tarayıcıda oynanan 2 teslim edilmiş oyun (*Kum Saati Kaçışı*, *Kuzeyin Yankısı*), jüri atamaları (1'i taslak), duyuru ve medya duvarı.
 
 1. `egitmen@ornek.edu.tr` ile `/etkinlikler/baun-game-jam-2026-bahar/kamp` sayfasında tamamlanan eğitimleri, bağlantılı materyalleri, soru-cevabı ve kapalı yoklama kayıtlarını gösterin; `/kamp/hakedisim` ekranında onaylı hakedişi açın.
 2. `katilimci01@ornek.edu.tr` ile `/etkinlikler/baun-game-jam-2026-bahar/takim` ve `/oyun` sayfalarında takım görevlerini, devlog'u ve teslim edilmiş jüri sürümünü (*Kum Saati Kaçışı*) gösterin.
@@ -77,9 +77,10 @@ Tüm hesaplar aktif durumdadır ve tohumlama sırasında belirlenen tek demo par
 5. `org.mali@ornek.edu.tr` ile `/duyurular` ekranında yayınlanmış duyuruyu ve katılımcı tarafındaki `/bildirimler` akışını gösterin.
 
 ### Etkinlik C — Tamamlanmış ve Arşivlenmiş (`baun-game-jam-2025-kis`)
-**Durum:** Arşivlenmiş (`archived`, `event_archives` anlık görüntüsü kayıtlı), kendi görsel teması (lacivert `#1e3a8a`, logo ve kapak), 3 yayınlanmış oyun, onaylı jüri değerlendirmeleri, açıklanmış sonuçlar ve ödüller (*Genel Derece* + *Halkın Seçimi*), halk oyları, medya fotoğrafları, kamuya açık sponsor, bütçe kayıtları ve sertifikalar (1'i iptal edilmiş).
+**Durum:** Arşivlenmiş (`archived`, `event_archives` anlık görüntüsü kayıtlı), kendi görsel teması (lacivert `#1e3a8a`, logo ve kapak), tarayıcıda oynanan 3 yayınlanmış oyun (*Frekans 94*, *Son İstasyon*, *Mors Kulesi*), onaylı jüri değerlendirmeleri, açıklanmış sonuçlar ve ödüller (*Genel Derece* + *Halkın Seçimi*), halk oyları, medya fotoğrafları, kamuya açık sponsor, bütçe kayıtları ve sertifikalar (1'i iptal edilmiş).
 
 1. **Kabul 20 (Tema İzolasyonu):** Giriş yapmadan `/arsiv/baun-game-jam-2025-kis` sayfasını açın; lacivert temayı (`#1e3a8a`), kazanan oyunları, ödülleri, sponsor logosunu ve fotoğrafları gösterin. Ardından Etkinlik A'nın yeni yeşil temasının (`#047857`) eski arşivi etkilemediğini karşılaştırın.
+   Oyunlara tıklayınca `/etkinlikler/baun-game-jam-2025-kis/oyunlar/{oyun}` sayfasında "Tarayıcıda oyna" alanı açılır. Oyun kaynakları: `uygulama/database/seeders/oyunlar/`.
 2. Arşiv sayfasında hiçbir kişisel e-posta veya telefon bilgisinin görünmediğini vurgulayın.
 3. **Kabul 22 (Sertifika Doğrulama ve İptal):** `org.mali@ornek.edu.tr` ile Etkinlik C'nin `/sertifikalar` ekranından bir geçerli ve bir iptal edilmiş belge numarası kopyalayın.
 4. `/sertifika-dogrula/{numara}` adresinde geçerli belgenin `gecerli`, iptal edilmiş belgenin ise `iptal` durumunu (kişisel veri sızdırmadan maskeli adla) gösterdiğini doğrulayın.
