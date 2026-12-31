@@ -27,6 +27,7 @@ const settingGroups: SettingGroup[] = [
             { key: 'oncelik_sirasi', label: 'Öncelik sırası' },
             { key: 'yedek_sayisi', label: 'Yedek liste sayısı' },
             { key: 'onay_suresi_saat', label: 'Davet onay süresi (saat)' },
+            { key: 'basvuru_sonuc_tarihi', label: 'Seçim sonucunu adaya gösterme tarihi (boşsa eğitimler başlayınca)' },
             { key: 'notlar_paylasimli', label: 'Organizatör notları paylaşımlı' },
             { key: 'izinli_eposta_alanlari', label: 'İzinli e-posta alanları' },
         ],

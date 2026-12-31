@@ -14,6 +14,10 @@ Sürüm numaraları fazlara verilen etiketlerdir (depoda git etiketi yok). Tarih
 - Canlıda ziyaretçi IP'sinin doğru okunması (Cloudflare ve Render vekil listesi)
 - 8 MB'tan büyük oyun dosyalarının açılması ve indirilmesi; büyük dosyalarda bellek sınırı
 - Örnek verideki 5 oyun tarayıcıda oynanıyor
+- Aday seçim sonucunu etkinliğin sonunu beklemeden, ayarlanan tarihte görüyor
+- Paylaşım duvarında tarih filtresi ve salon için büyük ekran
+- Arşivde yardımcı eğitmenler, istatistikte hakediş özeti, etkinlik sayfasında iletişim bilgisi
+- Vitrin düzeninde kapak bütün ekranı kaplıyor
 
 ## v0.8 (24–27.12) — kullanım düzeltmeleri
 - Tek menü ve tema, role göre ilk sayfa, etkinlik yönetiminde sol menü

@@ -56,6 +56,7 @@ type PublicEventForApplication struct {
 	EventYear           int       `json:"event_year"`
 	ApplicationOpensAt  time.Time `json:"application_opens_at"`
 	ApplicationClosesAt time.Time `json:"application_closes_at"`
+	TrainingStartsAt    time.Time `json:"-"`
 	ResultsPublishAt    time.Time `json:"results_publish_at"`
 }
 
@@ -66,7 +67,7 @@ func (e PublicEventForApplication) WindowOpen(ctx context.Context) bool {
 
 func (Basvuru) findPublicEvent(ctx context.Context, slug string) (PublicEventForApplication, error) {
 	return publicEvents().Where("slug", "=", slug).
-		Select("id", "slug", "name", "event_year", "application_opens_at", "application_closes_at", "results_publish_at").
+		Select("id", "slug", "name", "event_year", "application_opens_at", "application_closes_at", "training_starts_at", "results_publish_at").
 		First[PublicEventForApplication](ctx)
 }
 
@@ -144,6 +145,8 @@ type ApplicantWorkspace struct {
 	FormVersion FormVersion               `json:"form_version"`
 	Application *ApplicationDetail        `json:"application"`
 	Email       string                    `json:"email"`
+	SelectionAt *time.Time                `json:"selection_at"`
+	TimeZone    string                    `json:"time_zone"`
 }
 
 func (b Basvuru) Workspace(ctx context.Context, slug string, sess ApplicantSession) (ApplicantWorkspace, error) {
@@ -163,7 +166,14 @@ func (b Basvuru) Workspace(ctx context.Context, slug string, sess ApplicantSessi
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return ApplicantWorkspace{}, err
 	}
-	if app != nil && !date.Now(ctx).Before(event.ResultsPublishAt) {
+	selectionAt, err := selectionResultsAt(ctx, event)
+	if err != nil {
+		return ApplicantWorkspace{}, err
+	}
+	var pendingAt *time.Time
+	if date.Now(ctx).Before(selectionAt) {
+		pendingAt = &selectionAt
+	} else if app != nil {
 		outcomeLabel, err := publishedSelectionLabel(ctx, app.ID)
 		if err != nil {
 			return ApplicantWorkspace{}, err
@@ -187,7 +197,27 @@ func (b Basvuru) Workspace(ctx context.Context, slug string, sess ApplicantSessi
 		FormVersion: formVersion,
 		Application: app,
 		Email:       sess.UniversityEmail,
+		SelectionAt: pendingAt,
+		TimeZone:    eventTimeZone(ctx, event.ID),
 	}, nil
+}
+
+// selectionResultsAt adayın seçim sonucunu görebileceği an. Jam sonuçlarının yayın tarihinden ayrıdır;
+// organizatör ayarlamadıysa kabuller kamp başlamadan kesinleştiği için eğitimlerin başlangıcıdır.
+func selectionResultsAt(ctx context.Context, event PublicEventForApplication) (time.Time, error) {
+	raw, err := db.SelectOne[string](ctx, `SELECT value #>> '{}' FROM event_settings
+		WHERE event_id = ? AND setting_key = ?`, event.ID, selectionResultsSetting)
+	if errors.Is(err, sql.ErrNoRows) {
+		return event.TrainingStartsAt, nil
+	}
+	if err != nil {
+		return time.Time{}, err
+	}
+	at, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return event.TrainingStartsAt, nil
+	}
+	return at, nil
 }
 
 func (b Basvuru) findByEventAndStudent(ctx context.Context, eventID, studentID int64) (*ApplicationDetail, error) {

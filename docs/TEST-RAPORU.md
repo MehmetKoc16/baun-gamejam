@@ -6,12 +6,43 @@
 
 | Tür | Yer | Sayı | Sonuç |
 |---|---|---|---|
-| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 238 | Hepsi geçti |
+| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 239 | Hepsi geçti |
 | Birim | `uygulama/services` | 6 | Hepsi geçti |
 | Uçtan uca tarayıcı | `uygulama/tests/e2e/akislar.py` | 12 akış | 12 geçti |
 | Yük ve yazma yarışı | `perf/go/main.go` | 7 sayfa × 4 basamak, 1 yarış | Hata yok |
 
 Sayılar `go test ./... -list .` çıktısındandır. Tarayıcı ve yük testleri tek bir Go testinden (`TestUctanUca`) başlar; `E2E=1` verilmezse atlanır.
+
+## Kabul testleri (şartnamedeki 24 madde)
+
+Hepsi geçti (31 Aralık). Dosyalar `uygulama/tests/feature` altında; yalnız bunları çalıştırmak için `go test ./tests/feature -run TestKabul`.
+
+| No | Ne doğrulanır | Test | Dosya |
+|---|---|---|---|
+| 01 | Aynı etkinliğe ikinci başvuru engellenir, başka etkinliğe başvurulabilir | `TestKabul01MukerrerBasvuruEngellenirVeFarkliEtkinligeBasvurulabilir` | `basvuru_test.go` |
+| 02 | Son kontenjana eş zamanlı iki onay kotayı aşmaz | `TestKabul02SonKontenjanIcinIkiEsZamanliOnayKotayiAsmaz` | `kabul_eszamanli_test.go` |
+| 03 | Önceki yıl reddedilen öğrenci öncelikli sıralanır | `TestKabul03OncekiYilReddedilenOgrenciOncelikliSiralanir` | `degerlendirme_test.go` |
+| 04 | E-posta hatasında kayıt korunur, yeniden gönderilir | `TestKabul04EpostaHatasindaKayitKorunurVeYenidenGonderilir` | `kabul_test.go` |
+| 05 | Aktivasyon bağlantısı süreli ve tek kullanımlıktır | `TestKabul05AktivasyonTekKullanimlikSureliVeOzetli` | `kabul_test.go` |
+| 06 | Organizatör başka etkinliğe, yabancı kişi transkripte erişemez | `TestKabul06OrganizatorDigerEtkinligeErisemez`<br>`TestKabul06TranskriptErisimiYalnizSahibiVeEtkinlikOrganizatoruneAcik` | `etkinlik_test.go`<br>`basvuru_test.go` |
+| 07 | Bir etkinlikteki rol başka etkinlikte yetki vermez | `TestKabul07KampCaprazEtkinlikVeRolIzolasyonu` | `kamp_egitim_test.go` |
+| 08 | Süresi dolmuş, kapalı veya iptal QR reddedilir | `TestKabul08SuresiDolmusKapaliVeIptalQRReddedilir` | `kamp_yoklama_test.go` |
+| 09 | Mükerrer yoklama kaydı engellenir | `TestKabul09MukerrerYoklamaReddedilir` | `kamp_yoklama_test.go` |
+| 10 | Tasarımcı yetersizse tutarsız takım üretilmez | `TestKabul10YetersizTasarimcidaTutarsizTakimUretilmez` | `jam_takim_test.go` |
+| 11 | Tema açıklanma saatinden önce okunamaz | `TestKabul11TemaErkenOkunamazVeSaatGelinceAcilir` | `jam_takim_test.go` |
+| 12 | Takımdan ayrılanın yetkisi kapanır, geçmişi korunur | `TestKabul12AyrilanUyeninYetkileriAnindaKapanirVeGecmisKorunur` | `jam_takim_test.go` |
+| 13 | Süre sonrası teslim engellenir, uzatma kabul edilir | `TestKabul13SureSonrasiTeslimEngellenirVeUzatmaKabulEdilir` | `jam_teslim_test.go` |
+| 14 | Jüri yalnız atandığı oyuna kendi puanını verir | `TestKabul14JamSadeceAtananJuriKendiPuaniniDüzenler` | `jam_juri_test.go` |
+| 15 | Hatalı kriter ağırlığı reddedilir | `TestKabul15JamJuriKriterleriHatalariAtomikReddedilir` | `jam_juri_test.go` |
+| 16 | Tarife değişse de onaylı hakediş korunur | `TestKabul16TarifeDegisseDeOnayliHakedisKorunur` | `kamp_hakedis_test.go` |
+| 17 | Hakediş düzeltmesi gerekçeli ve eklemelidir | `TestKabul17HakedisDuzeltmesiGerekceliVeEklemeli` | `kamp_hakedis_test.go` |
+| 18 | Hakediş ve tarife yalnız ilgili etkinlik ve kişiye açıktır | `TestKabul18HakedisVeTarifeEtkinlikVeKisiyleSinirli` | `kamp_hakedis_test.go` |
+| 19 | Geçersiz, büyük veya zararlı dosya reddedilir | `TestKabul19GecersizVeBuyukTranskriptReddedilirPrivateDiskKorunur`<br>`TestKabul19ZararliVeIzinsizMedyaDosyasiReddedilir` | `basvuru_test.go`<br>`sosyal_test.go` |
+| 20 | Yeni tema arşivlenmiş etkinliği değiştirmez | `TestKabul20YeniTemaArsivlenmisEtkinliginTemasiniDegistirmez` | `butce_arsiv_test.go` |
+| 21 | GitHub kesintisinde sistem çalışır | `TestKabul21GitHubKesintisindeSistemCalisirVeBasariliYanittaKaydedilir` | `degerlendirme_test.go` |
+| 22 | İptal edilen sertifika geçersiz görünür | `TestKabul22IptalEdilenSertifikaGecersizdir` | `belge_bildirim_test.go` |
+| 23 | HTML5 oyun siteden yalıtılmıştır | `TestKabul23HTML5OyunIzolasyonuZipGuvenligiVeImzaliErisim` | `jam_teslim_test.go` |
+| 24 | Aynı kişinin eş zamanlı iki halk oyundan biri kaydedilir | `TestKabul24JamEsZamanliIkiHalkOyundanBiriKaydedilir` | `jam_oy_eszamanli_test.go` |
 
 ## Tarayıcı akışları
 

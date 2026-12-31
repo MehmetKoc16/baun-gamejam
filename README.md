@@ -86,7 +86,7 @@ CI aynı adımları (ve `gofmt` denetimini) çalıştırır: [.github/workflows/
 | Bilinen sınırlar | [docs/BILINEN-SINIRLAR.md](docs/BILINEN-SINIRLAR.md) |
 | Güvenlik kontrol listesi (ASVS) | [docs/guvenlik-kontrol-listesi.md](docs/guvenlik-kontrol-listesi.md) |
 | Tehdit analizi | [docs/tehdit-analizi.md](docs/tehdit-analizi.md) |
-| Yetki matrisi | [docs/yetki-matrisi-taslak.md](docs/yetki-matrisi-taslak.md) |
+| Yetki matrisi | [docs/yetki-matrisi.md](docs/yetki-matrisi.md) |
 | Gereksinim özeti | [docs/gereksinimler-ozet.md](docs/gereksinimler-ozet.md) |
 | Plan ve teknoloji gerekçeleri | [PLAN.md](PLAN.md) |
 | Canlıya alma | [YAYIN.md](YAYIN.md) |

@@ -4,7 +4,7 @@ import type { PublicEvent, StageDates } from '../../components/Etkinlik';
 import { kisaSureMetni, useSunucuSaati } from '../../components/GeriSayim';
 import { Shell } from '../../components/Kimlik';
 import { asamayaKalan, Rota, siradakiAsama } from '../../components/Rota';
-import { EtkinlikKarti, type VisualTheme } from '../../components/Tema';
+import { duzenBoyu, EtkinlikKarti, type VisualTheme } from '../../components/Tema';
 import type { User } from '../../components/UstMenu';
 
 type PublicEventWithJam = PublicEvent & {
@@ -62,7 +62,6 @@ export default function Detay({ event, jam_links, preview }: {
 
     // Kısa tanıtım başlığın altına sığar; uzun metin sayfanın gövdesine iner.
     const kisaTanitim = event.description.length <= 240;
-    const boy = event.visual_theme?.layout === 'kompakt' ? 'orta' : 'buyuk';
     const ctaSinifi = dugmeSiniflari(cta?.ton, 'lg', '', true);
     const baglantilar = [
         ...(jam_links.results ? [{ path: 'sonuclar', label: 'Sonuçlar ve oyunlar' }] : []),
@@ -74,7 +73,7 @@ export default function Detay({ event, jam_links, preview }: {
         <Shell
             variant="kamusal"
             zone="liman"
-            boy={boy}
+            boy={duzenBoyu(event.visual_theme)}
             tema={event.visual_theme}
             gorsel={event.visual_theme?.has_cover ? `${themeBase}/kapak` : undefined}
             title={event.name}
@@ -163,6 +162,12 @@ export default function Detay({ event, jam_links, preview }: {
                         <section className="space-y-1">
                             <h2 className="text-lg">Yer</h2>
                             <p className="wrap-anywhere">{event.location}</p>
+                        </section>
+                    )}
+                    {event.contact_details && (
+                        <section className="space-y-1">
+                            <h2 className="text-lg">İletişim</h2>
+                            <p className="whitespace-pre-wrap wrap-anywhere">{event.contact_details}</p>
                         </section>
                     )}
                     {event.rules && (

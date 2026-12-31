@@ -117,6 +117,15 @@ func medyaSayisi(t *testing.T, c *laraveltest.Client, query string, args ...any)
 	return n
 }
 
+func saatDilimi(t *testing.T, name string) *time.Location {
+	t.Helper()
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loc
+}
+
 func rolluTarayici(t *testing.T, env jamTeslimOrtam, ad, role string) (models.User, *laraveltest.Client) {
 	t.Helper()
 	u := kullanici(t, env.c, ad, true, false)
@@ -366,6 +375,20 @@ func TestMedyaEtkinlikIzolasyonuEtiketVeAlbumKurallari(t *testing.T) {
 	env.u2Browser.Get(wall).AssertProp("posts.0.team_id", env.team1ID).AssertProp("posts.0.tags.0.user_id", env.u2.ID)
 	env.u2Browser.Get(wall+"?kisi="+strconv.FormatInt(env.u2.ID, 10)).AssertProp("posts.0.id", eventOnly)
 	env.u2Browser.Get(wall + "?takim=" + strconv.FormatInt(env.team2ID, 10)).AssertPropMissing("posts.0")
+
+	// Gün, etkinliğin saat dilimine göre ayrılır: aynı an bu iki dilimde hep farklı güne düşer.
+	onay, err := db.SelectOne[time.Time](env.c.Context(), `SELECT moderated_at FROM media_posts WHERE id = ?`, eventOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for dilim, diger := range map[string]string{"Pacific/Kiritimati": "Pacific/Pago_Pago", "Pacific/Pago_Pago": "Pacific/Kiritimati"} {
+		env.c.Post(etkinlikYolu(env.evID)+"/ayarlar", url.Values{"key": {"saat_dilimi"}, "value": {strconv.Quote(dilim)}}).AssertRedirect(etkinlikYolu(env.evID))
+		gun, digerGun := onay.In(saatDilimi(t, dilim)).Format(time.DateOnly), onay.In(saatDilimi(t, diger)).Format(time.DateOnly)
+		env.u2Browser.Get(wall+"?tarih="+gun).AssertProp("posts.0.id", eventOnly).AssertProp("filters.tarih", gun)
+		env.u2Browser.Get(wall + "?tarih=" + digerGun).AssertPropMissing("posts.0")
+	}
+	env.u2Browser.Get(wall+"?tarih=bozuk").AssertProp("posts.0.id", eventOnly).AssertProp("filters.tarih", "")
+	env.u2Browser.Get(wall+"?ekran=1").AssertProp("screen", true)
 
 	env.orgBrowser.Post(panel+"/albumler", url.Values{"title": {"Açılış"}, "visibility": {"public"}}).AssertRedirect(panel)
 	albumID := medyaSayisi(t, env.c, `SELECT id::int FROM media_albums WHERE event_id = ?`, env.evID)

@@ -22,6 +22,11 @@ const fonts = {
 };
 
 export const fontLabels: Record<string, string> = { sans: 'Sans-serif', serif: 'Serif', mono: 'Eş aralıklı' };
+// Ana sayfa düzeni kapağın boyunu belirler: vitrin ekranı doldurur, kompakt içeriği öne alır.
+export function duzenBoyu(theme?: VisualTheme | null): 'orta' | 'buyuk' | 'vitrin' {
+    return theme?.layout === 'kompakt' ? 'orta' : theme?.layout === 'vitrin' ? 'vitrin' : 'buyuk';
+}
+
 export const layoutLabels: Record<string, string> = { klasik: 'Klasik', vitrin: 'Vitrin (büyük kapak)', kompakt: 'Kompakt' };
 
 // Etkinliğin kimliğini sayfanın kendisine uygular: iki renk ve başlık yazı tipi (bkz. app.css .etkinlik-renk).

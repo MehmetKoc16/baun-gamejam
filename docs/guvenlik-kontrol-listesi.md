@@ -11,7 +11,7 @@ Bu belge, Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu (`uygulama/`) i
 
 | ASVS | Gereksinim | Durum | Kodda Nerede | Kanıtlayan Test | Not |
 |---|---|---|---|---|---|
-| V1.1.2 | Tehdit analizi ve yetki matrisi dokümante edilir | Karşılandı | `docs/yetki-matrisi-taslak.md`, `docs/tehdit-analizi.md` | — | STRIDE tablosu, güven sınırları ve DFD eklendi |
+| V1.1.2 | Tehdit analizi ve yetki matrisi dokümante edilir | Karşılandı | `docs/yetki-matrisi.md`, `docs/tehdit-analizi.md` | — | STRIDE tablosu, güven sınırları ve DFD eklendi |
 | V1.2.2 | Kimlik doğrulama ve yetki kontrolleri tek bir güvenilir bileşenden geçer | Karşılandı | `uygulama/bootstrap/app.go` (`Options`), `uygulama/routes/web.go` (`auth.Authenticate`, `RequireAdmin`, `RequireOrganizer`, `RequireJamOrganizer`, `RequirePayoutOrganizer`, `RequireFinance`) | `TestGuvenlikYonetimGetRotalariMisafirVeKatilimciyaKapali` | Tüm `/yonetim` rotaları sunucu middleware'leriyle korunur |
 | V1.4.1 | Güvenilir servis katmanı, tüm erişim ve iş kurallarını tek yerden uygular | Karşılandı | `uygulama/services/` (`Kimlik`, `Etkinlik`, `Basvuru`, `Degerlendirme`, `Kabul`, `Kamp`, `Yoklama`, `Hakedis`, `Jam`, `Sosyal`, `Sertifika`, `Butce`, `Arsiv`) | `TestKabul06OrganizatorDigerEtkinligeErisemez` | Handler'lar incedir; iş kuralları + DB kilidi + denetim servis katmanında |
 | V1.6.1 | Parola, token ve oturum sırları düz metin saklanmaz | Karşılandı | `uygulama/services/kimlik.go` (`issueLink`), `uygulama/services/oturum.go`, `uygulama/services/yoklama.go` (`issueQRTokenTx`) | `TestAktivasyonTekKullanimlikVeVeritabanindaOzetli`, `TestYoklamaHamQRTokeniVeritabanindaVeDenetimdeYok` | Parolalar bcrypt, token ve QR kodlar SHA-256 özetiyle saklanır |

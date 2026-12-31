@@ -21,9 +21,8 @@ export const dates = {
 export type StageDates = Record<keyof typeof dates, string>;
 export type PublicSummary = { slug: string; name: string; event_year: number };
 export type EventSummary = PublicSummary & { id: number; status: keyof typeof statuses };
-export type PublicEvent = PublicSummary & StageDates & { description: string; location: string; rules: string };
+export type PublicEvent = PublicSummary & StageDates & { description: string; location: string; contact_details: string; rules: string };
 export type ManagedEvent = PublicEvent & EventSummary & {
-    contact_details: string;
     visibility: 'private' | 'public';
     copied_from_event_id: number | null;
 };
@@ -96,7 +95,7 @@ export function EventFields({ event, timeZone }: { event?: ManagedEvent; timeZon
                 <input className={inputClass} name="location" maxLength={250} defaultValue={event?.location} />
             </label>
             <label className="block space-y-1">
-                <span>Yönetim için iletişim bilgisi</span>
+                <span>İletişim bilgisi (etkinlik sayfasında herkese görünür)</span>
                 <textarea className={inputClass} name="contact_details" maxLength={1000} defaultValue={event?.contact_details} />
             </label>
             <label className="block space-y-1">

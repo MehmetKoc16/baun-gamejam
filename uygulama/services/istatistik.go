@@ -285,7 +285,13 @@ func (Istatistik) ExportEvent(ctx context.Context, eventID int64, f StatsFilter,
 		for _, t := range stats.Budget.Totals {
 			budget.Satirlar = append(budget.Satirlar, []string{t.Currency, t.ActualIncome, t.ActualExpense, t.InstructorCost, t.Balance})
 		}
-		tables = append(tables, budget)
+		payouts := RaporTablosu{Baslik: "Eğitmen hakedişleri",
+			Basliklar: []string{"Para birimi", "Net onaylı süre (dk)", "Toplam hakediş", "Ödenen", "Bekleyen"},
+			Sayisal:   []bool{false, true, true, true, true}}
+		for _, p := range stats.Payouts {
+			payouts.Satirlar = append(payouts.Satirlar, []string{p.Currency, strconv.FormatInt(p.Minutes, 10), p.Amount, p.Paid, p.Unpaid})
+		}
+		tables = append(tables, budget, payouts)
 	}
 	now := date.Now(ctx)
 	sub := fmt.Sprintf("%d · üretim %s", stats.Event.EventYear, now.UTC().Format("2006-01-02 15:04 UTC"))

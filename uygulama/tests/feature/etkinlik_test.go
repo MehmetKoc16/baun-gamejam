@@ -240,6 +240,7 @@ func TestEtkinlikKopyasiAyarlariKotalariVeYeniTarihleriAlir(t *testing.T) {
 	etkinlikRolVer(c, a, u.Email, "organizer")
 	etkinlikRolVer(c, a, j.Email, "judge")
 	c.Post(base+"/ayarlar", url.Values{"key": {"saat_dilimi"}, "value": {`"Europe/Istanbul"`}}).AssertRedirect(base)
+	c.Post(base+"/ayarlar", url.Values{"key": {"basvuru_sonuc_tarihi"}, "value": {`"2027-03-10T12:00:00+03:00"`}}).AssertRedirect(base)
 	c.Post(base+"/kontenjanlar", url.Values{"category": {"tasarimci"}, "capacity": {"10"}}).AssertRedirect(base)
 	if _, err := db.Exec(c.Context(), "UPDATE event_quotas SET accepted_count = 3 WHERE event_id = ?", a); err != nil {
 		t.Fatal(err)
@@ -275,6 +276,8 @@ func TestEtkinlikKopyasiAyarlariKotalariVeYeniTarihleriAlir(t *testing.T) {
 	if err != nil || !match {
 		t.Fatalf("Kopyanın ayarları veya yeni tarihleri yanlış: %v", err)
 	}
+	// Geçen yılın sonuç tarihi taşınırsa yeni adaylar kararı verildiği an görür.
+	c.AssertDatabaseMissing("event_settings", db.Values{"event_id": b, "setting_key": "basvuru_sonuc_tarihi"})
 	c.AssertDatabaseHas("audit_logs", db.Values{"event_id": b, "actor_user_id": u.ID, "action": "etkinlik_kopyalandi"})
 	form.Set("slug", "yonetici-kopyasi")
 	adminResp := c.Post(base+"/kopyala", form)
@@ -292,6 +295,7 @@ func TestEtkinlikAyarlariVeKapasiteDogrulanir(t *testing.T) {
 	c.PostJSON(path+"/ayarlar", map[string]string{"key": "bilinmeyen", "value": "1"}).AssertUnprocessable().AssertInvalid("key")
 	for _, test := range []struct{ key, valid, invalid string }{
 		{"saat_dilimi", `"Europe/Istanbul"`, `"Mars/Olympus"`},
+		{"basvuru_sonuc_tarihi", `"2027-03-10T12:00:00+03:00"`, `"10.03.2027"`},
 		{"takim_boyutu", `{"min":2,"max":4}`, `{"min":4,"max":2}`},
 		{"oncelikli_siniflar", `[3,4]`, `[3,null]`},
 		{"devam_esigi_yuzde", `80`, `80.5`}, // Faz 3b: devam eşiği tam sayı yüzde
@@ -343,7 +347,7 @@ func TestMisafirYalnizYayindaVeAcikEtkinligiGorur(t *testing.T) {
 	guest.Get("/etkinlikler/acik-arsiv").AssertRedirect("/arsiv/acik-arsiv")
 	guest.Get("/etkinlikler/acik-yayin").AssertOK().AssertInertia("Etkinlik/Detay").
 		AssertProp("event.name", "Örnek Game Jam acik-yayin").AssertProp("event.time_zone", "UTC").
-		AssertPropMissing("event.contact_details").AssertPropMissing("event.id").AssertPropMissing("event.copied_from_event_id")
+		AssertProp("event.contact_details", "iletisim@ornek.edu.tr").AssertPropMissing("event.id").AssertPropMissing("event.copied_from_event_id")
 	guest.Get(etkinlikYolu(y)).AssertRedirect("/giris")
 	browser := c.NewBrowser()
 	girisYap(browser, u.Email, eskiParola)

@@ -81,6 +81,7 @@ type ArchiveSnapshot struct {
 	JamTheme         *ArchiveJamTheme    `json:"jam_theme"`
 	Organizers       []string            `json:"organizers"`
 	Instructors      []string            `json:"instructors"`
+	Assistants       []string            `json:"assistant_instructors"`
 	Judges           []string            `json:"judges"`
 	ParticipantNames []string            `json:"participant_names"`
 	Program          []ArchiveTraining   `json:"program"`
@@ -261,7 +262,7 @@ func buildArchiveSnapshot(tx context.Context, event models.Event) (ArchiveSnapsh
 		s.JamTheme = &ArchiveJamTheme{Title: jamTheme.Title, Description: jamTheme.Description}
 	}
 	for role, target := range map[string]*[]string{models.EventOrganizer: &s.Organizers,
-		models.EventInstructor: &s.Instructors, models.EventJudge: &s.Judges} {
+		models.EventInstructor: &s.Instructors, models.EventAssistantInstructor: &s.Assistants, models.EventJudge: &s.Judges} {
 		if *target, err = publicNames(tx, event.ID, role); err != nil {
 			return s, nil, err
 		}

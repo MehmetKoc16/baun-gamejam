@@ -123,9 +123,9 @@ func TestEtkinlikOnIzlemeYetkiGorsellerVeKamusalEkip(t *testing.T) {
 	etkinlikDurum(c, id, models.EventPublished)
 	visitor.Get(public + sponsorAsset).AssertOK()
 	page := visitor.Get(public).AssertOK().AssertPropMissing("preview").
-		AssertPropMissing("event.contact_details").
+		AssertProp("event.contact_details", "iletisim@ornek.edu.tr").
 		AssertProp("event.staff.organizers.0", orgUser.Name).
-		AssertProp("event.staff.instructors.0", instructor.Name).AssertPropMissing("event.staff.instructors.1").
+		AssertProp("event.staff.instructors.0", instructor.Name).AssertProp("event.staff.instructors.1", orgUser.Name).
 		AssertProp("event.staff.assistant_instructors.0", assistant.Name)
 	for _, email := range []string{orgUser.Email, instructor.Email, assistant.Email} {
 		page.AssertDontSee(email)

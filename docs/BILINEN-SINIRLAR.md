@@ -10,7 +10,9 @@
 | 6 | Saklama süresi dolunca tam anonimleştirme olmaz: `students` satırı (öğrenci no, üniversite e-postası) kalır | "Daha önce reddedilene öncelik" kuralı başvuruları bu kimlikle eşler | Kişi hâlâ tanınabilir. Fakülte, bölüm ve sınıf da istatistik için kalır | Kimlik yerine tuzlu özet saklayıp eşlemeyi onunla yapmak |
 | 7 | Performans ölçümü k6 ile değil, Go ile | k6 kurulu değil (kurulum onay ister) | `perf/k6` betikleri hazır ama sonuç tablosu k6 çıktısı değil | k6 kurup aynı senaryoları çalıştırmak |
 | 8 | Bekleyen hakediş yanlış eğitmene açılırsa iptal edilemez | `payouts` için iptal durumu yok; tetikleyici silmeyi reddeder | Kayıt listede kalır; hakedişi olan eğitmen ataması da kaldırılamaz. Onaylanmazsa ödeme doğmaz | `cancelled` durumu ve gerekçeli iptal işlemi (yeni migrasyon) |
-| 9 | Başvuran seçim sonucunu başvuru sayfasında ancak sonuç yayın tarihinden sonra görür | Kararlar o tarihe kadar değişebilir | Aynı tarih jam sonuçları için de kullanılır ve teslim bitişinden önce olamaz; yani sayfadaki seçim sonucu etkinliğin sonunda görünür. Asil aday bunu daha önce davetten öğrenir; yedek ve reddedilen göremez | Başvuru sonucu için ayrı bir yayın tarihi alanı |
+| 9 | Seçim sonucu tarihi geldikten sonra değişen karar adaya hemen yansır | Kararlar etkinlik bitene kadar değişebilir | Aday önce "yedek", sonra "kabul edildi" görebilir. Tarihi organizatör belirler; boşsa eğitimlerin başlangıcıdır | Açıklanan sonucu kilitlemek, değişikliği bildirimle duyurmak |
 | 10 | Reverb canlıda yok | Ücretsiz planda tek servis | Duvar 15 sn'lik yoklamayla güncellenir | `render.ucretli.yaml` ile Reverb servisi |
+| 11 | Video dosyası yüklenemez; yalnız bağlantı eklenir | Ücretsiz sunucuda 512 MB bellek var, disk kalıcı değil | Tanıtım filmi ve duvar videoları YouTube gibi bir siteden bağlantıyla gösterilir | S3 uyumlu depolama ve kuyrukta video dönüştürme |
+| 12 | Öğrencilik OBS'den doğrulanmaz | OBS'ye erişim yok | Üniversite e-postası ve transkript denetlenir; mezun ya da kaydı donmuş kişi ayırt edilemez | OBS erişimi verilirse otomatik sorgu |
 
 İlgili: [YEDEKLEME.md](YEDEKLEME.md), [../YAYIN.md](../YAYIN.md).

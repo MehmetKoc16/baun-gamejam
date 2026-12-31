@@ -5,7 +5,7 @@ import type { dates } from '../../components/Etkinlik';
 import { kamusalInputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
 import { Rota } from '../../components/Rota';
-import { EtkinlikKarti, type VisualTheme } from '../../components/Tema';
+import { duzenBoyu, EtkinlikKarti, type VisualTheme } from '../../components/Tema';
 
 type Sponsor = { id: number; name: string; level: string; website_url: string; has_logo: boolean };
 type Snapshot = {
@@ -15,6 +15,7 @@ type Snapshot = {
     jam_theme: { title: string; description: string } | null;
     organizers: string[] | null;
     instructors: string[] | null;
+    assistant_instructors?: string[] | null;
     judges: string[] | null;
     participant_names?: string[] | null;
     program: { title: string; starts_at: string; ends_at: string; location: string }[] | null;
@@ -95,7 +96,7 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
         <Shell
             variant="kamusal"
             zone="kale"
-            boy={theme?.layout === 'kompakt' ? 'orta' : 'buyuk'}
+            boy={duzenBoyu(theme)}
             tema={theme}
             gorsel={theme?.has_cover ? `${base}/gorsel/kapak` : undefined}
             title={s.event.name}
@@ -200,6 +201,7 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
                     <Names title="Yer" names={s.event.location ? [s.event.location] : null} />
                     <Names title="Organizatörler" names={s.organizers} />
                     <Names title="Eğitmenler" names={s.instructors} />
+                    <Names title="Yardımcı eğitmenler" names={s.assistant_instructors ?? null} />
                     <Names title="Jüri" names={s.judges} />
                     <Names title="Oyunu yayınlanmayan takımlar" names={oyunsuzTakimlar} />
                     <Names title="Katılımcılar" names={s.participant_names ?? null} />

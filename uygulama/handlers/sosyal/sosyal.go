@@ -54,7 +54,10 @@ func wallFilter(r *web.Request) (services.MediaWallFilter, map[string]string) {
 	if filter.Kind != models.MediaKindImage && filter.Kind != models.MediaKindLink {
 		filter.Kind = ""
 	}
-	raw := map[string]string{"tur": filter.Kind, "takim": "", "kisi": ""}
+	if _, err := time.Parse(time.DateOnly, q.Get("tarih")); err == nil {
+		filter.Date = q.Get("tarih")
+	}
+	raw := map[string]string{"tur": filter.Kind, "takim": "", "kisi": "", "tarih": filter.Date}
 	if filter.TeamID > 0 {
 		raw["takim"] = strconv.FormatInt(filter.TeamID, 10)
 	}
@@ -89,6 +92,7 @@ func WallShow(r *web.Request) *web.Response {
 		"posts":   posts,
 		"filters": rawFilter,
 		"live":    svc.CanliYayin,
+		"screen":  r.URL.Query().Get("ekran") == "1",
 	}).WithHeader("Cache-Control", "no-store")
 }
 

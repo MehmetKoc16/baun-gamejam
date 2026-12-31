@@ -86,7 +86,7 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		EventYear:      now.Year(),
 		Description:    "Eğitim kampı tamamlanmış, takımlar kurulmuş ve oyun geliştirme maratonu devam ediyor.",
 		Location:       "BAÜN Teknokent Atölye Salonu",
-		ContactDetails: "İletişim: gamejam-iletisim@ornek.edu.tr",
+		ContactDetails: "gamejam-iletisim@ornek.edu.tr",
 		Rules:          "Oyunlar son teslim saatine kadar yüklenmelidir; jüri değerlendirmesi teslim sonrası tamamlanır.",
 		Visibility:     models.EventPublic,
 		EventDates:     dates,
@@ -588,7 +588,7 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		EventYear:      now.Year() - 1,
 		Description:    "Tamamlanmış ve arşivlenmiş kış dönemi oyun geliştirme etkinliği.",
 		Location:       "BAÜN Kongre ve Kültür Merkezi",
-		ContactDetails: "İletişim: gamejam-iletisim@ornek.edu.tr",
+		ContactDetails: "gamejam-iletisim@ornek.edu.tr",
 		Rules:          "48 saatte özgün oyun geliştirme ve kamuya açık vitrin yayını.",
 		Visibility:     models.EventPublic,
 		EventDates: models.EventDates{

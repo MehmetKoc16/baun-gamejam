@@ -1,107 +1,54 @@
-# Game Jam Yönetim Platformu — Plan (TASLAK, 2026-12-08)
+# Plan ve teknoloji gerekçeleri
 
-Şartname: `Game_Jam_Donem_Projesi.pdf`. Bireysel proje, teslim tarihi henüz verilmedi.
-Bu belge konuşarak netleştirilecek; "Açık kararlar" bölümü kapanmadan Faz 1'e geçilmez.
+Şartname: `Game_Jam_Donem_Projesi.pdf` · bireysel proje · teslim 3 Ocak 2027.
+İlk plan 8 Aralık 2026'da yazıldı; bu sürüm (31 Aralık) gerçekleşen durumu anlatır.
 
 ## 1. Teknoloji seçimi ve gerekçesi
 
 | Katman | Seçim | Gerekçe |
 |---|---|---|
-| Backend | **Laravel Go** (0.x beta, 2 Aralık 2026) | Hoca, yapay zekânın varsayılan önerisi yerine yeni teknolojiye yönlendirdi. Rust sürümüyle aynı özellikler, ama derleme ~1 sn (Rust ~55 sn). Canlı kod değişikliği (savunma 4 puan) ve tek kişilik 20 modül için hızlı döngü gerekiyor. |
-| Frontend | Inertia + React 19 + **TypeScript** + Tailwind v4 | Laravel Go ile hazır geliyor. PDF'teki TypeScript şartını karşılıyor. |
-| Veritabanı | **PostgreSQL** | Kısmi unique index, satır kilidi (`SELECT … FOR UPDATE`), CHECK kısıtları. Mükerrer kayıt ve son kontenjan yarışı veritabanı seviyesinde çözülür. |
-| Kuyruk | Laravel Go kuyruğu, **database sürücüsü** | Redis yok, servis sayısı az. E-posta tekrar denemesi, PDF üretimi. |
-| Uzun süreli akışlar | Laravel Go **durable workflows** | Kabul daveti → onay bekle → son tarih → yedek adaya davet. |
-| Gerçek zamanlı | Reverb (WebSocket) | Canlı paylaşım duvarı, geri sayım, jüri ilerlemesi. |
-| E-posta | Geliştirmede `log` mailer, üretimde Resend | SMTP duyuruda yok. Resend ücretsiz katmanı yeterli, alan adı ister. |
-| Dosyalar | Geliştirmede yerel disk, üretimde S3 uyumlu depolama | Transkript gizli alanda, medya açık alanda. S3 desteği Faz 0'da doğrulanacak. |
-| HTML5 oyunlar | **Ayrı alan adı** + `iframe sandbox="allow-scripts"` (allow-same-origin YOK) + CSP | Oyun, ana sitenin çerezine ve verisine erişemez (kabul testi 23). |
-| Test | `go test` (birim + entegrasyon, sahte saat), Playwright (uçtan uca), k6 (performans) | Kabul testleri 01–24 tek tek otomatik test olur. |
-| Yayına alma | VPS + Caddy (otomatik HTTPS) + tek Go binary + PostgreSQL | Go Linux'a çapraz derlenir, Docker şart değil. |
+| Backend | **Laravel Go** v0.3.0 (Go 1.27) | Yeni bir teknoloji denemek istendi. Derleme yaklaşık 1 sn; tek kişilik geniş kapsam için hızlı döngü gerekiyordu. Tek çalıştırılabilir dosya olarak yayınlanır. |
+| Frontend | Inertia + React + **TypeScript** + Tailwind v4 | Laravel Go ile hazır gelir; ayrı bir API katmanı yazmadan tip güvenli sayfalar kurulur. |
+| Veritabanı | **PostgreSQL 18** | Kısmi tekil indeks, satır kilidi (`SELECT … FOR UPDATE`), CHECK kısıtları ve tetikleyiciler. Mükerrer kayıt ve son kontenjan yarışı veritabanında çözülür. |
+| Kuyruk | Laravel Go kuyruğu, veritabanı sürücüsü | Redis gerekmez, servis sayısı az kalır. E-posta, belge ve GitHub işleri burada çalışır. |
+| Zamanlı işler | Zamanlayıcı + veritabanındaki son tarihler | Süresi dolan davet, yedek adaya davet, hatırlatma ve veri silme. Durum tabloda durduğu için sunucu yeniden başlasa da kaybolmaz. |
+| Gerçek zamanlı | Reverb (isteğe bağlı), yoksa 15 sn'de bir yoklama | Paylaşım duvarı. Ücretsiz planda tek servis olduğu için canlıda yoklama kullanılır. |
+| E-posta | Resend desteği hazır; canlıda kapalı | Alan adı ve sağlayıcı hesabı yok ([bilinen sınırlar](docs/BILINEN-SINIRLAR.md), 5). |
+| Dosyalar | Yerel disk: gizli ve açık alan ayrı | Transkript yalnız yetki denetiminden geçen adresten iner. |
+| HTML5 oyunlar | `iframe sandbox` (`allow-same-origin` yok) + CSP + süreli imzalı adres; istenirse ayrı alan adı | Oyun, sitenin çerezine ve verisine erişemez (kabul testi 23). |
+| Test | `go test` (gerçek PostgreSQL, sahte saat), Playwright, Go ile yük ölçümü | 24 kabul testinin her biri otomatik ([test raporu](docs/TEST-RAPORU.md)). |
+| Yayın | Docker + Render ücretsiz plan | Kart istemeden HTTPS'li adres; `main` dalına gönderilen her sürüm kendiliğinden yayınlanır. Ücretli düzen `render.ucretli.yaml` dosyasında. |
 
-## 2. Bilinen riskler ve karşılıkları
+## 2. Riskler ve karşılıkları
 
 | Risk | Karşılık |
 |---|---|
-| Beta, 0.x: API değişebilir | Sürüm sabitlenir, yükseltme yalnız bilinçli yapılır. Yükseltmeler sürüm notlarına yazılır. |
-| Yapay zekâ framework'ü bilmiyor | Framework'ün kendi dokümanı (paketle gelen Markdown belgeleri) her görevde kaynak olarak verilir. |
-| Hız sınırlama duyuruda yok | Faz 0'da bakılır. Yoksa kendi middleware'imiz yazılır (giriş ve API için). |
-| Genel imzalı bağlantı yok | Aktivasyon, sıfırlama ve dosya bağlantısı için kendi süreli tek kullanımlık token tablomuz kullanılır (veritabanında token'ın yalnız özeti tutulur). |
-| Migrasyonlar yalnız ileri | Hatalı migrasyon yeni migrasyonla düzeltilir. Yedekleme/geri yükleme `pg_dump` ile belgelenir. |
-| Sütun adları çalışma zamanında denetleniyor | Her modül için entegrasyon testi şart. |
-| Windows'ta davranışı bilinmiyor | Faz 0'ın ilk amacı bu. |
+| Framework 0.x: arayüzü değişebilir | Sürüm sabit; yükseltme bilinçli yapılır ve sürüm notuna yazılır. |
+| Framework hakkında az kaynak var | Paketle gelen belgeler esas alındı. |
+| Genel imzalı bağlantı yok | Aktivasyon ve sıfırlama için süreli, tek kullanımlık belirteç tablosu; veritabanında yalnız özeti durur. |
+| Migrasyonlar yalnız ileri gider | Hata yeni migrasyonla düzeltilir; geri dönüş için [yedekleme](docs/YEDEKLEME.md). |
+| Sütun adları çalışma zamanında denetlenir | Her modülün özelliği gerçek veritabanıyla test edilir. |
 
 ## 3. Fazlar
 
-Her fazın sonunda uygulama **canlıda çalışır**. Sahte ya da yarım işlev puan almadığı için bir faz bitmeden sonrakine geçilmez.
+Her fazın sonunda uygulama çalışır durumdaydı; ayrıntı faz notlarında.
 
-### Faz 0 — Deneme (1-2 gün): Laravel Go bu iş için yeterli mi?
-Kurulum: Node 22.18+ (şu an 22.15), PostgreSQL (kurulu değil), Laravel CLI.
-Denenecekler (her biri geçti/kaldı olarak not edilir):
-1. `laravel new` ile proje kurma, `laravel dev` ile Windows'ta çalıştırma
-2. PostgreSQL bağlantısı + migrasyon + **kısmi unique index** (ham SQL gerekiyor mu?)
-3. Transaction içinde `SELECT … FOR UPDATE` yazılabiliyor mu?
-4. Oturum açma, kapatma, başka cihazdaki oturumu iptal etme
-5. Dosya yükleme: boyut ve tür kontrolü, gizli alanda saklama, S3 sürücüsü var mı?
-6. Kuyrukta e-posta işi + başarısız işin tekrar denenmesi
-7. Sahte saatle test (ör. "son tarih geçince başvuru reddedilir")
-8. Hız sınırlama var mı?
-9. Inertia + React + TypeScript sayfası
+| Faz | Kapsam | Kabul testleri | Not |
+|---|---|---|---|
+| 0 | Laravel Go bu iş için yeterli mi denemesi | — | [Faz 0](FAZ0-SONUC.md) |
+| 1 | Giriş, etkinlik bazlı roller, denetim kaydı, etkinlik ayarları | 06 (yetki temeli) | [Faz 1](FAZ1-SAVUNMA.md) |
+| 2 | Başvuru, değerlendirme, seçim, kabul | 01–06, 19, 21 | [Faz 2](FAZ2-SAVUNMA.md) |
+| 3 | Eğitim, QR yoklama, hakediş | 07–09, 16–18 | [Faz 3](FAZ3-SAVUNMA.md) |
+| 4 | Takım, tema, oyun teslimi, jüri, halk oyu | 10–15, 23, 24 | [Faz 4](FAZ4-SAVUNMA.md) |
+| 5 | Duvar, sertifika, bütçe, arşiv, istatistik | 19, 20, 22 | [Faz 5](FAZ5-SAVUNMA.md) |
+| 6 | Güvenlik, performans, belgeler, yayın | — | [Faz 6](FAZ6-SAVUNMA.md) |
 
-Çıkış ölçütü: 1–7 geçerse Laravel Go ile devam. 2, 3 ya da 4 kalırsa yeniden karar.
+## 4. Kararlar
 
-### Faz 1 — Çekirdek ve güvenlik (puanın ağırlığı burada)
-- Repo, dal düzeni, CI (`go test`, lint, frontend build), `.gitignore`, ortam değişkenleri
-- Kullanıcı, **etkinlik bazlı rol** modeli (bir kişide birden fazla rol), yetki politikaları
-- Giriş, parola değiştirme/sıfırlama, hesap aktivasyonu, başarısız girişe hız sınırı, oturum iptali
-- Denetim kaydı (kim, ne zaman, neyi değiştirdi)
-- Etkinlik: oluşturma, taslak/yayın/arşiv, önceki etkinlikten kopyalama, aşamalar ve tarihler
-- **Dinamik yapılandırma altyapısı** (PDF madde 20): kontenjan, kriter, eşik gibi ayarlar koddan değil panelden gelir
-- İlk canlı yayın (VPS + HTTPS)
-- Kabul testleri: 06 (yetkisiz etkinliğe erişim)
-
-### Faz 2 — Başvuru, seçim, kabul
-- Dinamik başvuru formu, fakülte/bölüm listeleri, transkript yükleme (≤10 MB, gizli)
-- Üniversite e-postası doğrulaması (OBS yok)
-- Mükerrer başvuru engeli (veritabanında), süre içinde güncelleme
-- Değerlendirme: kriterler ve ağırlıklar, organizatörlerin bağımsız puanı ve notu, GitHub API (kesintide sistem çalışmaya devam eder)
-- Önceki yıllarda reddedilenlerin tespiti ve önceliği, 2. ve 3. sınıflara öncelik, asil/yedek liste, gerekçeli manuel seçim, dışa aktarma
-- Kabul workflow'u: hesap açma, tek kullanımlık geçici şifre, onay son tarihi, yedek adaya davet, e-posta tekrar denemesi
-- Kabul testleri: 01–05, 07, 21
-
-### Faz 3 — Eğitim kampı
-- Eğitim takvimi, eğitmen ve yardımcı eğitmen atama, materyaller, soru-cevap, eğitim değerlendirmesi
-- Yoklama: manuel + **süreli dönen QR**, mükerrer kayıt engeli, devam oranı, uyarılar, değişiklik geçmişi
-- Ücret: kişi ve eğitim bazlı tarife, gerçekleşen süre onayı, hakediş (onay anındaki tarifenin kopyası saklanır), düzeltme kaydı, ödeme durumları, raporlar
-- Kabul testleri: 08, 09, 15–18
-
-### Faz 4 — Game Jam
-- Yaratıcı girdiler (takım kurulana kadar gizli)
-- Takım oluşturma algoritması (programcı/tasarımcı oranı; yetersizse tutarsız takım üretmez), ön izleme, geçmiş
-- Temanın belirlenen saatte açılması (sorgu seviyesinde korunur), süre uzatma, takım görevleri, devlog, destek talepleri
-- Oyun teslimi: sürümler, son tarih kontrolü, jüriye sunulan sürümün kesinleşmesi
-- HTML5 oyunların ayrı alan adında izole oynatılması
-- Jüri: kriter, ağırlık (hatalı ağırlık reddedilir), taslak/onay, eşitlik kuralları, ödül kategorileri, zamanlı sonuç açıklama
-- Halkın favorisi (mükerrer ve kötüye kullanım amaçlı oy engeli)
-- Kabul testleri: 10–14, 23, 24
-
-### Faz 5 — Sosyal alan, belgeler, bütçe, arşiv, istatistik
-- Medya paylaşımı, moderasyon, albümler, canlı paylaşım duvarı (Reverb), görsel optimizasyonu
-- Sertifika: şablon, PDF, benzersiz numara + QR doğrulama, iptal
-- Sponsor, bütçe, gelir/gider, envanter, organizatör görevleri
-- Arşiv: her etkinlik kendi temasıyla kalıcı (tema sürümlenir), kişisel veri gizli
-- Yönetim paneli: grafikler, filtreler, Excel/CSV/PDF çıktısı
-- Bildirim ve duyurular, e-posta şablonları, hatırlatmalar
-- Kabul testleri: 19, 20, 22
-
-### Faz 6 — Sertleştirme ve teslim
-- Güvenlik testleri (OWASP ASVS kontrol listesi), k6 ile performans ölçümü
-- Belgeler: README, kurulum/deploy, teknoloji gerekçeleri (bu belgenin 1. bölümü), mimari ve ER diyagramı, yetki matrisi, API, tehdit analizi, test raporu, yedekleme, bilinen sınırlılıklar
-- En az 3 örnek etkinlik (başvurusu açık / eğitim veya yarışma aşamasında / tamamlanmış ve arşivlenmiş), demo rol hesapları, sentetik veri
-- Savunma provası: mimari, veri modeli, güvenlik anlatımı ve canlı değişiklik denemesi
-
-## 4. Açık kararlar
-1. ~~Kodu kim yazacak?~~ **KARAR (2026-12-08):** Claude orkestra şefi; tasarımı ve görev metnini yazar, kodu alt ajanlar (Codex, agy) yazar. Claude testleri çalıştırır ve diff'i inceler, 2026-12-11'den beri fazlar arası sormadan ilerlenir; her faz sonunda FAZn-SAVUNMA.md yazılır. Savunma hazırlığı için her modülün sonunda kısa bir anlatım yapılır: mimari, veri modeli, güvenlik kararları.
-2. ~~Barındırma ve alan adı~~ **KARAR (2026-12-11):** Render (render.yaml hazır) ya da kısa süre kendi bilgisayardan Cloudflare Tunnel; adımlar YAYIN.md'de. Oyunlar için ayrı alan adı Faz 4'te.
-3. **Hocaya teyit:** backend Go, frontend TypeScript; PDF'teki "TypeScript ile tip güvenliği" maddesi böyle karşılanmış sayılır mı?
-4. ~~Yerel PostgreSQL~~ **KARAR (2026-12-10):** Windows'a doğrudan PostgreSQL 18 (veri C:\Users\pc\pgdata\18).
+| Tarih | Karar |
+|---|---|
+| 8 Aralık | Geliştirmede yapay zekâ yardımcıları kullanılır; her değişiklik incelenip testlerle doğrulanır. |
+| 10 Aralık | Yerelde Docker yerine doğrudan PostgreSQL 18. |
+| 14 Aralık | Yayın Render ücretsiz planında; ayrı kuyruk işçisi, Reverb ve kalıcı disk ücretli düzene bırakıldı. |
+| 28 Aralık | Performans k6 yerine Go ile ölçüldü; k6 betikleri depoda duruyor. |
+| 31 Aralık | Video dosyası yüklenmez, bağlantı olarak eklenir ([bilinen sınırlar](docs/BILINEN-SINIRLAR.md), 11). |

@@ -370,7 +370,7 @@ func seedEventA(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		EventYear:      now.Year(),
 		Description:    "48 saatlik oyun geliştirme maratonu ve öncesi 5 günlük yoğun eğitim kampı. Başvurular tüm bölümlere açıktır.",
 		Location:       "BAÜN Çağış Yerleşkesi, Mühendislik Fakültesi",
-		ContactDetails: "İletişim: gamejam-iletisim@ornek.edu.tr",
+		ContactDetails: "gamejam-iletisim@ornek.edu.tr",
 		Rules:          "Özgün içerik üretimi esastır. Takımlar 4 kişiden oluşur ve oyunlar son teslim saatine kadar yüklenir.",
 		Visibility:     models.EventPublic,
 		EventDates: models.EventDates{

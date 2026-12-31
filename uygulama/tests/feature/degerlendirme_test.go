@@ -628,6 +628,7 @@ func TestBasvuranSonucuYayinZamanindanOnceGizliSonraGorunur(t *testing.T) {
 	etkinlikAdmin(t, c)
 	facID, deptID := fakulteVeBolumOlustur(t, c)
 	evID := basvuruEtkinligiHazirla(t, c, "sonuc-yayin")
+	c.Post(etkinlikYolu(evID)+"/ayarlar", url.Values{"key": {"basvuru_sonuc_tarihi"}, "value": {`"2027-03-10T12:00:00+03:00"`}}).AssertRedirect(etkinlikYolu(evID))
 	org := kullanici(t, c, "sonuc-org", true, false)
 	etkinlikRolVer(c, evID, org.Email, "organizer")
 	orgBrowser := c.NewBrowser()
@@ -637,7 +638,7 @@ func TestBasvuranSonucuYayinZamanindanOnceGizliSonraGorunur(t *testing.T) {
 	appYedek := ozelBasvuruGonder(t, c, epostalar, "sonuc-yayin", "yedek@"+ornekEpostaAlani, "Yedek Aday", "20278002", "programci", 3, facID, deptID, "")
 	appRet := ozelBasvuruGonder(t, c, epostalar, "sonuc-yayin", "ret@"+ornekEpostaAlani, "Ret Aday", "20278003", "programci", 3, facID, deptID, "")
 
-	// Seçim penceresinde kararları ver (results_publish_at henüz gelmedi).
+	// Seçim penceresinde kararları ver (sonuç tarihi henüz gelmedi).
 	zamanaGitVeGirisYap(t, c, "2027-03-08T10:00:00+03:00", map[*laraveltest.Client]string{orgBrowser: org.Email})
 	orgBrowser.Post(fmt.Sprintf("%s/basvurular/%d/karar", etkinlikYolu(evID), appAsil), url.Values{"outcome": {"selected"}, "reason": {"Kabul"}})
 	orgBrowser.Post(fmt.Sprintf("%s/basvurular/%d/karar", etkinlikYolu(evID), appYedek), url.Values{"outcome": {"waitlisted"}, "waitlist_position": {"2"}, "reason": {"Yedek"}})
@@ -647,10 +648,11 @@ func TestBasvuranSonucuYayinZamanindanOnceGizliSonraGorunur(t *testing.T) {
 	ogrenciAsil := c.NewBrowser()
 	basvuranOturumuAc(t, ogrenciAsil, epostalar, "sonuc-yayin", "asil@"+ornekEpostaAlani)
 	ogrenciAsil.Get("/etkinlikler/sonuc-yayin/basvurum").AssertOK().
-		AssertProp("workspace.application.selection_outcome", "değerlendiriliyor")
+		AssertProp("workspace.application.selection_outcome", "değerlendiriliyor").
+		AssertProp("workspace.selection_at", "2027-03-10T12:00:00+03:00")
 
-	// Yayın sonrası (2027-03-16T12:00:00+03:00 ve sonrası): gerçek kararlar görünür.
-	zamanaGitVeGirisYap(t, c, "2027-03-16T12:05:00+03:00", nil)
+	// Aday sonucunu etkinliğin sonunu (16 Mart) beklemeden, ayarlanan tarihte görür.
+	zamanaGitVeGirisYap(t, c, "2027-03-10T12:05:00+03:00", nil)
 	basvuranOturumuAc(t, ogrenciAsil, epostalar, "sonuc-yayin", "asil@"+ornekEpostaAlani)
 	ogrenciAsil.Get("/etkinlikler/sonuc-yayin/basvurum").AssertOK().
 		AssertProp("workspace.application.selection_outcome", "kabul edildi")
@@ -664,4 +666,32 @@ func TestBasvuranSonucuYayinZamanindanOnceGizliSonraGorunur(t *testing.T) {
 	basvuranOturumuAc(t, ogrenciRet, epostalar, "sonuc-yayin", "ret@"+ornekEpostaAlani)
 	ogrenciRet.Get("/etkinlikler/sonuc-yayin/basvurum").AssertOK().
 		AssertProp("workspace.application.selection_outcome", "kabul edilmedi")
+}
+
+func TestSecimSonucuTarihiAyarlanmadiysaEgitimBaslayincaGorunur(t *testing.T) {
+	// NEDEN: Organizatör tarih girmese de aday, sonucu etkinlik bittikten sonra öğrenmemeli.
+	c := tests.New(t, laraveltest.FakeDisk()).FreezeSecond()
+	epostalar := mailtest.New(c)
+	etkinlikAdmin(t, c)
+	facID, deptID := fakulteVeBolumOlustur(t, c)
+	evID := basvuruEtkinligiHazirla(t, c, "sonuc-varsayilan")
+	if _, err := db.Exec(c.Context(), "UPDATE events SET training_starts_at = '2027-03-10T09:00:00+03:00' WHERE id = ?", evID); err != nil {
+		t.Fatal(err)
+	}
+	org := kullanici(t, c, "varsayilan-org", true, false)
+	etkinlikRolVer(c, evID, org.Email, "organizer")
+	orgBrowser := c.NewBrowser()
+	zamanaGitVeGirisYap(t, c, "2027-03-02T10:00:00+03:00", nil)
+	basvuru := ozelBasvuruGonder(t, c, epostalar, "sonuc-varsayilan", "aday@"+ornekEpostaAlani, "Aday", "20278011", "programci", 3, facID, deptID, "")
+	zamanaGitVeGirisYap(t, c, "2027-03-08T10:00:00+03:00", map[*laraveltest.Client]string{orgBrowser: org.Email})
+	orgBrowser.Post(fmt.Sprintf("%s/basvurular/%d/karar", etkinlikYolu(evID), basvuru), url.Values{"outcome": {"selected"}, "reason": {"Kabul"}})
+
+	aday := c.NewBrowser()
+	for _, adim := range []struct{ zaman, sonuc string }{
+		{"2027-03-10T08:55:00+03:00", "değerlendiriliyor"}, {"2027-03-10T09:05:00+03:00", "kabul edildi"},
+	} {
+		zamanaGitVeGirisYap(t, c, adim.zaman, nil)
+		basvuranOturumuAc(t, aday, epostalar, "sonuc-varsayilan", "aday@"+ornekEpostaAlani)
+		aday.Get("/etkinlikler/sonuc-varsayilan/basvurum").AssertOK().AssertProp("workspace.application.selection_outcome", adim.sonuc)
+	}
 }

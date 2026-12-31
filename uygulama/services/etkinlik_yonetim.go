@@ -132,6 +132,8 @@ func (Etkinlik) Revoke(ctx context.Context, eventID, membershipID int64) error {
 	})
 }
 
+const selectionResultsSetting = "basvuru_sonuc_tarihi"
+
 func validateEventSetting(key, value string) error {
 	switch key {
 	case financeUsersSetting:
@@ -283,6 +285,14 @@ func validateEventSetting(key, value string) error {
 			}
 		}
 		return eventInput("value", "Yaratıcı girdi son tarihini RFC3339 biçiminde JSON dizesi olarak girin. Örnek: \"2027-03-14T18:00:00+03:00\".")
+	case selectionResultsSetting:
+		var raw string
+		if json.Unmarshal([]byte(value), &raw) == nil {
+			if _, err := time.Parse(time.RFC3339, raw); err == nil {
+				return nil
+			}
+		}
+		return eventInput("value", "Seçim sonucu tarihini RFC3339 biçiminde JSON dizesi olarak girin. Örnek: \"2027-02-20T18:00:00+03:00\".")
 	case "takim_kurallari":
 		var raw struct {
 			TeamCount            *int            `json:"takim_sayisi"`

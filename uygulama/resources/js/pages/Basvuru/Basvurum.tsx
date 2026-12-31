@@ -4,6 +4,7 @@ import { Dugme, dugmeSiniflari, DurumRozeti, durumTonu, Kart, type RozetTon, Uya
 import { kategoriAdi } from '../../components/Etkinlik';
 import { Errors, kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
+import { formatDate } from '../../components/Sosyal';
 import { YuklemeDurumu } from '../../components/YuklemeDurumu';
 
 type Department = { id: number; faculty_id: number; name: string; is_active: boolean };
@@ -45,6 +46,8 @@ type Workspace = {
     form_version: FormVersion;
     application: ApplicationDetail | null;
     email: string;
+    selection_at: string | null;
+    time_zone: string;
 };
 
 const statusLabels: Record<string, string> = {
@@ -165,6 +168,11 @@ export default function Basvurum({ workspace, readOnly }: { workspace: Workspace
                             {readOnly ? 'E-posta' : 'Doğrulanan e-posta'}:{' '}
                             <strong className="font-mono font-semibold text-gece-murekkep">{email}</strong>
                         </p>
+                        {app?.status === 'submitted' && workspace.selection_at && (
+                            <p className="text-sm text-[rgba(var(--murekkep-rgb),0.82)]">
+                                Seçim sonucunuz bu sayfada açıklanacak: <strong>{formatDate(workspace.selection_at, workspace.time_zone)}</strong>
+                            </p>
+                        )}
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                         {app?.has_transcript && (

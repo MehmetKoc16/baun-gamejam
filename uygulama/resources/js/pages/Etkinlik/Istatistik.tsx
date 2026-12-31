@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { kategoriAdi, management, type EventSummary } from '../../components/Etkinlik';
 import { CubukGrafik, DisaAktarBaglantilari, Sayac, type GrafikSatiri } from '../../components/Grafik';
-import type { PayoutTotals } from '../../components/Hakedis';
+import { type PayoutTotals, TotalsTable } from '../../components/Hakedis';
 import { buttonClass, inputClass, Shell } from '../../components/Kimlik';
 
 type Stats = {
@@ -108,6 +108,13 @@ export default function Istatistik({ stats }: { stats: Stats }) {
                             <Sayac label={`Bakiye (${t.currency})`} value={t.balance} />
                         </dl>
                     ))}
+                    <div className="space-y-2 pt-2">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h3 className="font-semibold">Eğitmen hakedişleri</h3>
+                            <Link className="text-sm underline" href={`${base}/hakedisler`}>Kişi kişi gör</Link>
+                        </div>
+                        <TotalsTable totals={stats.payouts ?? []} />
+                    </div>
                 </section>
             )}
         </Shell>

@@ -612,16 +612,29 @@ html[data-tema='acik'] .sahne-resim {
     min-height: clamp(28rem, 66svh, 40rem);
 }
 
-.sahne[data-boy='buyuk'] .sahne-govde {
+.sahne[data-boy='vitrin'] {
+    min-height: clamp(34rem, 90svh, 60rem);
+}
+
+.sahne:is([data-boy='buyuk'], [data-boy='vitrin']) .sahne-govde {
     padding-bottom: 5rem;
 }
 
-.sahne[data-boy='buyuk'] .sahne-yazi {
+.sahne:is([data-boy='buyuk'], [data-boy='vitrin']) .sahne-yazi {
     max-width: 36rem;
 }
 
 .sahne[data-boy='buyuk'] h1 {
     font-size: clamp(2.6rem, 5.6vw, 4.5rem);
+}
+
+.sahne[data-boy='vitrin'] .sahne-yazi {
+    max-width: 52rem;
+}
+
+.sahne[data-boy='vitrin'] h1 {
+    font-size: clamp(2.8rem, 7.4vw, 6.25rem);
+    line-height: 1;
 }
 
 .sahne[data-boy][data-uzun] h1 {
@@ -687,6 +700,10 @@ html[data-tema='acik'] .sahne-resim {
         --boy: 21rem;
     }
 
+    .sahne[data-boy='vitrin'] .sahne-resim {
+        --boy: 30rem;
+    }
+
     .sahne[data-boy] .sahne-resim[data-ozel]::after {
         background:
             linear-gradient(0deg, var(--ortu), transparent 62%),
@@ -700,6 +717,11 @@ html[data-tema='acik'] .sahne-resim {
 
     .sahne[data-boy='buyuk'] .sahne-govde {
         padding-top: 13rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .sahne[data-boy='vitrin'] .sahne-govde {
+        padding-top: 21rem;
         padding-bottom: 1.5rem;
     }
 

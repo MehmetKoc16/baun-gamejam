@@ -21,7 +21,7 @@ const sistemSayfalari = [
     { href: '/yonetim/denetim', label: 'Denetim kaydı' },
 ];
 
-export type SahneBoyu = 'ince' | 'orta' | 'buyuk' | 'dolu';
+export type SahneBoyu = 'ince' | 'orta' | 'buyuk' | 'vitrin' | 'dolu';
 
 // Bölgesi belirtilmeyen sayfa, yaptığı işin ana sayfadaki bölgesinde açılır.
 const bolgeler: [RegExp, BolgeTuru][] = [
@@ -70,7 +70,7 @@ export function Shell({
     // Etkinlik adı yönetim sayfalarında üst satırda durur; başlıkta yalnız sayfanın adı kalır.
     const baslik = eventNav && title !== eventNav.name ? title.replace(`${eventNav.name} — `, '').replace(` · ${eventNav.name}`, '') : title;
     const ustBilgi = meta ?? (eventNav && title !== eventNav.name ? <span>{eventNav.name}</span> : undefined);
-    const buyuk = boy === 'buyuk';
+    const buyuk = boy === 'buyuk' || boy === 'vitrin';
     const eylemler = actions && <div className={`flex flex-wrap items-center gap-x-6 gap-y-4 ${buyuk ? 'mt-7' : 'max-w-full sm:shrink-0'}`}>{actions}</div>;
     const icerik = (
         <>

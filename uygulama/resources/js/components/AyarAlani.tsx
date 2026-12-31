@@ -1846,6 +1846,7 @@ export function AyarAlani({
             return <EpostaAlanlariAlani label={label} defaultValue={defaultValue} readOnly={readOnly} inputName={inputName} />;
         case 'yaratici_girdi_turleri':
             return <YaraticiGirdiTurleriAlani label={label} defaultValue={defaultValue} readOnly={readOnly} inputName={inputName} />;
+        case 'basvuru_sonuc_tarihi':
         case 'yaratici_girdi_son_tarihi':
             return (
                 <YaraticiGirdiSonTarihiAlani

@@ -2,6 +2,7 @@ import { Form, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { canliYayinHazir } from '../../canliYayin';
 import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart, Uyari } from '../../components/Arayuz';
+import { BuyukEkran } from '../../components/BuyukEkran';
 import { Errors, kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
 import { type EventRef, formatDate, mediaStatuses, type MediaPost, type Option, PostGrid, visibilities } from '../../components/Sosyal';
 import { YuklemeDurumu } from '../../components/YuklemeDurumu';
@@ -25,8 +26,9 @@ type WallPage = {
 type Props = {
     page: WallPage;
     posts: MediaPost[];
-    filters: { tur: string; takim: string; kisi: string };
+    filters: { tur: string; takim: string; kisi: string; tarih: string };
     live: boolean;
+    screen: boolean;
 };
 
 const pollInterval = 15000;
@@ -95,6 +97,19 @@ function Filters({ page, filters, base }: { page: WallPage; filters: Props['filt
                     </select>
                 </label>
             )}
+            <label className="min-w-40 space-y-1.5">
+                <span className="text-sm font-medium">Tarih</span>
+                <input
+                    className={kamusalInputClass}
+                    type="date"
+                    defaultValue={filters.tarih}
+                    onChange={(e) => {
+                        // Yıl elle yazılırken ara değerler (0002, 0020) geçerli tarih sayılır; onlarda istek atılmaz.
+                        const value = e.target.value;
+                        if (value === '' || value >= '2000') apply('tarih', value);
+                    }}
+                />
+            </label>
         </div>
     );
 }
@@ -202,11 +217,13 @@ function MyPosts({ posts, slug, timeZone }: { posts: MediaPost[]; slug: string; 
     );
 }
 
-export default function Duvar({ page, posts, filters, live }: Props) {
+export default function Duvar({ page, posts, filters, live, screen }: Props) {
     const { errors } = usePage<{ errors: Partial<Record<string, string | string[]>> }>().props;
     const base = `/etkinlikler/${page.event.slug}/duvar`;
     const realtime = live && canliYayinHazir;
     useWallPolling(`${base}/surum`, realtime ? realtimeSafetyInterval : pollInterval);
+
+    if (screen) return <BuyukEkran event={page.event} posts={posts} geri={base} />;
 
     return (
         <Shell
@@ -233,6 +250,9 @@ export default function Duvar({ page, posts, filters, live }: Props) {
                     <Link className={dugmeSiniflari('ikincil', 'md', '', true)} href={`/etkinlikler/${page.event.slug}/albumler`}>
                         Albümler
                     </Link>
+                    <Link className={dugmeSiniflari('ikincil', 'md', '', true)} href={`${base}?ekran=1`}>
+                        Büyük ekran
+                    </Link>
                     {page.can_moderate && (
                         <Link className={dugmeSiniflari('ikincil', 'md', '', true)} href={`/yonetim/etkinlikler/${page.event.id}/medya`}>
                             Medya moderasyonu
@@ -247,7 +267,7 @@ export default function Duvar({ page, posts, filters, live }: Props) {
             <Errors errors={errors} />
             <Filters page={page} filters={filters} base={base} />
             {posts.length === 0 ? (
-                <BosDurum title="Henüz duvarda paylaşım yok." />
+                <BosDurum title={Object.values(filters).some(Boolean) ? 'Bu filtreye uyan paylaşım yok.' : 'Henüz duvarda paylaşım yok.'} />
             ) : (
                 <PostGrid posts={posts} slug={page.event.slug} canInteract={page.can_interact} timeZone={page.time_zone} live />
             )}

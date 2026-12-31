@@ -346,6 +346,9 @@ func TestButceDisaAktarimiFormulEnjeksiyonunuEtkisizlestirirVeGecerliDosyaUretir
 		if strings.Contains(res.Body, e.orgUser.Email) {
 			t.Fatalf("%s istatistik dışa aktarımı e-posta içermemeli", bicim)
 		}
+		if bicim == "csv" && !strings.Contains(res.Body, "Eğitmen hakedişleri") {
+			t.Fatal("İstatistik dışa aktarımında hakediş özeti yok")
+		}
 	}
 	e.c.Get("/yonetim/istatistik/disa-aktar?bicim=xlsx").AssertOK()
 	e.c.AssertDatabaseHas("audit_logs", db.Values{"event_id": e.evID, "action": "istatistik_disa_aktarildi"})
@@ -431,6 +434,8 @@ func TestArsivKisiselVeriGizlerVeYazimlariReddeder(t *testing.T) {
 	}
 	katilimci := kullanici(t, e.c, "arsiv-katilimci", true, false)
 	etkinlikRolVer(e.c, e.evID, katilimci.Email, models.EventParticipant)
+	yardimci := kullanici(t, e.c, "arsiv-yardimci", true, false)
+	etkinlikRolVer(e.c, e.evID, yardimci.Email, models.EventAssistantInstructor)
 	acik := e.sponsorEkle(t, "Açık Sponsor", true)
 	gizli := e.sponsorEkle(t, "Gizli Sponsor", false)
 	line := e.kalemEkle(t, "gider", "mekan", "Salon", "100")
@@ -457,7 +462,7 @@ func TestArsivKisiselVeriGizlerVeYazimlariReddeder(t *testing.T) {
 	}
 	// Başvuru arşive yalnız toplam sayı olarak girer.
 	arsiv := ziyaretci.Get("/arsiv/"+e.slug).AssertOK().AssertProp("archive.snapshot.stats.applications", 1).
-		AssertProp("archive.snapshot.sponsors.0.id", acik).
+		AssertProp("archive.snapshot.sponsors.0.id", acik).AssertProp("archive.snapshot.assistant_instructors.0", yardimci.Name).
 		AssertPropMissing("archive.snapshot.sponsors.1").AssertPropMissing("archive.snapshot.event.contact_details")
 	for _, gizliVeri := range basvuruVerisi {
 		arsiv.AssertDontSee(gizliVeri)

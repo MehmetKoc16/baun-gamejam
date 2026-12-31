@@ -137,6 +137,7 @@ type MediaWallFilter struct {
 	TeamID   int64
 	PersonID int64
 	AlbumID  int64
+	Date     string // YYYY-AA-GG, etkinliğin saat diliminde
 }
 
 type MediaFilterOption struct {
@@ -352,6 +353,10 @@ func (Sosyal) WallPosts(ctx context.Context, slug string, filter MediaWallFilter
 	if filter.PersonID > 0 {
 		query += ` AND EXISTS (SELECT 1 FROM media_person_tags tg WHERE tg.post_id = p.id AND tg.user_id = ?)`
 		args = append(args, filter.PersonID)
+	}
+	if day, err := time.ParseInLocation(time.DateOnly, filter.Date, eventLocation(ctx, access.Event.ID)); err == nil {
+		query += ` AND p.moderated_at >= ? AND p.moderated_at < ?`
+		args = append(args, day, day.AddDate(0, 0, 1))
 	}
 	query += ` ORDER BY p.moderated_at DESC, p.id DESC LIMIT ` + fmt.Sprint(mediaWallPageSize)
 	posts, err := db.Select[MediaPostView](ctx, query, args...)

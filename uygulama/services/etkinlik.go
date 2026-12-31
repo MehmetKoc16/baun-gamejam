@@ -50,6 +50,7 @@ type PublicEvent struct {
 	PublicSummary
 	Description                 string              `json:"description"`
 	Location                    string              `json:"location"`
+	ContactDetails              string              `json:"contact_details"`
 	Rules                       string              `json:"rules"`
 	TimeZone                    string              `json:"time_zone"`
 	ServerNow                   time.Time           `json:"server_now"`
@@ -110,6 +111,7 @@ func (Etkinlik) Preview(ctx context.Context, id int64) (PublicEvent, bool, error
 func loadEventPage(ctx context.Context, query *db.Query) (PublicEvent, bool, error) {
 	row, err := query.Select("id", "slug", "name", "event_year", "status", "visibility").
 		SelectRaw(`coalesce(description, '') AS description, coalesce(location, '') AS location, coalesce(rules, '') AS rules,
+			coalesce(contact_details, '') AS contact_details,
 			coalesce((SELECT value #>> '{}' FROM event_settings WHERE event_id = events.id AND setting_key = 'saat_dilimi'), 'UTC') AS time_zone, ` + eventDateColumns).
 		First[struct {
 		ID         int64
@@ -149,11 +151,11 @@ func publicEventStaff(ctx context.Context, eventID int64) (PublicEventStaff, err
 		Role       string
 		PublicName string
 	}](ctx, `SELECT role, public_name FROM (
-		SELECT DISTINCT ON (m.user_id) m.user_id, m.role, m.public_name
+		SELECT DISTINCT ON (m.user_id, m.role) m.user_id, m.role, m.public_name
 		FROM event_memberships m JOIN users u ON u.id = m.user_id
 		WHERE m.event_id = ? AND m.role IN (?) AND m.revoked_at IS NULL AND u.is_active
 			AND btrim(m.public_name) <> ''
-		ORDER BY m.user_id, CASE m.role WHEN 'organizer' THEN 1 WHEN 'instructor' THEN 2 ELSE 3 END
+		ORDER BY m.user_id, m.role
 	) staff ORDER BY public_name, user_id`, eventID, db.In(roles))
 	var staff PublicEventStaff
 	for _, row := range rows {
@@ -320,7 +322,8 @@ func (Etkinlik) Copy(ctx context.Context, sourceID int64, slug string, year int,
 			return 0, err
 		}
 		if _, err := db.Exec(tx, `INSERT INTO event_settings (event_id, setting_key, value, updated_at)
-			SELECT ?, setting_key, value, ? FROM event_settings WHERE event_id = ? AND setting_key <> ?`, id, date.Now(tx), sourceID, financeUsersSetting); err != nil {
+			SELECT ?, setting_key, value, ? FROM event_settings WHERE event_id = ? AND setting_key NOT IN (?)`, id, date.Now(tx), sourceID,
+			db.In([]string{financeUsersSetting, selectionResultsSetting})); err != nil {
 			return 0, err
 		}
 		if _, err := db.Exec(tx, `INSERT INTO event_quotas (event_id, category, capacity)
