@@ -13,7 +13,7 @@ export default function Baglanti({ purpose }: { purpose: 'activation' | 'passwor
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Hesap"
+            boy="dolu"
             title={activation ? 'Hesabı etkinleştir' : 'Parolayı sıfırla'}
             description={
                 activation

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export type VisualTheme = {
     id: number;
@@ -23,6 +23,30 @@ const fonts = {
 
 export const fontLabels: Record<string, string> = { sans: 'Sans-serif', serif: 'Serif', mono: 'Eş aralıklı' };
 export const layoutLabels: Record<string, string> = { klasik: 'Klasik', vitrin: 'Vitrin (büyük kapak)', kompakt: 'Kompakt' };
+
+// Etkinliğin kimliğini sayfanın kendisine uygular: iki renk ve başlık yazı tipi (bkz. app.css .etkinlik-renk).
+export function kimlikStili(theme: VisualTheme | null | undefined): CSSProperties | undefined {
+    if (!theme) return undefined;
+    return {
+        '--tema-ana': theme.primary_color,
+        '--tema-vurgu': theme.accent_color,
+        ...(theme.font_family === 'sans' ? {} : { '--font-baslik': fonts[theme.font_family] }),
+    } as CSSProperties;
+}
+
+// Etkinliğin zemin ve metin rengini, logosunu ve arka plan görselini taşıyan kart. Teması olmayan etkinlikte düz sütundur.
+export function EtkinlikKarti({ theme, imageBase, name, children }: { theme?: VisualTheme | null; imageBase: string; name: string; children: ReactNode }) {
+    if (!theme) return <aside className="space-y-6">{children}</aside>;
+    return (
+        <aside className="etkinlik-tema etkinlik-kart space-y-6 self-start" style={themeStyle(theme)}>
+            {theme.has_background && (
+                <img src={`${imageBase}/arka_plan`} alt="" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-10" />
+            )}
+            {theme.has_logo && <img src={`${imageBase}/logo`} alt={`${name} logosu`} className="h-20 max-w-full rounded-lg object-contain" />}
+            {children}
+        </aside>
+    );
+}
 
 // Renkler sunucuda kontrast oranıyla doğrulandığı için sayfa yalnız CSS değişkeni olarak uygular.
 export function themeStyle(theme: VisualTheme | null | undefined): CSSProperties | undefined {

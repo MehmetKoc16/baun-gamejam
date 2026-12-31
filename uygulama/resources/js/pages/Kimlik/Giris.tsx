@@ -7,7 +7,7 @@ export default function Giris() {
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Hesap"
+            boy="dolu"
             title="Giriş yap"
             description="Etkinlik yönetimi, jüri değerlendirmesi ve katılımcı ekranları için hesabınızla oturum açın."
         >

@@ -38,6 +38,14 @@ type PublicSummary struct {
 	EventYear int    `json:"event_year"`
 }
 
+// PublicListItem etkinlik listesindeki afişin aşamayı ve kalan süreyi gösterebilmesi içindir.
+type PublicListItem struct {
+	PublicSummary
+	Location  string    `json:"location"`
+	ServerNow time.Time `json:"server_now"`
+	models.EventDates
+}
+
 type PublicEvent struct {
 	PublicSummary
 	Description                 string              `json:"description"`
@@ -81,8 +89,10 @@ func publicEvents() *db.Query {
 	return db.Table("events").Where("status", "=", models.EventPublished).Where("visibility", "=", models.EventPublic)
 }
 
-func (Etkinlik) PublicList(ctx context.Context) ([]PublicSummary, error) {
-	return publicEvents().Select("slug", "name", "event_year").OrderByDesc("event_year").OrderBy("name").Get[PublicSummary](ctx)
+func (Etkinlik) PublicList(ctx context.Context) ([]PublicListItem, error) {
+	return publicEvents().Select("slug", "name", "event_year").
+		SelectRaw(`coalesce(location, '') AS location, ?::timestamptz AS server_now, `+eventDateColumns, date.Now(ctx)).
+		OrderByDesc("event_year").OrderBy("name").Get[PublicListItem](ctx)
 }
 
 func (Etkinlik) Public(ctx context.Context, slug string) (PublicEvent, error) {

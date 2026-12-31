@@ -30,6 +30,11 @@ export function useSunucuSaati(serverNow: string): number {
     return Date.parse(serverNow) + gecen;
 }
 
+// Uzun sürede saniye saymak gürültüdür; son iki güne kadar yalnız gün yazılır.
+export function kisaSureMetni(ms: number): string {
+    return ms >= 2 * 86400000 ? `${Math.floor(ms / 86400000)} gün` : kalanSureMetni(ms);
+}
+
 export function kalanSureMetni(ms: number): string {
     if (ms <= 0) return 'Süre doldu';
     const toplam = Math.floor(ms / 1000);

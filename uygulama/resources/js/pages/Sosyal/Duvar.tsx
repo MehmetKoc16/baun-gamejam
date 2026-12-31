@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { canliYayinHazir } from '../../canliYayin';
 import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart, Uyari } from '../../components/Arayuz';
 import { Errors, kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
-import { type EventRef, formatDate, mediaStatuses, type MediaPost, type Option, PostCard, visibilities } from '../../components/Sosyal';
+import { type EventRef, formatDate, mediaStatuses, type MediaPost, type Option, PostGrid, visibilities } from '../../components/Sosyal';
 import { YuklemeDurumu } from '../../components/YuklemeDurumu';
 
 type WallPage = {
@@ -70,34 +70,32 @@ function Filters({ page, filters, base }: { page: WallPage; filters: Props['filt
         router.get(base, query, { preserveState: true, preserveScroll: true });
     };
     return (
-        <Kart padding="md">
-            <div className="flex flex-wrap items-end gap-3.5 text-sm">
-                <label className="min-w-36 space-y-1.5">
-                    <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">Tür</span>
-                    <select className={kamusalInputClass} value={filters.tur} onChange={(e) => apply('tur', e.target.value)}>
-                        <option value="">Tümü</option>
-                        <option value="image">Fotoğraf</option>
-                        <option value="link">Bağlantı</option>
-                    </select>
-                </label>
+        <div className="flex flex-wrap items-end gap-3.5 text-sm">
+            <label className="min-w-36 space-y-1.5">
+                <span className="text-sm font-medium">Tür</span>
+                <select className={kamusalInputClass} value={filters.tur} onChange={(e) => apply('tur', e.target.value)}>
+                    <option value="">Tümü</option>
+                    <option value="image">Fotoğraf</option>
+                    <option value="link">Bağlantı</option>
+                </select>
+            </label>
+            <label className="min-w-44 space-y-1.5">
+                <span className="text-sm font-medium">Takım</span>
+                <select className={kamusalInputClass} value={filters.takim} onChange={(e) => apply('takim', e.target.value)}>
+                    <option value="">Tümü</option>
+                    {page.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </select>
+            </label>
+            {page.people.length > 0 && (
                 <label className="min-w-44 space-y-1.5">
-                    <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">Takım</span>
-                    <select className={kamusalInputClass} value={filters.takim} onChange={(e) => apply('takim', e.target.value)}>
+                    <span className="text-sm font-medium">Etiketli kişi</span>
+                    <select className={kamusalInputClass} value={filters.kisi} onChange={(e) => apply('kisi', e.target.value)}>
                         <option value="">Tümü</option>
-                        {page.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                        {page.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
                     </select>
                 </label>
-                {page.people.length > 0 && (
-                    <label className="min-w-44 space-y-1.5">
-                        <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">Etiketli kişi</span>
-                        <select className={kamusalInputClass} value={filters.kisi} onChange={(e) => apply('kisi', e.target.value)}>
-                            <option value="">Tümü</option>
-                            {page.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-                        </select>
-                    </label>
-                )}
-            </div>
-        </Kart>
+            )}
+        </div>
     );
 }
 
@@ -105,7 +103,7 @@ function ShareForm({ page, base }: { page: WallPage; base: string }) {
     const [kind, setKind] = useState<'image' | 'link'>('image');
     return (
         <Kart className="space-y-4" padding="lg">
-            <div className="space-y-1">
+            <div id="paylas" className="scroll-mt-6 space-y-1">
                 <h2 className="font-baslik text-xl font-bold text-gece-murekkep">Paylaş</h2>
                 <p className="text-sm text-[rgba(var(--murekkep-rgb),0.76)]">
                     {page.pre_moderation ? 'Paylaşımlar organizatör onayından sonra duvarda görünür.' : 'Paylaşımlar hemen duvarda görünür.'}{' '}
@@ -214,8 +212,8 @@ export default function Duvar({ page, posts, filters, live }: Props) {
         <Shell
             variant="kamusal"
             zone="kamp"
-            zoneLabel="Kamp · Paylaşım Duvarı"
-            title={`${page.event.name} — Paylaşım Duvarı`}
+            title="Paylaşım Duvarı"
+            sekme={`${page.event.name} — Paylaşım Duvarı`}
             meta={
                 <>
                     <Link className="text-altin underline hover:text-gece-murekkep" href={`/${page.event.status === 'archived' ? 'arsiv' : 'etkinlikler'}/${page.event.slug}`}>
@@ -229,11 +227,14 @@ export default function Duvar({ page, posts, filters, live }: Props) {
             }
             actions={
                 <div className="flex flex-wrap gap-2">
-                    <Link className={dugmeSiniflari('ikincil', 'sm', '', true)} href={`/etkinlikler/${page.event.slug}/albumler`}>
+                    {page.can_post && page.event.status === 'published' && (
+                        <a className={dugmeSiniflari('birincil', 'md', '', true)} href="#paylas">Fotoğraf paylaş</a>
+                    )}
+                    <Link className={dugmeSiniflari('ikincil', 'md', '', true)} href={`/etkinlikler/${page.event.slug}/albumler`}>
                         Albümler
                     </Link>
                     {page.can_moderate && (
-                        <Link className={dugmeSiniflari('ikincil', 'sm', '', true)} href={`/yonetim/etkinlikler/${page.event.id}/medya`}>
+                        <Link className={dugmeSiniflari('ikincil', 'md', '', true)} href={`/yonetim/etkinlikler/${page.event.id}/medya`}>
                             Medya moderasyonu
                         </Link>
                     )}
@@ -244,18 +245,14 @@ export default function Duvar({ page, posts, filters, live }: Props) {
                 <Uyari ton="bilgi">Yalnız herkese açık ve onaylanmış paylaşımları görüyorsunuz.</Uyari>
             )}
             <Errors errors={errors} />
-            {page.can_post && page.event.status === 'published' && <ShareForm page={page} base={base} />}
-            <MyPosts posts={page.my_posts} slug={page.event.slug} timeZone={page.time_zone} />
             <Filters page={page} filters={filters} base={base} />
             {posts.length === 0 ? (
                 <BosDurum title="Henüz duvarda paylaşım yok." />
             ) : (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
-                    {posts.map((post) => (
-                        <PostCard key={post.id} post={post} slug={page.event.slug} canInteract={page.can_interact} timeZone={page.time_zone} />
-                    ))}
-                </div>
+                <PostGrid posts={posts} slug={page.event.slug} canInteract={page.can_interact} timeZone={page.time_zone} live />
             )}
+            {page.can_post && page.event.status === 'published' && <ShareForm page={page} base={base} />}
+            <MyPosts posts={page.my_posts} slug={page.event.slug} timeZone={page.time_zone} />
         </Shell>
     );
 }

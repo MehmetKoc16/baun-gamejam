@@ -26,8 +26,8 @@ export default function Gonderi({ page }: { page: DetailPage }) {
         <Shell
             variant="kamusal"
             zone="kamp"
-            zoneLabel="Kamp · Paylaşım"
-            title={`${event.name} — Paylaşım`}
+            title="Paylaşım"
+            sekme={`${event.name} — Paylaşım`}
             meta={
                 <Link className="text-altin underline hover:text-gece-murekkep" href={`/etkinlikler/${event.slug}/duvar`}>
                     ← Paylaşım duvarı

@@ -13,43 +13,8 @@ export function useKamusal(): boolean {
 
 export type BolgeTuru = 'liman' | 'kamp' | 'volkan' | 'kale';
 
-export function BolgeRozeti({ zone, label }: { zone: BolgeTuru; label: string }) {
-    return (
-        <span className="bolge-rozet">
-            {zone === 'liman' && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 3v4M9 21h6M10 10h4l1 11H9l1-11Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                    <circle cx="12" cy="7" r="2" fill="var(--color-altin)" />
-                </svg>
-            )}
-            {zone === 'kamp' && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                        d="M12 3c2.5 3.5 5 6 5 10a5 5 0 0 1-10 0c0-2.5 1.4-4.8 3-6.5 0 1.8.8 3 2 3.5-.5-2.2-.8-4.5 0-7Z"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinejoin="round"
-                    />
-                </svg>
-            )}
-            {zone === 'volkan' && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M4 19 10 7h4l6 12H4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                    <path d="M10 7c1-2 3-2 4 0" stroke="var(--color-vurgu)" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-            )}
-            {zone === 'kale' && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M5 20V8h3v3h2V8h4v3h2V8h3v12H5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                </svg>
-            )}
-            <span>{label}</span>
-        </span>
-    );
-}
-
 export type DugmeVaryant = 'birincil' | 'ikincil' | 'tehlike' | 'baglanti';
-export type DugmeBoyut = 'sm' | 'md';
+export type DugmeBoyut = 'sm' | 'md' | 'lg';
 
 const dugmeVaryantSinif: Record<DugmeVaryant, string> = {
     birincil: 'border-vurgu-koyu bg-vurgu-koyu text-white hover:opacity-90',
@@ -69,6 +34,7 @@ const dugmeKamusalVaryantSinif: Record<DugmeVaryant, string> = {
 const dugmeBoyutSinif: Record<DugmeBoyut, string> = {
     sm: 'min-h-10 px-3.5 py-1.5 text-xs',
     md: 'min-h-10 px-4 py-2 text-sm',
+    lg: 'min-h-12 px-6 py-2.5 text-base',
 };
 
 export function dugmeSiniflari(variant: DugmeVaryant = 'ikincil', size: DugmeBoyut = 'md', extra = '', kamusal = false): string {
@@ -94,38 +60,6 @@ export function Dugme({
 }) {
     const kamusal = useKamusal();
     return <button type={type} className={dugmeSiniflari(variant, size, className, kamusal)} {...rest} />;
-}
-
-export function SayfaBasligi({
-    title,
-    description,
-    actions,
-    meta,
-    zone,
-    zoneLabel,
-}: {
-    title: string;
-    description?: ReactNode;
-    actions?: ReactNode;
-    meta?: ReactNode;
-    zone?: BolgeTuru;
-    zoneLabel?: string;
-}) {
-    return (
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0 space-y-3">
-                {(zone && zoneLabel) || meta ? (
-                    <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-ikincil">
-                        {zone && zoneLabel && <BolgeRozeti zone={zone} label={zoneLabel} />}
-                        {meta && <div className="flex flex-wrap items-center gap-2">{meta}</div>}
-                    </div>
-                ) : null}
-                <h1 className="font-baslik text-[clamp(1.7rem,3.2vw,2.5rem)] font-extrabold leading-[1.12] tracking-[-0.02em] text-murekkep">{title}</h1>
-                {description && <div className="max-w-2xl text-base leading-relaxed text-ikincil">{description}</div>}
-            </div>
-            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2.5">{actions}</div>}
-        </div>
-    );
 }
 
 const kartDolgu = {

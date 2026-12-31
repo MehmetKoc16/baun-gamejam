@@ -67,7 +67,7 @@ export function ExternalLink({ href }: { href: string }) {
     );
 }
 
-export function PostCard({ post, slug, canInteract, timeZone }: { post: MediaPost; slug: string; canInteract: boolean; timeZone: string }) {
+export function PostCard({ post, slug, canInteract, timeZone, buyuk = false }: { post: MediaPost; slug: string; canInteract: boolean; timeZone: string; buyuk?: boolean }) {
     const kamusal = useKamusal();
     const detail = `/etkinlikler/${slug}/duvar/${post.id}`;
 
@@ -77,15 +77,15 @@ export function PostCard({ post, slug, canInteract, timeZone }: { post: MediaPos
                 {post.kind === 'image' ? (
                     <Link href={detail} className="block overflow-hidden bg-gece-yuzey">
                         <img
-                            src={post.thumb_url}
+                            src={buyuk ? post.image_url : post.thumb_url}
                             alt={post.caption || 'Etkinlik fotoğrafı'}
                             loading="lazy"
-                            className="aspect-[4/3] w-full object-cover transition duration-300 hover:scale-[1.03]"
+                            className={`w-full object-cover transition duration-300 hover:scale-[1.03] ${buyuk ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}
                         />
                     </Link>
                 ) : (
                     <div className="border-b border-[rgba(var(--murekkep-rgb),0.12)] bg-gece-yuzey/80 p-4 text-sm">
-                        <span className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-altin">Fotoğraf/video bağlantısı</span>
+                        <span className="mb-1 block font-semibold text-altin">Fotoğraf/video bağlantısı</span>
                         <ExternalLink href={post.link_url} />
                     </div>
                 )}
@@ -180,5 +180,18 @@ export function PostCard({ post, slug, canInteract, timeZone }: { post: MediaPos
                 <Link className="font-medium underline" href={detail}>Yorumlar ({post.comment_count})</Link>
             </div>
         </article>
+    );
+}
+
+// En yeni fotoğraf iki sütun kaplar; akış böylece eşit kutulardan oluşan bir tabloya benzemez.
+export function PostGrid({ posts, slug, canInteract, timeZone, live = false }: { posts: MediaPost[]; slug: string; canInteract: boolean; timeZone: string; live?: boolean }) {
+    return (
+        <div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-live={live ? 'polite' : undefined}>
+            {posts.map((post, i) => (
+                <div key={post.id} className={i === 0 && post.kind === 'image' ? 'sm:col-span-2 lg:row-span-2' : ''}>
+                    <PostCard post={post} slug={slug} canInteract={canInteract} timeZone={timeZone} buyuk={i === 0 && post.kind === 'image'} />
+                </div>
+            ))}
+        </div>
     );
 }

@@ -330,6 +330,7 @@ type JamPublicResults struct {
 	Event  EventSummary          `json:"event"`
 	Awards []JamAward            `json:"awards"`
 	Games  []JamPublicGameResult `json:"games"`
+	Covers map[string]string     `json:"covers"`
 }
 
 // finalJamResultsSQL: hesap yayın saatinden sonra yenilenmişse (ya da hiç hesap yoksa) sonuç kesindir.
@@ -374,7 +375,34 @@ func (Jam) PublicResults(ctx context.Context, slug string) (JamPublicResults, er
 	games, err := db.Select[JamPublicGameResult](ctx, `SELECT g.slug, gv.title `+juryGamesSQL+`
 		JOIN events e ON e.id = g.event_id WHERE e.id = ? AND g.status = 'published' AND `+publishedJamResultsSQL+
 		` ORDER BY gv.title, g.id`, event.ID, now)
-	return JamPublicResults{Event: event, Awards: append([]JamAward{}, awards...), Games: append([]JamPublicGameResult{}, games...)}, err
+	if err != nil {
+		return JamPublicResults{}, err
+	}
+	covers, err := publicGameCovers(ctx, event.ID)
+	return JamPublicResults{Event: event, Awards: append([]JamAward{}, awards...),
+		Games: append([]JamPublicGameResult{}, games...), Covers: covers}, err
+}
+
+// publicGameCovers yayınlanmış oyunların kapak adreslerini oyun adresine göre verir.
+// Koşullar PublicGameAssetFile ile aynıdır: ziyaretçinin açamayacağı bir kapağa bağlantı verilmez.
+func publicGameCovers(ctx context.Context, eventID int64) (map[string]string, error) {
+	rows, err := db.Select[struct {
+		EventSlug string
+		GameSlug  string
+		AssetID   int64
+	}](ctx, `SELECT e.slug AS event_slug, g.slug AS game_slug, min(a.id) AS asset_id `+juryGamesSQL+`
+		JOIN events e ON e.id = g.event_id
+		JOIN game_version_assets a ON a.event_id = gv.event_id AND a.game_version_id = gv.id AND a.asset_type = ?
+		WHERE e.id = ? AND g.status = 'published' AND e.status IN ('published', 'archived') AND e.visibility = 'public'
+		GROUP BY e.slug, g.slug`, models.GameAssetCover, eventID)
+	if err != nil {
+		return nil, err
+	}
+	covers := make(map[string]string, len(rows))
+	for _, row := range rows {
+		covers[row.GameSlug] = fmt.Sprintf("/etkinlikler/%s/oyunlar/%s/dosyalar/%d", row.EventSlug, row.GameSlug, row.AssetID)
+	}
+	return covers, nil
 }
 
 type JamTeamFeedback struct {

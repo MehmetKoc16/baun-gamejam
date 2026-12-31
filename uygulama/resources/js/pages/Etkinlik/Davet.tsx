@@ -95,8 +95,9 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Davet"
-            title={`${invitation.event_name} — Katılım daveti`}
+            boy="dolu"
+            title="Katılım daveti"
+            sekme={`${invitation.event_name} — Katılım daveti`}
             description="Etkinliğe katılım davetinizi inceleyin ve yanıtınızı iletin."
             meta={
                 <>
@@ -111,7 +112,7 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                 </>
             }
         >
-            <div className="mx-auto w-full max-w-2xl space-y-6">
+            <div className="w-full max-w-2xl space-y-6">
                 <EventErrors />
 
                 <Kart padding="lg" className="space-y-6">

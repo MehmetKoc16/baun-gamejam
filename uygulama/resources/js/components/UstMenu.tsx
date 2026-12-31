@@ -75,7 +75,7 @@ export function UstMenu() {
     }, [open]);
 
     return (
-        <div ref={kok} className="border-b border-gece-cizgi bg-gece">
+        <div ref={kok}>
             <div className={`${kapsayici} flex min-h-16 items-center gap-4 py-2`}>
                 <a href="/" className="inline-flex min-h-10 shrink-0 items-center gap-2.5 font-baslik text-base font-bold tracking-tight text-gece-murekkep no-underline">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -127,7 +127,7 @@ export function UstMenu() {
             </div>
 
             {open === 'menu' && (
-                <div id="mobil-ana-menu" className="border-t border-gece-cizgi bg-gece-yuzey py-2 lg:hidden">
+                <div id="mobil-ana-menu" className="relative z-10 border-y border-gece-cizgi bg-gece-yuzey py-2 lg:hidden">
                     <nav aria-label="Ana menü" className={`${kapsayici} flex flex-col`}>
                         {items.map((item) => (
                             <Link key={item.href} href={item.href} aria-current={active === item.href ? 'page' : undefined}

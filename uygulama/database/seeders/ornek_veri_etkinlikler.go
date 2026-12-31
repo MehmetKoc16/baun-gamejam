@@ -3,7 +3,6 @@ package seeders
 import (
 	"context"
 	"fmt"
-	"image/color"
 	"time"
 
 	"go.laravel.com/db"
@@ -498,12 +497,8 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		return 0, err
 	}
 
-	// Medya gönderileri (kodla üretilmiş PNG + bağlantı).
-	imgB, err := makeDemoPNG(320, 200, color.RGBA{R: 76, G: 29, B: 149, A: 255}, color.RGBA{R: 233, G: 213, B: 255, A: 255})
-	if err != nil {
-		return 0, err
-	}
-	upB, cleanupB, err := makeUpload("jam-anisi.png", "image/png", imgB)
+	// Medya gönderileri (ada sahnesinden bir kare + bağlantı).
+	upB, cleanupB, err := demoImage("foto-kamp.jpg")
 	if err != nil {
 		return 0, err
 	}
@@ -610,20 +605,12 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		}
 	}
 
-	// Etkinlik C'nin kendi görsel teması (logo + kapak kodla üretilmiş PNG).
-	logoPNG, err := makeDemoPNG(160, 160, color.RGBA{R: 30, G: 58, B: 138, A: 255}, color.RGBA{R: 245, G: 158, B: 11, A: 255})
+	// Etkinlik C'nin kendi görsel teması.
+	logoUp, cleanLogo, err := demoImage("kis-logo.png")
 	if err != nil {
 		return 0, err
 	}
-	coverPNG, err := makeDemoPNG(480, 240, color.RGBA{R: 15, G: 23, B: 42, A: 255}, color.RGBA{R: 59, G: 130, B: 246, A: 255})
-	if err != nil {
-		return 0, err
-	}
-	logoUp, cleanLogo, err := makeUpload("kis-logo.png", "image/png", logoPNG)
-	if err != nil {
-		return 0, err
-	}
-	coverUp, cleanCover, err := makeUpload("kis-kapak.png", "image/png", coverPNG)
+	coverUp, cleanCover, err := demoImage("kis-kapak.jpg")
 	if err != nil {
 		cleanLogo()
 		return 0, err
@@ -935,20 +922,12 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	}
 
 	// Medya: arşivde görünecek 2 herkese açık onaylı fotoğraf.
-	mediaSpecs := []struct {
-		caption string
-		bg      color.RGBA
-		fg      color.RGBA
-	}{
-		{"Kış 2025 ödül töreni sahne karesi", color.RGBA{R: 30, G: 58, B: 138, A: 255}, color.RGBA{R: 253, G: 224, B: 71, A: 255}},
-		{"Final sunumlarında tüm takımlar bir arada", color.RGBA{R: 15, G: 118, B: 110, A: 255}, color.RGBA{R: 240, G: 253, B: 250, A: 255}},
+	mediaSpecs := []struct{ caption, file string }{
+		{"Kış 2025 ödül gecesi, kale ışıkları", "foto-kale.jpg"},
+		{"Kapanış günü adaya son bakış", "foto-ada.jpg"},
 	}
-	for i, ms := range mediaSpecs {
-		pngBytes, err := makeDemoPNG(320, 200, ms.bg, ms.fg)
-		if err != nil {
-			return 0, err
-		}
-		up, cleanup, err := makeUpload(fmt.Sprintf("arsiv-foto-%d.png", i+1), "image/png", pngBytes)
+	for _, ms := range mediaSpecs {
+		up, cleanup, err := demoImage(ms.file)
 		if err != nil {
 			return 0, err
 		}
@@ -965,11 +944,7 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	}
 
 	// Sponsorlar ve bütçe.
-	spLogoPNG, err := makeDemoPNG(160, 80, color.RGBA{R: 17, G: 24, B: 39, A: 255}, color.RGBA{R: 251, G: 191, B: 36, A: 255})
-	if err != nil {
-		return 0, err
-	}
-	spUp, cleanSp, err := makeUpload("sponsor-logo.png", "image/png", spLogoPNG)
+	spUp, cleanSp, err := demoImage("sponsor-logo.png")
 	if err != nil {
 		return 0, err
 	}

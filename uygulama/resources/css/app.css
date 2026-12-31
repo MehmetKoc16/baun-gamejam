@@ -380,22 +380,6 @@
     .kamusal :where(tbody tr:hover) {
         background-color: rgba(var(--murekkep-rgb), 0.04);
     }
-
-    .bolge-rozet {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        padding: 0.28rem 0.7rem;
-        border-radius: 999px;
-        border: 1px solid rgba(244, 201, 93, 0.32);
-        background-color: rgba(244, 201, 93, 0.09);
-        color: var(--color-altin);
-        font-family: var(--font-mono);
-        font-size: 0.75rem;
-        font-weight: 500;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-    }
 }
 
 /* ---- Tek tema: site koyu başlar, <html data-tema="acik"> açık yapar ----
@@ -519,4 +503,480 @@ html:not([data-tema='acik']) .site .text-white.bg-basari {
 
 .ilerleme::-moz-progress-bar {
     background: var(--color-vurgu);
+}
+
+
+/* ---- Manzara: her sayfa ana sayfadaki adanın bir bölgesinde açılır ----
+   Resimler ana sayfanın 3B sahnesinden alınmış durağan karelerdir; iç sayfalarda three.js yüklenmez.
+   .sahne-resim, .site'ın yığın bağlamında en altta durur; içerik (taşan raf dahil) hep üstünde kalır. */
+.site {
+    position: relative;
+    isolation: isolate;
+}
+
+[data-bolge='liman'] {
+    --gece-resmi: url('../images/sahne/liman-gece.webp');
+    --gunduz-resmi: url('../images/sahne/liman-gunduz.webp');
+}
+
+[data-bolge='kamp'] {
+    --gece-resmi: url('../images/sahne/kamp-gece.webp');
+    --gunduz-resmi: url('../images/sahne/kamp-gunduz.webp');
+}
+
+[data-bolge='volkan'] {
+    --gece-resmi: url('../images/sahne/volkan-gece.webp');
+    --gunduz-resmi: url('../images/sahne/volkan-gunduz.webp');
+}
+
+[data-bolge='kale'] {
+    --gece-resmi: url('../images/sahne/kale-gece.webp');
+    --gunduz-resmi: url('../images/sahne/kale-gunduz.webp');
+}
+
+.sahne {
+    --ortu: var(--color-zemin);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.sahne-resim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: var(--sahne-ozel, var(--gece-resmi)) 70% 60% / cover no-repeat;
+}
+
+html[data-tema='acik'] .sahne-resim {
+    background-image: var(--sahne-ozel, var(--gunduz-resmi));
+}
+
+.sahne-resim::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--ortu) 78%, transparent), color-mix(in srgb, var(--ortu) 35%, transparent) 42%, transparent 62%),
+        linear-gradient(0deg, var(--ortu), transparent 26%),
+        linear-gradient(180deg, color-mix(in srgb, var(--ortu) 60%, transparent), transparent 6rem);
+}
+
+/* Organizatörün yüklediği kapak her renkte olabilir; yazı tarafındaki örtü daha kalındır. */
+.sahne-resim[data-ozel]::after {
+    background:
+        linear-gradient(90deg, color-mix(in srgb, var(--ortu) 88%, transparent) 30%, color-mix(in srgb, var(--ortu) 20%, transparent) 72%),
+        linear-gradient(0deg, var(--ortu), transparent 30%),
+        linear-gradient(180deg, color-mix(in srgb, var(--ortu) 86%, transparent) 3.5rem, transparent 9rem);
+}
+
+.sahne-govde {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem 2.5rem;
+    padding-top: 1.75rem;
+    padding-bottom: 1.5rem;
+}
+
+.sahne-yazi {
+    min-width: 0;
+    max-width: 44rem;
+}
+
+.sahne h1 {
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+}
+
+.sahne[data-boy='orta'] {
+    min-height: 22.5rem;
+}
+
+.sahne[data-boy='orta'] .sahne-govde {
+    padding-bottom: 3rem;
+}
+
+.sahne:is([data-boy='orta'], [data-boy='dolu']) h1 {
+    font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+}
+
+.sahne[data-boy='buyuk'] {
+    min-height: clamp(28rem, 66svh, 40rem);
+}
+
+.sahne[data-boy='buyuk'] .sahne-govde {
+    padding-bottom: 5rem;
+}
+
+.sahne[data-boy='buyuk'] .sahne-yazi {
+    max-width: 36rem;
+}
+
+.sahne[data-boy='buyuk'] h1 {
+    font-size: clamp(2.6rem, 5.6vw, 4.5rem);
+}
+
+.sahne[data-boy][data-uzun] h1 {
+    font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+}
+
+.sahne[data-boy='ince'] .sahne-resim {
+    background-position: 50% 52%;
+}
+
+.sahne[data-boy='ince'] .sahne-resim::after {
+    background:
+        linear-gradient(0deg, var(--ortu), color-mix(in srgb, var(--ortu) 34%, transparent) 70%, color-mix(in srgb, var(--ortu) 58%, transparent)),
+        linear-gradient(90deg, color-mix(in srgb, var(--ortu) 55%, transparent), transparent 70%);
+}
+
+/* Tek formluk sayfalar (giriş, doğrulama): manzara formun arkasında bütün ekranı kaplar. */
+.sahne[data-boy='dolu'] .sahne-resim {
+    bottom: auto;
+    height: max(100%, 100svh);
+}
+
+.sahne-yazi > div:first-child a {
+    text-decoration: none;
+}
+
+.sahne[data-tasan] .sahne-govde {
+    padding-bottom: 11rem;
+}
+
+.sahne-tasan {
+    margin-top: -9.5rem;
+}
+
+@media (max-width: 767px) {
+    .sahne[data-boy] {
+        min-height: 0;
+    }
+
+    .sahne .sahne-resim {
+        --boy: 13rem;
+        bottom: auto;
+        height: var(--boy);
+        background-position: 66% 50%;
+    }
+
+    .sahne[data-boy] .sahne-resim::after {
+        background:
+            linear-gradient(0deg, var(--ortu), transparent 62%),
+            linear-gradient(180deg, color-mix(in srgb, var(--ortu) 70%, transparent), transparent 5.5rem);
+    }
+
+    .sahne[data-boy='ince'] .sahne-resim::after {
+        background: linear-gradient(0deg, var(--ortu), color-mix(in srgb, var(--ortu) 55%, transparent));
+    }
+
+    .sahne:is([data-boy='orta'], [data-boy='dolu']) .sahne-resim {
+        --boy: 17rem;
+        height: var(--boy);
+    }
+
+    .sahne[data-boy='buyuk'] .sahne-resim {
+        --boy: 21rem;
+    }
+
+    .sahne[data-boy] .sahne-resim[data-ozel]::after {
+        background:
+            linear-gradient(0deg, var(--ortu), transparent 62%),
+            linear-gradient(180deg, color-mix(in srgb, var(--ortu) 88%, transparent) 4rem, transparent 7.5rem);
+    }
+
+    .sahne:is([data-boy='orta'], [data-boy='dolu']) .sahne-govde {
+        padding-top: 8.5rem;
+        padding-bottom: 1.25rem;
+    }
+
+    .sahne[data-boy='buyuk'] .sahne-govde {
+        padding-top: 13rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .sahne-tasan {
+        margin-top: 0;
+    }
+}
+
+/* Etkinliğin kendi teması (kabul 20): organizatörün seçtiği iki renk düğme, rota ve çizgilere, yazı tipi
+   başlıklara uygulanır. Parlaklık sayfa zeminine göre sınırlanır; hangi renk seçilirse seçilsin okunur kalır.
+   Seçilen zemin ve metin rengi .etkinlik-tema kartındadır. */
+@supports (color: oklch(from red l c h)) {
+    .site.etkinlik-renk {
+        --color-vurgu: oklch(from var(--tema-vurgu) max(l, 0.74) c h);
+        --color-altin: oklch(from var(--tema-ana) max(l, 0.8) c h);
+    }
+
+    html[data-tema='acik'] .site.etkinlik-renk {
+        --color-vurgu: oklch(from var(--tema-vurgu) min(l, 0.48) c h);
+        --color-altin: oklch(from var(--tema-ana) min(l, 0.42) c h);
+    }
+}
+
+.etkinlik-kart {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    border-top: 6px solid var(--tema-ana);
+    padding: 1.5rem;
+}
+
+/* Rota: etkinliğin aşamaları tek çizgi üzerinde; telefonda aşağı doğru iner. */
+.rota {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+}
+
+.rota > li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.125rem;
+    padding: 2.1rem 0.75rem 0 0;
+    line-height: 1.35;
+}
+
+.rota > li::before {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    left: 0;
+    right: 0;
+    border-top: 2px dashed var(--color-cizgi-koyu);
+}
+
+.rota > li:last-child::before {
+    display: none;
+}
+
+.rota > li[data-durum='gecti']::before {
+    border-top: 2px solid var(--color-altin);
+}
+
+.rota > li::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    border: 2px solid var(--color-ikincil);
+    background: var(--color-zemin);
+}
+
+.rota > li[data-durum='gecti']::after {
+    border-color: var(--color-altin);
+    background: var(--color-altin);
+}
+
+.rota > li[data-durum='simdi']::after {
+    border-color: var(--color-vurgu);
+    background: var(--color-vurgu);
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-vurgu) 25%, transparent);
+}
+
+@media (max-width: 767px) {
+    .rota {
+        grid-auto-flow: row;
+    }
+
+    .rota > li {
+        padding: 0 0 1.6rem 2.25rem;
+    }
+
+    .rota > li::before,
+    .rota > li[data-durum='gecti']::before {
+        top: 0.5rem;
+        bottom: -0.5rem;
+        left: 0.5rem;
+        right: auto;
+        border-top: 0;
+        border-left: 2px dashed var(--color-cizgi-koyu);
+    }
+
+    .rota > li[data-durum='gecti']::before {
+        border-left: 2px solid var(--color-altin);
+    }
+
+    .rota > li::after {
+        top: 0.15rem;
+    }
+}
+
+/* Kutusuz açılır satır (SSS, takım işlemleri) */
+.site .katlanir {
+    border: 0;
+    border-bottom: 1px solid var(--color-cizgi);
+    border-radius: 0;
+    background: none;
+    padding: 0;
+}
+
+.katlanir > summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 1.05rem 0;
+    list-style: none;
+}
+
+.katlanir > summary::-webkit-details-marker {
+    display: none;
+}
+
+.katlanir > summary::after {
+    content: '+';
+    flex: none;
+    color: var(--color-vurgu);
+    font-size: 1.4rem;
+    line-height: 1.1;
+}
+
+.katlanir[open] > summary::after {
+    content: '−';
+}
+
+/* Düğme gibi duran açılır form */
+.site .dugme-katlanir {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    padding: 0;
+}
+
+.dugme-katlanir > summary {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    border: 1px solid var(--color-cizgi-koyu);
+    border-radius: 0.375rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    list-style: none;
+}
+
+.dugme-katlanir > summary:hover {
+    background: var(--color-zemin-ikincil);
+}
+
+.dugme-katlanir > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Raf: oyun kapakları ve etkinlik afişleri. Resmin üstündeki yazı iki temada da koyu örtüde açık renktir. */
+.raf {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.afis {
+    position: relative;
+    display: flex;
+    min-height: 13rem;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    background: #080d17;
+    padding: 1.25rem 1.4rem;
+    color: #f0ece3;
+    text-decoration: none;
+}
+
+/* Bölge resmi yukarı kaydırılır; adanın kendisi yazının altında kalmaz. */
+.afis:not(:has(> img))::before {
+    content: '';
+    position: absolute;
+    inset: -30% 0 18%;
+    background: var(--gece-resmi) 72% 50% / cover no-repeat;
+}
+
+.afis > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 400ms ease;
+}
+
+.afis::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgba(8, 13, 23, 0.97) 10%, rgba(8, 13, 23, 0.86) 34%, transparent 66%);
+}
+
+.afis > :not(img) {
+    position: relative;
+    z-index: 1;
+}
+
+.afis:hover {
+    color: #f0ece3;
+}
+
+.afis:hover > img {
+    transform: scale(1.03);
+}
+
+.afis-ust {
+    color: #f4c95d;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+@media (min-width: 768px) {
+    .raf[data-sayi='2'],
+    .raf[data-sayi='3'] {
+        grid-template-columns: 1.72fr 1fr;
+    }
+
+    .raf[data-sayi='3'] > :first-child {
+        grid-row: span 2;
+    }
+
+    .raf > :first-child > .afis {
+        height: 100%;
+        min-height: 27rem;
+    }
+
+    .raf[data-sayi='1'] > :first-child > .afis,
+    .raf[data-sayi='2'] > * > .afis {
+        height: 100%;
+        min-height: 22rem;
+    }
+
+    .raf > * > .afis {
+        height: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .afis > img {
+        transition: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .afis {
+        min-height: 17rem;
+    }
+
+    .afis::after {
+        background: linear-gradient(0deg, rgba(8, 13, 23, 0.97) 10%, rgba(8, 13, 23, 0.84) 52%, transparent 82%);
+    }
 }

@@ -19,8 +19,9 @@ export default function Giris({ event, emailEnabled, windowOpen }: Props) {
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Başvuru"
-            title={`${event.name} — Başvuru`}
+            boy="dolu"
+            title="Başvuru"
+            sekme={`${event.name} — Başvuru`}
             description="Üniversite e-posta adresinizle tek kullanımlık doğrulama bağlantısı alın."
             meta={
                 <>
@@ -35,7 +36,7 @@ export default function Giris({ event, emailEnabled, windowOpen }: Props) {
                 </>
             }
         >
-            <div className="mx-auto w-full max-w-lg space-y-5">
+            <div className="w-full max-w-lg space-y-5">
                 {!emailEnabled ? (
                     <Uyari ton="uyari">
                         Bu etkinlik için başvuru e-posta doğrulaması henüz yapılandırılmamış. Başvurular şu anda kapalıdır.

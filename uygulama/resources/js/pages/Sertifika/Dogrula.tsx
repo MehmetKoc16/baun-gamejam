@@ -20,16 +20,16 @@ export default function Dogrula({ verification }: { verification: Verification |
         <Shell
             variant="kamusal"
             zone="kale"
-            zoneLabel="Kale · Doğrulama"
+            boy="dolu"
             title="Sertifika doğrulama"
             description="Belge numarasını girerek sertifikanın geçerliliğini ve düzenlenme bilgilerini doğrulayabilirsiniz."
         >
-            <Kart padding="lg">
+            <Kart className="max-w-3xl" padding="lg">
                 <Form action="/sertifika-dogrula" method="get" className="flex flex-wrap items-end gap-3.5">
                     {({ processing }) => (
                         <>
                             <label className="block w-full space-y-1.5 sm:max-w-lg sm:flex-1">
-                                <span className="text-xs font-medium uppercase tracking-wider text-[rgba(var(--murekkep-rgb),0.74)]">
+                                <span className="text-sm font-medium">
                                     Belge numarası
                                 </span>
                                 <input
@@ -51,7 +51,7 @@ export default function Dogrula({ verification }: { verification: Verification |
             </Kart>
 
             {verification && (
-                <Kart className="space-y-5" padding="lg">
+                <Kart className="max-w-3xl space-y-5" padding="lg">
                     <div aria-live="polite" className="space-y-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 className="font-baslik text-xl font-bold text-gece-murekkep">Doğrulama sonucu</h2>

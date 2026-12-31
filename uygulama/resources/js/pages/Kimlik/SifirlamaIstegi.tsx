@@ -7,7 +7,7 @@ export default function SifirlamaIstegi() {
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Hesap"
+            boy="dolu"
             title="Parola sıfırlama bağlantısı iste"
             description="Kayıtlı e-posta adresinizi girin; sıfırlama bağlantısını gönderelim."
         >

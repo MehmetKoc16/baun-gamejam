@@ -329,7 +329,6 @@ export default function Panel({ event, members, settings, quotas, can_manage_fin
     return (
         <Shell
             title={section === 'ayarlar' ? 'Etkinlik bilgileri' : event.name}
-            wide
             meta={
                 <>
                     <DurumRozeti ton={durumTonu(event.status)}>{statuses[event.status]}</DurumRozeti>

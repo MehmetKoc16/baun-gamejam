@@ -124,8 +124,8 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Başvuru"
-            title={`${event.name} — Başvurum`}
+            title="Başvurum"
+            sekme={`${event.name} — Başvurum`}
             description="Başvuru bilgilerinizi doldurun, güncelleyin ve durumunuzu buradan takip edin."
             meta={
                 <>

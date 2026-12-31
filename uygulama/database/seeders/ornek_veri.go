@@ -7,9 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"image"
-	"image/color"
-	"image/png"
 	"mime/multipart"
 	"net/http/httptest"
 	"net/textproto"
@@ -287,22 +284,17 @@ func makeDemoPDF() []byte {
 	return []byte("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n")
 }
 
-func makeDemoPNG(width, height int, bg, fg color.RGBA) ([]byte, error) {
-	img := image.NewRGBA(image.Rect(0, 0, width, height))
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
-			c := bg
-			if (x/16+y/16)%2 == 0 && x >= width/6 && x < width*5/6 && y >= height/6 && y < height*5/6 {
-				c = fg
-			}
-			img.SetRGBA(x, y, c)
-		}
+// demoImage gorseller/ klasöründeki hazır bir görseli yüklenmiş dosya gibi verir.
+func demoImage(name string) (*web.Upload, func(), error) {
+	data, err := demoImageFiles.ReadFile("gorseller/" + name)
+	if err != nil {
+		return nil, nil, err
 	}
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
-		return nil, err
+	contentType := "image/jpeg"
+	if strings.HasSuffix(name, ".png") {
+		contentType = "image/png"
 	}
-	return buf.Bytes(), nil
+	return makeUpload(name, contentType, data)
 }
 
 func makeUpload(filename, contentType string, data []byte) (*web.Upload, func(), error) {

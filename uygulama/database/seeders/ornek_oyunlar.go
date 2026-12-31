@@ -18,6 +18,11 @@ import (
 //go:embed oyunlar
 var demoGameFiles embed.FS
 
+// Ana sayfadaki ada sahnesinden alınmış fotoğraflar ve örnek logolar.
+//
+//go:embed gorseller
+var demoImageFiles embed.FS
+
 func demoGameZip(name string) ([]byte, error) {
 	var buf bytes.Buffer
 	archive := zip.NewWriter(&buf)

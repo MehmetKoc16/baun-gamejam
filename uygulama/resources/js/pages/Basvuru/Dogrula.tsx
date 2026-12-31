@@ -17,8 +17,9 @@ export default function Dogrula({ event }: { event: EventInfo }) {
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Başvuru"
-            title={`${event.name} — E-posta doğrulama`}
+            boy="dolu"
+            title="E-posta doğrulama"
+            sekme={`${event.name} — E-posta doğrulama`}
             description="E-posta doğrulamasını tamamlayarak başvuru sayfanıza geçiş yapın."
             meta={
                 <Link
@@ -30,7 +31,7 @@ export default function Dogrula({ event }: { event: EventInfo }) {
                 </Link>
             }
         >
-            <div className="mx-auto w-full max-w-lg space-y-5">
+            <div className="w-full max-w-lg space-y-5">
                 {!token ? (
                     <>
                         <p className="text-sm leading-relaxed text-[rgba(var(--murekkep-rgb),0.84)]">

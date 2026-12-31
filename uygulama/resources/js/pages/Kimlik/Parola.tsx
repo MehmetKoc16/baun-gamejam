@@ -7,7 +7,7 @@ export default function Parola() {
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Hesap"
+            boy="dolu"
             title="Parola değiştir"
             description="Mevcut parolanızı doğrulayarak yeni bir parola belirleyebilirsiniz."
         >

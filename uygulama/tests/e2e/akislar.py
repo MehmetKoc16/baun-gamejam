@@ -337,7 +337,8 @@ def akis_yoklama_takim_oyun(t):
 
     k = yeni_sayfa(t, "katilimci01")
     assert git(k, f"/etkinlikler/{B}/takim").status == 200
-    expect(k.get_by_role("heading", name=re.compile("Takım Çalışma Alanı"))).to_be_visible()
+    expect(k).to_have_title(re.compile("Takım Çalışma Alanı"))
+    expect(k.get_by_role("heading", name="Takım görevleri")).to_be_visible()
     k.get_by_role("link", name="Oyun teslimi").first.click()
     expect(k).to_have_url(re.compile("/oyun$"))
     expect(k.get_by_text("Kum Saati Kaçışı").first.or_(k.locator("input[value='Kum Saati Kaçışı']")).first).to_be_attached()
@@ -371,9 +372,20 @@ SAYFALAR = [  # ad, hesap, yol, sayfanın gerçekten açıldığını gösteren 
     ("ayarlar", "org.mali", f"{YONETIM}/1/ayarlar", "Kontenjanlar"),
     ("basvurular", "org.mali", f"{YONETIM}/1/basvurular", "Ad ya da öğrenci no"),
     ("sss-yonetimi", "org.mali", f"{YONETIM}/1/sss", "Sık sorulan sorular"),
-    ("takim", "katilimci01", f"/etkinlikler/{B}/takim", "Takım Çalışma Alanı"),
+    ("takim", "katilimci01", f"/etkinlikler/{B}/takim", "Takım görevleri"),
     ("arsiv", None, f"/arsiv/{C}", "2025"),
+    ("etkinlikler", None, "/etkinlikler", "Başvurular açık"),
+    ("arsiv-listesi", None, "/arsiv", "2025"),
+    ("oyun", None, f"/etkinlikler/{C}/oyunlar/frekans-94", "Nasıl oynanır"),
+    ("duvar", "katilimci01", f"/etkinlikler/{B}/duvar", "gece kodlama"),
+    ("giris", None, "/giris", "Parolamı unuttum"),
+    ("etkinlik-bahar", None, f"/etkinlikler/{B}", "Zamanın Kıyısında"),
+    ("albumler", "katilimci01", f"/etkinlikler/{B}/albumler", "Albümler"),
+    ("kamp", "katilimci01", f"/etkinlikler/{B}/kamp", "Eğitim"),
 ]
+
+
+TEK_TEMA = {"ayarlar", "basvurular", "sss-yonetimi", "albumler", "kamp"}
 
 
 def akis_gorunum(t):
@@ -381,10 +393,10 @@ def akis_gorunum(t):
     sorunlar = []
     oturumlar = {}
     ilk_hata = len(hatalar)
-    for sira, (ad, hesap, yol, metin) in enumerate(SAYFALAR):
+    for ad, hesap, yol, metin in SAYFALAR:
         s = oturumlar.get(hesap) or yeni_sayfa(t, hesap)
         oturumlar[hesap] = s
-        for tema in (("koyu", "acik") if sira < 4 else ("koyu",)):
+        for tema in (("koyu", "acik") if ad not in TEK_TEMA else ("koyu",)):
             for genislik in (1440, 1024, 375):
                 s.set_viewport_size({"width": genislik, "height": 900})
                 s.evaluate("t => localStorage.setItem('panel-tema', t)", tema) if s.url.startswith(ADRES) else None

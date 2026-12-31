@@ -387,6 +387,7 @@ type ArchivePage struct {
 	Slug        string                   `json:"slug"`
 	ArchivedAt  time.Time                `json:"archived_at"`
 	Snapshot    db.JSON[ArchiveSnapshot] `json:"snapshot"`
+	Covers      map[string]string        `json:"covers"`
 }
 
 type archiveRow struct {
@@ -447,7 +448,11 @@ func (Arsiv) Show(ctx context.Context, slug string) (ArchivePage, error) {
 	}
 	row.Snapshot.V.Media = slices.DeleteFunc(row.Snapshot.V.Media, func(item ArchiveMedia) bool { return media[item.PostID] })
 	row.Snapshot.V.Sponsors = slices.DeleteFunc(row.Snapshot.V.Sponsors, func(item PublicSponsorView) bool { return sponsors[item.ID] })
-	page := ArchivePage{Slug: slug, ArchivedAt: row.ArchivedAt, Snapshot: row.Snapshot}
+	covers, err := publicGameCovers(ctx, row.EventID)
+	if err != nil {
+		return ArchivePage{}, err
+	}
+	page := ArchivePage{Slug: slug, ArchivedAt: row.ArchivedAt, Snapshot: row.Snapshot, Covers: covers}
 	if user := models.CurrentUser(ctx); user != nil && user.IsActive {
 		organizer, err := models.IsEventOrganizer(ctx, user, row.EventID)
 		if err != nil {

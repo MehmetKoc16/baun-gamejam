@@ -1,10 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
 import { dugmeSiniflari, Uyari } from '../../components/Arayuz';
-import { dates, type PublicEvent, type StageDates } from '../../components/Etkinlik';
-import { kalanSureMetni, useSunucuSaati } from '../../components/GeriSayim';
+import type { PublicEvent, StageDates } from '../../components/Etkinlik';
+import { kisaSureMetni, useSunucuSaati } from '../../components/GeriSayim';
 import { Shell } from '../../components/Kimlik';
+import { asamayaKalan, Rota, siradakiAsama } from '../../components/Rota';
+import { EtkinlikKarti, type VisualTheme } from '../../components/Tema';
 import type { User } from '../../components/UstMenu';
-import { themeStyle, type VisualTheme } from '../../components/Tema';
 
 type PublicEventWithJam = PublicEvent & {
     time_zone: string;
@@ -29,13 +30,9 @@ export default function Detay({ event, jam_links, preview }: {
     } catch {
         format = new Intl.DateTimeFormat('tr-TR', { ...dateFormat, timeZone: 'UTC' });
     }
-    const hasCustomTheme = Boolean(event.visual_theme);
-    const stageEntries = (Object.entries(dates) as [keyof StageDates, string][]).map(([key, label]) => {
-        const date = key === 'submission_closes_at' ? event.effective_submission_deadline : event[key];
-        return { key, label, date, at: Date.parse(date) };
-    });
     const nowMs = useSunucuSaati(event.server_now);
-    const nextStage = stageEntries.filter((stage) => stage.at > nowMs).sort((a, b) => a.at - b.at)[0];
+    const tarihler: StageDates = { ...event, submission_closes_at: event.effective_submission_deadline };
+    const siradaki = siradakiAsama(tarihler, nowMs);
 
     // Sayfanın tek ana düğmesi aşamaya ve kişiye göre değişir; kapanmış başvuruya çağırmaz.
     const user = usePage<{ user?: User | null }>().props.user;
@@ -63,31 +60,37 @@ export default function Detay({ event, jam_links, preview }: {
                 ? { href: `${base}/sonuclar`, label: 'Sonuçları gör', ton: 'birincil' as const }
                 : { href: `${base}/basvuru`, label: 'Başvurumu takip et', ton: 'ikincil' as const };
 
-    const borderCls = hasCustomTheme ? 'border-current/20' : 'border-[rgba(var(--murekkep-rgb),0.16)]';
-    const subtleCardCls = hasCustomTheme
-        ? 'rounded-xl border border-current/20 bg-current/[0.04]'
-        : 'rounded-xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-yuzey/70';
+    // Kısa tanıtım başlığın altına sığar; uzun metin sayfanın gövdesine iner.
+    const kisaTanitim = event.description.length <= 240;
+    const boy = event.visual_theme?.layout === 'kompakt' ? 'orta' : 'buyuk';
+    const ctaSinifi = dugmeSiniflari(cta?.ton, 'lg', '', true);
+    const baglantilar = [
+        ...(jam_links.results ? [{ path: 'sonuclar', label: 'Sonuçlar ve oyunlar' }] : []),
+        { path: 'duvar', label: 'Paylaşım duvarı' },
+        { path: 'albumler', label: 'Fotoğraf albümleri' },
+    ];
 
     return (
         <Shell
             variant="kamusal"
             zone="liman"
-            zoneLabel="Liman · Etkinlik"
+            boy={boy}
+            tema={event.visual_theme}
+            gorsel={event.visual_theme?.has_cover ? `${themeBase}/kapak` : undefined}
             title={event.name}
-            meta={
-                <>
-                    <span className="font-mono text-altin">{event.event_year}</span>
-                    {event.location && <span>· {event.location}</span>}
-                </>
-            }
+            description={kisaTanitim && event.description ? <p className="whitespace-pre-wrap wrap-anywhere">{event.description}</p> : undefined}
             actions={
-                cta && (preview ? (
-                    <button type="button" disabled className={dugmeSiniflari(cta.ton, 'md', '', true)}>{cta.label}</button>
-                ) : (
-                    <Link className={dugmeSiniflari(cta.ton, 'md', '', true)} href={cta.href}>
-                        {cta.label}
-                    </Link>
-                ))
+                (cta || siradaki) && (
+                    <>
+                        {cta && (preview ? <button type="button" disabled className={ctaSinifi}>{cta.label}</button> : <Link className={ctaSinifi} href={cta.href}>{cta.label}</Link>)}
+                        {siradaki && (
+                            <p className="leading-tight">
+                                <span role="timer" className="block font-baslik text-[1.7rem] font-bold tabular-nums text-altin">{kisaSureMetni(siradaki.at - nowMs)}</span>
+                                <span className="text-sm">{asamayaKalan[siradaki.key]}</span>
+                            </p>
+                        )}
+                    </>
+                )
             }
         >
             {preview && (
@@ -95,191 +98,107 @@ export default function Detay({ event, jam_links, preview }: {
                     {preview.published ? 'Ön izleme · etkinlik ziyaretçilere açık' : 'Ön izleme · ziyaretçiler bunu henüz görmüyor'}
                 </Uyari>
             )}
-            <div
-                className={
-                    hasCustomTheme
-                        ? 'etkinlik-tema relative isolate space-y-8 rounded-2xl border border-[rgba(var(--murekkep-rgb),0.18)] p-6 sm:p-8'
-                        : 'space-y-8 rounded-2xl border border-[rgba(var(--murekkep-rgb),0.16)] bg-gece-kart p-6 text-gece-murekkep sm:p-8'
-                }
-                style={themeStyle(event.visual_theme)}
-            >
-                {event.visual_theme?.has_background && (
-                    <img src={`${themeBase}/arka_plan`} alt="" className="pointer-events-none absolute inset-0 -z-10 h-full w-full rounded-2xl object-cover opacity-5" />
-                )}
-                {event.visual_theme?.has_cover && (
-                    <img
-                        src={`${themeBase}/kapak`}
-                        alt=""
-                        className={
-                            event.visual_theme.layout === 'vitrin'
-                                ? 'h-64 w-full rounded-xl object-cover sm:h-72'
-                                : 'h-44 w-full rounded-xl object-cover sm:h-52'
-                        }
-                    />
-                )}
-                {event.visual_theme?.has_logo && (
-                    <img src={`${themeBase}/logo`} alt={`${event.name} logosu`} className="h-16 max-w-full object-contain" />
-                )}
 
-                <nav aria-label="Etkinlik bağlantıları" className={`flex flex-wrap items-center gap-2 border-b ${borderCls} pb-5 text-sm`}>
-                    {[
-                        { path: 'duvar', label: 'Paylaşım duvarı' },
-                        { path: 'albumler', label: 'Albümler' },
-                        ...(jam_links.results ? [{ path: 'sonuclar', label: 'Sonuçlar' }] : []),
-                    ].map(({ path, label }) => {
-                        const className = dugmeSiniflari('ikincil', 'sm', '', !hasCustomTheme);
-                        return preview
-                            ? <button key={path} type="button" disabled className={className}>{label}</button>
-                            : <Link key={path} className={className} href={`${base}/${path}`}>{label}</Link>;
-                    })}
-                </nav>
-
-                {event.description && (
-                    <p className="max-w-4xl whitespace-pre-wrap wrap-anywhere text-base leading-relaxed opacity-90">{event.description}</p>
-                )}
-
-                {event.theme && (
-                    <section
-                        className={
-                            hasCustomTheme
-                                ? 'space-y-2 rounded-xl border border-current/20 border-l-4 border-l-vurgu bg-current/[0.05] p-5'
-                                : 'space-y-2 rounded-xl border border-vurgu/35 border-l-4 border-l-vurgu bg-vurgu/10 p-5'
-                        }
-                    >
-                        <p className="font-mono text-xs uppercase tracking-wider text-altin">Açıklanan Tema</p>
-                        <h2 className="font-baslik text-xl font-bold">Game Jam Teması: {event.theme.title}</h2>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed opacity-90">{event.theme.description}</p>
-                    </section>
-                )}
-
+            <section className="space-y-7">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="text-2xl">Rota</h2>
+                    <p className="text-sm text-ikincil">Saat dilimi: {format.resolvedOptions().timeZone}</p>
+                </div>
+                <Rota tarihler={tarihler} timeZone={event.time_zone} an={nowMs} />
                 {Date.parse(event.effective_submission_deadline) > Date.parse(event.submission_closes_at) && (
                     <Uyari ton="uyari">
-                        Teslim süresi uzatıldı · Güncel teslim son tarihi:{' '}
-                        <time className="font-mono font-semibold" dateTime={event.effective_submission_deadline}>
+                        Teslim süresi uzatıldı. Yeni son tarih:{' '}
+                        <time className="font-semibold" dateTime={event.effective_submission_deadline}>
                             {format.format(new Date(event.effective_submission_deadline))}
                         </time>
                     </Uyari>
                 )}
+            </section>
 
-                <section className="space-y-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 className="font-baslik text-xl font-bold">Aşama tarihleri</h2>
-                        <p className="font-mono text-xs opacity-75">Saat dilimi · {format.resolvedOptions().timeZone}</p>
-                    </div>
-                    {nextStage && (
-                        <div className={`${subtleCardCls} flex flex-wrap items-baseline justify-between gap-2 p-4`}>
-                            <p className="font-semibold">{nextStage.label}</p>
-                            <span role="timer" className="font-mono font-semibold tabular-nums">{kalanSureMetni(nextStage.at - nowMs)}</span>
-                        </div>
+            {event.theme && (
+                <section className="space-y-3 pt-10">
+                    <p className="font-semibold text-altin">Game Jam teması</p>
+                    <h2 className="max-w-4xl text-[clamp(2.2rem,5vw,4rem)] font-extrabold leading-[1.05] wrap-anywhere">{event.theme.title}</h2>
+                    <p className="max-w-2xl whitespace-pre-wrap text-lg leading-relaxed text-ikincil">{event.theme.description}</p>
+                </section>
+            )}
+
+            <div className="grid gap-12 pt-10 lg:grid-cols-[1.7fr_1fr] lg:gap-16">
+                <div className="min-w-0 space-y-12">
+                    {!kisaTanitim && (
+                        <section className="space-y-3">
+                            <h2 className="text-2xl">Etkinlik hakkında</h2>
+                            <p className="whitespace-pre-wrap wrap-anywhere leading-relaxed">{event.description}</p>
+                        </section>
                     )}
-                    <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {stageEntries.map(({ key, label, date, at }, index) => {
-                            const isPast = at <= nowMs;
-                            const isCurrent = key === nextStage?.key;
+                    {event.faqs.length > 0 && (
+                        <section className="space-y-2">
+                            <h2 className="text-2xl">Sık sorulan sorular</h2>
+                            {event.faqs.map(({ question, answer }, index) => (
+                                <details key={index} className="katlanir wrap-anywhere" open={index === 0}>
+                                    <summary>{question}</summary>
+                                    <p className="max-w-2xl whitespace-pre-wrap pb-5 leading-relaxed text-ikincil">{answer}</p>
+                                </details>
+                            ))}
+                        </section>
+                    )}
+                    <nav aria-label="Etkinlik bağlantıları">
+                        <h2 className="text-2xl">Etkinlikten</h2>
+                        <ul className="mt-2 grid gap-x-8 sm:grid-cols-2">
+                            {baglantilar.map(({ path, label }) => {
+                                const satir = 'flex min-h-14 w-full items-center justify-between rounded-none border-0 border-b border-cizgi bg-transparent px-0 text-base font-semibold text-murekkep no-underline hover:text-vurgu';
+                                const icerik = <>{label}<span aria-hidden="true" className="text-vurgu">→</span></>;
+                                return (
+                                    <li key={path}>
+                                        {preview ? <button type="button" disabled className={satir}>{icerik}</button> : <Link className={satir} href={`${base}/${path}`}>{icerik}</Link>}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </nav>
+                </div>
+
+                <EtkinlikKarti theme={event.visual_theme} imageBase={themeBase} name={event.name}>
+                    {event.location && (
+                        <section className="space-y-1">
+                            <h2 className="text-lg">Yer</h2>
+                            <p className="wrap-anywhere">{event.location}</p>
+                        </section>
+                    )}
+                    {event.rules && (
+                        <section className="space-y-1">
+                            <h2 className="text-lg">Kurallar</h2>
+                            <p className="whitespace-pre-wrap wrap-anywhere leading-relaxed">{event.rules}</p>
+                        </section>
+                    )}
+                    {staffGroups.map(({ label, names }) => (
+                        <section key={label} className="space-y-1">
+                            <h2 className="text-lg">{label}</h2>
+                            <ul className="wrap-anywhere">{names?.map((name, index) => <li key={index}>{name}</li>)}</ul>
+                        </section>
+                    ))}
+                </EtkinlikKarti>
+            </div>
+
+            {Boolean(event.sponsors?.length) && (
+                <section className="space-y-5 pt-10">
+                    <h2 className="text-2xl">Sponsorlar</h2>
+                    <ul className="flex flex-wrap items-center gap-x-10 gap-y-6">
+                        {event.sponsors?.map((sponsor) => {
+                            const icerik = sponsor.has_logo ? (
+                                <img src={`${sponsorBase}/sponsorlar/${sponsor.id}/logo`} alt={sponsor.name} className="h-16 max-w-56 rounded-md bg-white object-contain p-1" />
+                            ) : (
+                                sponsor.name
+                            );
                             return (
-                                <li
-                                    key={key}
-                                    aria-current={isCurrent ? 'step' : undefined}
-                                    className={`flex flex-col justify-between gap-2.5 rounded-xl border p-4 transition ${
-                                        isCurrent
-                                            ? hasCustomTheme
-                                                ? 'border-vurgu bg-current/[0.06]'
-                                                : 'border-vurgu/70 bg-gece-yuzey-acik'
-                                            : hasCustomTheme
-                                              ? 'border-current/20 bg-current/[0.03]'
-                                              : 'border-[rgba(var(--murekkep-rgb),0.14)] bg-gece-yuzey/60'
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                                        <span className={isCurrent ? 'font-semibold text-altin' : 'opacity-70'}>
-                                            {String(index + 1).padStart(2, '0')}
-                                        </span>
-                                        <span
-                                            className={
-                                                isCurrent
-                                                    ? 'font-semibold text-vurgu'
-                                                    : isPast
-                                                      ? 'opacity-65'
-                                                      : 'text-altin/90'
-                                            }
-                                        >
-                                            {isCurrent ? 'Güncel aşama' : isPast ? 'Tamamlandı' : 'Yaklaşan'}
-                                        </span>
-                                    </div>
-                                    <p className="font-baslik text-base font-bold leading-snug">{label}</p>
-                                    <time className="font-mono text-xs opacity-85" dateTime={date}>
-                                        {format.format(new Date(date))}
-                                    </time>
+                                <li key={sponsor.id} className="min-w-0 text-lg font-semibold wrap-anywhere">
+                                    {sponsor.website_url && !preview ? <a href={sponsor.website_url} rel="noopener noreferrer nofollow">{icerik}</a> : icerik}
                                 </li>
                             );
                         })}
-                    </ol>
+                    </ul>
                 </section>
-
-                {event.rules && (
-                    <section className={`space-y-3 border-t ${borderCls} pt-6`}>
-                        <h2 className="font-baslik text-xl font-bold">Kurallar</h2>
-                        <p className="max-w-4xl whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed opacity-90">{event.rules}</p>
-                    </section>
-                )}
-
-                {event.faqs.length > 0 && (
-                    <section className={`space-y-3 border-t ${borderCls} pt-6`}>
-                        <h2 className="font-baslik text-xl font-bold">Sık sorulan sorular</h2>
-                        {event.faqs.map(({ question, answer }, index) => (
-                            <details key={index} className={`${subtleCardCls} text-inherit wrap-anywhere p-4`}>
-                                <summary className="cursor-pointer font-semibold">{question}</summary>
-                                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{answer}</p>
-                            </details>
-                        ))}
-                    </section>
-                )}
-
-                {staffGroups.length > 0 && (
-                    <section className={`space-y-3 border-t ${borderCls} pt-6`}>
-                        <h2 className="font-baslik text-xl font-bold">Ekip</h2>
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            {staffGroups.map(({ label, names }) => (
-                                <div key={label} className="min-w-0 space-y-1">
-                                    <h3 className="font-semibold">{label}</h3>
-                                    <ul className="wrap-anywhere text-sm">
-                                        {names?.map((name, index) => <li key={index}>{name}</li>)}
-                                    </ul>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-                )}
-
-                {Boolean(event.sponsors?.length) && (
-                    <section className={`space-y-4 border-t ${borderCls} pt-6`}>
-                        <h2 className="font-baslik text-xl font-bold">Sponsorlar</h2>
-                        <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                            {event.sponsors?.map((sponsor) => (
-                                <li
-                                    key={sponsor.id}
-                                    className={`${subtleCardCls} flex min-w-0 flex-col items-center justify-center gap-2.5 p-4 text-center wrap-anywhere`}
-                                >
-                                    {sponsor.has_logo && (
-                                        <img
-                                            src={`${sponsorBase}/sponsorlar/${sponsor.id}/logo`}
-                                            alt={`${sponsor.name} logosu`}
-                                            className="h-12 max-w-full object-contain"
-                                        />
-                                    )}
-                                    {sponsor.website_url && !preview ? (
-                                        <a className="text-sm font-semibold underline" href={sponsor.website_url} rel="noopener noreferrer nofollow">
-                                            {sponsor.name}
-                                        </a>
-                                    ) : (
-                                        <span className="text-sm font-semibold">{sponsor.name}</span>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
-            </div>
+            )}
         </Shell>
     );
 }
