@@ -18,6 +18,7 @@ type PageData = {
 
 const typeLabels: Record<string, string> = {
     kavram: 'Kavram',
+    kelime: 'Kelime',
     renk: 'Renk',
     cumle: 'Cümle',
 };
@@ -69,7 +70,7 @@ export default function Girdilerim({ page }: { page: PageData }) {
     }
 
     return (
-        <Shell title={`${page.event.name} — Yaratıcı Girdilerim`}>
+        <Shell title="Yaratıcı Girdilerim" sekme={`${page.event.name} — Yaratıcı Girdilerim`} meta={<Link href={`/etkinlikler/${page.event.slug}`}>← {page.event.name}</Link>}>
             <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link className="underline" href={`/etkinlikler/${page.event.slug}/kamp`}>Eğitim kampı</Link>
                 {page.has_team && (

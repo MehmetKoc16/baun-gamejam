@@ -251,7 +251,14 @@ func PublicIndex(r *web.Request) *web.Response {
 }
 
 func PublicShow(r *web.Request) *web.Response {
-	event, err := services.From(r).Etkinlik.Public(r, r.PathValue("slug"))
+	slug := r.PathValue("slug")
+	event, err := services.From(r).Etkinlik.Public(r, slug)
+	if db.IsNotFound(err) {
+		// Arşivlenen etkinliğin eski adresi çalışmaya devam eder.
+		if _, archiveErr := services.From(r).Arsiv.Show(r, slug); archiveErr == nil {
+			return web.Redirect("/arsiv/" + slug)
+		}
+	}
 	if err != nil {
 		return respondError(err)
 	}

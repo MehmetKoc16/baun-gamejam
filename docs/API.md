@@ -60,11 +60,11 @@ Yetki iki katmanda denetlenir: rota middleware'i ve servis. Tablo ikisinin birle
 | Yöntem | Yol | Ne yapar | Kim erişir |
 |---|---|---|---|
 | GET | `/etkinlikler/{slug}/basvuru` | E-posta giriş formu | Herkes |
-| POST | `/etkinlikler/{slug}/basvuru` | Erişim bağlantısı ister (5/dk) | Herkes |
+| POST | `/etkinlikler/{slug}/basvuru` | Erişim bağlantısı ister (5/dk); demo ortamında bağlantı ekranda görünür | Herkes |
 | GET | `/etkinlikler/{slug}/basvuru/dogrula` | Bağlantıdan gelen onay sayfası | Herkes |
 | POST | `/etkinlikler/{slug}/basvuru/dogrula` | Belirteci tüketir, başvuran oturumu açar (20/dk) | Bağlantıya sahip kişi |
 | POST | `/etkinlikler/{slug}/basvuru/cikis` | Başvuran oturumunu kapatır | Başvuran oturumu |
-| GET | `/etkinlikler/{slug}/basvurum` | Başvurusunu görür / formu açar | Başvuran oturumu |
+| GET | `/etkinlikler/{slug}/basvurum` | Başvurusunu görür / formu açar | Başvuran oturumu; giriş yapmış aday kendi gönderilmiş başvurusunu salt okunur görür |
 | POST | `/etkinlikler/{slug}/basvurum` | Başvuru gönderir | Başvuran oturumu |
 | POST | `/etkinlikler/{slug}/basvurum/guncelle` | Başvuruyu günceller (dosyalı form) | Başvuran oturumu |
 | PUT | `/etkinlikler/{slug}/basvurum` | Başvuruyu günceller | Başvuran oturumu |

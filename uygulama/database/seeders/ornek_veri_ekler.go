@@ -8,6 +8,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/models"
 	"app/services"
 )
 
@@ -152,4 +153,135 @@ var demoFAQsC = []services.EventFAQ{
 	{Question: "Katılım belgemi nasıl alırım?", Answer: "Hesabınla giriş yapıp Sertifikalarım sayfasından PDF olarak indirebilirsin."},
 	{Question: "Bir belgenin geçerli olduğunu nasıl doğrularım?", Answer: "Belge numarasını sertifika doğrulama sayfasına yazman yeterli."},
 	{Question: "Arşivde adım neden görünmüyor?", Answer: "Katılımcı adları yalnız etkinlik arşivlenmeden önce ad yayımlama izni verenler için gösterilir."},
+}
+
+type demoStock struct {
+	name, category string
+	initial        int
+	out            int
+	outReason      string
+	assign         int
+	returned       bool
+}
+
+type demoTask struct {
+	title, description string
+	assignee           int64
+	dueDays            int
+	status             string
+}
+
+// seedEventOperations malzeme dolabını ve organizatör görevlerini yazar. Takım varsa zimmet takıma,
+// yoksa organizatöre verilir.
+func seedEventOperations(ctx context.Context, eventID int64, now time.Time, users demoUsers, teams []seededTeam, stock []demoStock, tasks []demoTask) error {
+	orgCtx := asUser(ctx, users.OrgMali)
+	envanter, gorev, bilgi := services.Envanter{}, services.Gorev{}, services.IstekBilgisi{}
+
+	for i, item := range stock {
+		itemID, err := envanter.CreateItem(orgCtx, eventID, item.name, item.category, "adet", item.initial, bilgi)
+		if err != nil {
+			return fmt.Errorf("envanter: %w", err)
+		}
+		if item.out > 0 {
+			if err := envanter.AddMovement(orgCtx, eventID, itemID, models.InventoryStockOut, item.out, item.outReason, bilgi); err != nil {
+				return fmt.Errorf("stok çıkışı: %w", err)
+			}
+		}
+		if item.assign == 0 {
+			continue
+		}
+		in := services.InventoryAssignInput{Quantity: item.assign, UserID: users.OrgGenel.ID, Note: "Hazırlık için teslim edildi."}
+		if len(teams) > 0 {
+			in = services.InventoryAssignInput{Quantity: item.assign, TeamID: teams[i%len(teams)].ID, Note: "Jam süresince takımda kalacak."}
+		}
+		assignmentID, err := envanter.Assign(orgCtx, eventID, itemID, in, bilgi)
+		if err != nil {
+			return fmt.Errorf("zimmet: %w", err)
+		}
+		if item.returned {
+			if err := envanter.Return(orgCtx, eventID, assignmentID, "Eksiksiz teslim alındı.", bilgi); err != nil {
+				return fmt.Errorf("zimmet iadesi: %w", err)
+			}
+		}
+	}
+
+	for _, t := range tasks {
+		due := now.AddDate(0, 0, t.dueDays)
+		in := services.OrganizerTaskInput{Title: t.title, Description: t.description, AssigneeID: t.assignee, DueAt: &due}
+		taskID, err := gorev.Create(orgCtx, eventID, in, bilgi)
+		if err != nil {
+			return fmt.Errorf("organizatör görevi: %w", err)
+		}
+		if t.status != models.TaskOpen {
+			in.Status = t.status
+			if err := gorev.Update(orgCtx, eventID, taskID, in, bilgi); err != nil {
+				return fmt.Errorf("görev durumu: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+func seedEventAOperations(ctx context.Context, eventID int64, now time.Time, users demoUsers) error {
+	return seedEventOperations(ctx, eventID, now, users, nil, []demoStock{
+		{name: "Dizüstü bilgisayar", category: "Bilgisayar", initial: 10},
+		{name: "Uzatma kablosu", category: "Elektrik", initial: 20, assign: 4},
+		{name: "Yaka kartı", category: "Kırtasiye", initial: 60, out: 5, outReason: "Baskı hatası"},
+	}, []demoTask{
+		{"Afişleri fakültelere as", "Mühendislik, Fen Edebiyat ve Güzel Sanatlar panoları.", users.OrgGenel.ID, -2, models.TaskDone},
+		{"Başvuruları değerlendir", "Bekleyen adaylara puan ve not gir.", users.OrgMali.ID, 12, models.TaskInProgress},
+		{"Eğitmenlerle takvimi kesinleştir", "Kamp günleri için salon ve saatleri onayla.", users.OrgGenel.ID, 15, models.TaskOpen},
+	})
+}
+
+func seedEventBOperations(ctx context.Context, eventID int64, now time.Time, users demoUsers, teams []seededTeam) error {
+	return seedEventOperations(ctx, eventID, now, users, teams, []demoStock{
+		{name: "Dizüstü bilgisayar", category: "Bilgisayar", initial: 12, assign: 2},
+		{name: "Grafik tablet", category: "Çizim", initial: 6, assign: 1},
+		{name: "Kulaklık", category: "Ses", initial: 15, assign: 3, returned: true},
+		{name: "Oyun kolu", category: "Test", initial: 8, out: 1, outReason: "Arızalandı, tamire gönderildi"},
+		{name: "Uzatma kablosu", category: "Elektrik", initial: 25, assign: 4},
+	}, []demoTask{
+		{"Salon ve internet testini yap", "Üç çalışma alanında bağlantı hızını ölç.", users.OrgGenel.ID, -4, models.TaskDone},
+		{"Jüri atamalarını tamamla", "Teslim edilen her oyuna iki jüri üyesi ata.", users.OrgMali.ID, 1, models.TaskInProgress},
+		{"Yemek siparişlerini onayla", "Vejetaryen ve glütensiz porsiyonları ayrıca bildir.", users.OrgMali.ID, 0, models.TaskInProgress},
+		{"Ödül töreni sunumunu hazırla", "Dereceler ve sponsor teşekkürü.", users.OrgGenel.ID, 3, models.TaskOpen},
+	})
+}
+
+func seedEventCOperations(ctx context.Context, eventID int64, now time.Time, users demoUsers, teams []seededTeam) error {
+	return seedEventOperations(ctx, eventID, now, users, teams, []demoStock{
+		{name: "Dizüstü bilgisayar", category: "Bilgisayar", initial: 8, assign: 2, returned: true},
+		{name: "Projeksiyon", category: "Sunum", initial: 2, assign: 1, returned: true},
+	}, []demoTask{
+		{"Sertifikaları düzenle", "Katılımcı, takım ve derece belgeleri.", users.OrgMali.ID, -354, models.TaskDone},
+		{"Malzemeleri depoya teslim et", "Zimmet listesiyle karşılaştır.", users.OrgGenel.ID, -353, models.TaskDone},
+	})
+}
+
+// seedEventBBudget devam eden etkinliğin gelir ve giderlerini yazar.
+func seedEventBBudget(ctx context.Context, eventID int64, now time.Time, users demoUsers) error {
+	orgCtx := asUser(ctx, users.OrgMali)
+	butce, bilgi := services.Butce{}, services.IstekBilgisi{}
+	lines := []struct {
+		kind, category, title, planned, actual, description string
+	}{
+		{models.FinanceIncome, "sponsorluk", "Sponsor desteği", "30000.00", "24000.00", "Sponsor katkısının ilk bölümü"},
+		{models.FinanceExpense, "yemek", "Yemek ve ikram", "14000.00", "8250.00", "İlk iki günün yemek gideri"},
+		{models.FinanceExpense, "ulasim", "Eğitmen ulaşımı", "3000.00", "1800.00", "Şehir dışından gelen eğitmen bileti"},
+	}
+	for _, l := range lines {
+		lineID, err := butce.SaveBudgetLine(orgCtx, eventID, 0, services.BudgetLineInput{
+			Kind: l.kind, Category: l.category, Title: l.title, PlannedAmount: l.planned, Currency: "TRY",
+		}, bilgi)
+		if err != nil {
+			return fmt.Errorf("bütçe kalemi: %w", err)
+		}
+		if _, err := butce.CreateEntry(orgCtx, eventID, services.FinanceEntryInput{
+			BudgetLineID: lineID, Amount: l.actual, OccurredOn: now.AddDate(0, 0, -2).Format(time.DateOnly), Description: l.description,
+		}, bilgi); err != nil {
+			return fmt.Errorf("bütçe kaydı: %w", err)
+		}
+	}
+	return nil
 }

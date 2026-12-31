@@ -344,6 +344,7 @@ const publishedJamResultsSQL = `e.status IN ('published', 'archived') AND e.visi
 func (Jam) PublicJamLinks(ctx context.Context, slug string) (struct {
 	Results bool `json:"results"`
 	Jury    bool `json:"jury"`
+	Albums  bool `json:"albums"`
 }, error) {
 	var userID int64
 	if user := models.CurrentUser(ctx); user != nil {
@@ -352,10 +353,11 @@ func (Jam) PublicJamLinks(ctx context.Context, slug string) (struct {
 	return db.SelectOne[struct {
 		Results bool `json:"results"`
 		Jury    bool `json:"jury"`
+		Albums  bool `json:"albums"`
 	}](ctx, `SELECT (`+publishedJamResultsSQL+`) AS results, EXISTS (
 		SELECT 1 FROM event_memberships m JOIN users u ON u.id = m.user_id
 		WHERE m.event_id = e.id AND m.user_id = ? AND m.role = 'judge' AND m.revoked_at IS NULL AND u.is_active
-	) AS jury FROM events e WHERE e.slug = ?`, date.Now(ctx), userID, slug)
+	) AS jury, EXISTS (SELECT 1 FROM media_albums al WHERE al.event_id = e.id) AS albums FROM events e WHERE e.slug = ?`, date.Now(ctx), userID, slug)
 }
 
 func (Jam) PublicResults(ctx context.Context, slug string) (JamPublicResults, error) {

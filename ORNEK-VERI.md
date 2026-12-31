@@ -65,10 +65,11 @@ Tüm hesaplar aktif durumdadır ve tohumlama sırasında belirlenen tek demo par
 2. `org.mali@ornek.edu.tr` ile giriş yapıp `/yonetim/etkinlikler` üzerinden Etkinlik A'nın form sürümünü (`/form`) ve değerlendirme kriterlerini (`/kriterler`) inceleyin.
 3. `/basvurular` listesinde 3 başvuruyu gösterin; `Beren Koç` başvurusunun puanlanmış ve not eklenmiş detayını açın.
 4. `Emir Acar` başvurusuna canlı olarak puan ve not ekleyip ağırlıklı toplamın güncellendiğini gösterin.
-5. Çıkış yapıp kamuya açık `/etkinlikler/baun-game-jam-2026-guz/basvuru` sayfasından yeni başvuru erişim akışını gösterin.
+5. Çıkış yapıp kamuya açık `/etkinlikler/baun-game-jam-2026-guz/basvuru` sayfasında `@ornek.edu.tr` uzantılı bir adres yazın; demo ortamında doğrulama bağlantısı ekranda çıkar, başvuru formu onunla açılır.
+6. `basvuran1@ornek.edu.tr` ile giriş yapın; gönderilmiş başvurusu, durumu ve transkripti salt okunur açılır.
 
 ### Etkinlik B — Eğitim / Yarışma Aşamasında (`baun-game-jam-2026-bahar`)
-**Durum:** Yayında (`published`), kabul tamamlanmış (24 katılımcı), 2 tamamlanmış eğitim, bağlantılı materyaller, kapalı yoklama oturumları, hakediş tarifeleri ve onaylı hakedişler, 6 takım, açıklanmış tema (*"Zamanın Kıyısında"*), görev/devlog/destek, tarayıcıda oynanan 2 teslim edilmiş oyun (*Kum Saati Kaçışı*, *Kuzeyin Yankısı*), jüri atamaları (1'i taslak), duyuru ve medya duvarı.
+**Durum:** Yayında (`published`), kabul tamamlanmış (24 katılımcı), 2 tamamlanmış eğitim, bağlantılı materyaller, kapalı yoklama oturumları, hakediş tarifeleri ve onaylı hakedişler, 6 takım, açıklanmış tema (*"Zamanın Kıyısında"*), görev/devlog/destek, tarayıcıda oynanan 2 teslim edilmiş oyun (*Kum Saati Kaçışı*, *Kuzeyin Yankısı*), jüri atamaları (1'i taslak), duyuru, medya duvarı, "Kamp günleri" albümü, bütçe kalemleri, envanter zimmetleri ve organizatör görevleri.
 
 1. `egitmen@ornek.edu.tr` ile `/etkinlikler/baun-game-jam-2026-bahar/kamp` sayfasında tamamlanan eğitimleri, bağlantılı materyalleri, soru-cevabı ve kapalı yoklama kayıtlarını gösterin; `/kamp/hakedisim` ekranında onaylı hakedişi açın.
 2. `katilimci01@ornek.edu.tr` ile `/etkinlikler/baun-game-jam-2026-bahar/takim` ve `/oyun` sayfalarında takım görevlerini, devlog'u ve teslim edilmiş jüri sürümünü (*Kum Saati Kaçışı*) gösterin.

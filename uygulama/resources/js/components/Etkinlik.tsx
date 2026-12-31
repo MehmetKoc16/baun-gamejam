@@ -5,6 +5,8 @@ import { TarihSaatAlani } from './TarihSaatAlani';
 export const management = '/yonetim/etkinlikler';
 export const statuses = { draft: 'Taslak', published: 'Yayında', archived: 'Arşivlendi' };
 export const kategoriAdlari: Record<string, string> = { programci: 'Programcı', tasarimci: 'Tasarımcı', ses: 'Ses' };
+// Kategoriler etkinlik ayarından gelir; listede olmayan ad yazıldığı gibi görünür.
+export const kategoriAdi = (anahtar: string) => kategoriAdlari[anahtar] ?? anahtar;
 
 export const dates = {
     application_opens_at: 'Başvuru açılışı',

@@ -1,5 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
-import { EventErrors, management, type ManagedEvent } from '../../components/Etkinlik';
+import { kategoriAdi, EventErrors, management, type ManagedEvent } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
 
@@ -46,6 +46,8 @@ function outcomeLabel(outcome: string, waitlistPosition: number | null): string 
     }
 }
 
+const oncelikAdlari: Record<string, string> = { onceki_ret: 'Önceki etkinlikte reddedilenler', oncelikli_sinif: 'Öncelikli sınıflar', puan: 'Puan' };
+
 export default function Secim({ proposal }: { proposal: SelectionProposal }) {
     const { event } = proposal;
     const base = `${management}/${event.id}`;
@@ -62,7 +64,7 @@ export default function Secim({ proposal }: { proposal: SelectionProposal }) {
                 <p>
                     Aktif kriter sürümü: <strong>{proposal.active_rubric > 0 ? `v${proposal.active_rubric}` : 'Yok'}</strong>
                     {' · '}Yedek sınırı: <strong>{proposal.waitlist_limit}</strong>
-                    {' · '}Öncelik sırası: <strong>{(proposal.priority_order ?? []).join(' → ')}</strong>
+                    {' · '}Öncelik sırası: <strong>{(proposal.priority_order ?? []).map((o) => oncelikAdlari[o] ?? o).join(' → ')}</strong>
                 </p>
                 {!proposal.selection_open && (
                     <p className="text-uyari">
@@ -88,7 +90,7 @@ export default function Secim({ proposal }: { proposal: SelectionProposal }) {
                         return (
                             <section key={cat.category} className="space-y-3 border-t border-cizgi pt-4">
                                 <h2 className="text-lg font-semibold">
-                                    {cat.category} (Kontenjan: {cat.capacity})
+                                    {kategoriAdi(cat.category)} (Kontenjan: {cat.capacity})
                                 </h2>
                                 {items.length === 0 ? (
                                     <p className="text-sm text-ikincil">Bu kategoride gönderilmiş başvuru yok.</p>

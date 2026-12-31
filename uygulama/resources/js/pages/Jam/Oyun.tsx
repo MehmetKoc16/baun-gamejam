@@ -76,6 +76,10 @@ const assetTypeLabels: Record<string, string> = {
     html5: 'HTML5 web paketi (.zip, kökte index.html, ≤15 MB)',
 };
 
+const dosyaAdlari: Record<string, string> = {
+    cover: 'Kapak', screenshot: 'Ekran görüntüsü', source: 'Kaynak kod', build: 'Oyun derlemesi', html5: 'Web oyunu',
+};
+
 function formatDate(iso: string, timeZone: string): string {
     try {
         return new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeStyle: 'short', timeZone }).format(new Date(iso));
@@ -104,9 +108,14 @@ export default function Oyun({ page, jury_feedback }: {
     const playable = Boolean(page.draft && (page.draft.download_url || page.draft.assets.some((a) => a.asset_type === 'build' || a.asset_type === 'html5')));
     const juryVersion = page.versions.find((v) => v.is_jury_submission);
     const latestNo = Math.max(0, ...page.versions.map((v) => v.version_no));
+    const durum = page.game_status === 'published' ? 'Yayında'
+        : juryVersion ? `Teslim edildi, jüri v${juryVersion.version_no} sürümünü görecek`
+        : latestNo ? 'Teslim edildi, jüri sürümü seçilmedi'
+        : page.game_id ? 'Taslak, henüz teslim edilmedi' : 'Henüz taslak oluşturulmadı';
 
     return (
-        <Shell title={`${page.team_name} — Oyun Teslimi`}>
+        <Shell title="Oyun teslimi" sekme={`${page.team_name} — Oyun teslimi`}
+            meta={<Link href={`/etkinlikler/${page.event.slug}/takim/${page.team_id}`}>← {page.team_name}</Link>}>
             {jury_feedback.length > 0 && (
                 <section className="space-y-2 rounded-lg border border-cizgi bg-kart p-4">
                     <h2 className="font-semibold">Jüri geri bildirimleri</h2>
@@ -128,7 +137,7 @@ export default function Oyun({ page, jury_feedback }: {
 
             <section className="rounded-lg border border-cizgi bg-kart p-4 text-sm space-y-1">
                 <p>Teslim son tarihi: <strong>{formatDate(page.effective_submission_deadline, page.time_zone)}</strong></p>
-                <p>Durum: <strong>{page.game_status === 'published' ? 'Yayında' : page.game_id ? 'Taslak / Teslim sürecinde' : 'Henüz taslak oluşturulmadı'}</strong></p>
+                <p>Durum: <strong>{durum}</strong></p>
                 {!page.can_submit && page.is_participant && (
                     <p className="text-hata">Teslim penceresi şu anda kapalı (son tarih geçmiş veya etkinlik teslim için açık değil).</p>
                 )}
@@ -236,7 +245,7 @@ export default function Oyun({ page, jury_feedback }: {
                                     {page.draft.assets.map((a) => (
                                         <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                                             <span>
-                                                <strong>{a.asset_type}</strong> · <a className="underline" href={a.url}>{a.original_filename || `dosya-${a.id}`}</a>
+                                                <strong>{dosyaAdlari[a.asset_type] ?? a.asset_type}</strong> · <a className="underline" href={a.url}>{a.original_filename || `dosya-${a.id}`}</a>
                                             </span>
                                             <Form action={`${base}/dosyalar/${a.id}`} method="delete">
                                                 {({ processing }) => (
@@ -318,7 +327,7 @@ export default function Oyun({ page, jury_feedback }: {
                                 {v.assets.length > 0 && (
                                     <div className="flex flex-wrap gap-3 text-xs">
                                         {v.assets.map((a) => (
-                                            <a key={a.id} className="underline" href={a.url}>{a.asset_type}: {a.original_filename || `#${a.id}`}</a>
+                                            <a key={a.id} className="underline" href={a.url}>{dosyaAdlari[a.asset_type] ?? a.asset_type}: {a.original_filename || `#${a.id}`}</a>
                                         ))}
                                     </div>
                                 )}

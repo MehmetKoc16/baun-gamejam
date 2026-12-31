@@ -140,10 +140,17 @@ func AccessPage(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
+	_, ownApplication, err := services.From(r).Basvuru.AccountApplicant(r, event.ID)
+	if err != nil {
+		return respondError(err)
+	}
 	return inertia.Render("Basvuru/Giris", inertia.Props{
 		"event":        event,
 		"emailEnabled": len(domains) > 0,
+		"emailDomains": domains,
 		"windowOpen":   event.WindowOpen(r),
+		"hasOwn":       ownApplication,
+		"demo":         services.DemoOrtami(),
 	}).WithHeader("Cache-Control", "no-store")
 }
 
@@ -153,7 +160,7 @@ func RequestAccess(r *web.Request) *web.Response {
 	if err != nil {
 		return respondError(err)
 	}
-	err = services.From(r).Basvuru.RequestAccess(r, slug, form.Email)
+	demoLink, err := services.From(r).Basvuru.RequestAccess(r, slug, form.Email)
 	if errors.Is(err, services.ErrApplicationEmailDisabled) {
 		return web.Invalid("email", err.Error())
 	}
@@ -163,7 +170,11 @@ func RequestAccess(r *web.Request) *web.Response {
 	if err != nil {
 		slog.ErrorContext(r, "Başvuru doğrulama isteği işlenemedi")
 	}
-	inertia.Flash(r, "notice", accessRequestedNotice)
+	if demoLink != "" {
+		inertia.Flash(r, "demo_link", demoLink)
+	} else {
+		inertia.Flash(r, "notice", accessRequestedNotice)
+	}
 	if r.ExpectsJSON() {
 		return web.NoContent()
 	}
@@ -213,9 +224,16 @@ func Logout(r *web.Request) *web.Response {
 
 func Show(r *web.Request) *web.Response {
 	slug := r.PathValue("slug")
-	_, sess, denied := requireSessionForEvent(r, slug)
+	event, sess, denied := requireSessionForEvent(r, slug)
 	if denied != nil {
-		return denied
+		own, ok, err := services.From(r).Basvuru.AccountApplicant(r, event.ID)
+		if err != nil {
+			return respondError(err)
+		}
+		if !ok {
+			return denied
+		}
+		sess = own
 	}
 	workspace, err := services.From(r).Basvuru.Workspace(r, slug, sess)
 	if err != nil {
@@ -223,6 +241,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	return inertia.Render("Basvuru/Basvurum", inertia.Props{
 		"workspace": workspace,
+		"readOnly":  denied != nil,
 	}).WithHeader("Cache-Control", "no-store")
 }
 

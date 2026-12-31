@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { BosDurum, dugmeSiniflari, DurumRozeti, durumTonu, Kart, Uyari } from '../../components/Arayuz';
 import { AyarAlani } from '../../components/AyarAlani';
-import { EventErrors, EventFields, management, statuses, Submit, type ManagedEvent } from '../../components/Etkinlik';
+import { kategoriAdi, EventErrors, EventFields, management, statuses, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { EmailInput, inputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
 import { saatDilimiAyariniOku } from '../../components/zaman';
@@ -225,7 +225,7 @@ function Quotas({ base, readOnly, quotas }: { base: string; readOnly: boolean; q
                                     <>
                                         <input name="category" type="hidden" value={category} />
                                         <label className="block space-y-1.5">
-                                            <span>{category} · <span className="font-mono text-xs text-ikincil">{accepted_count} kabul</span></span>
+                                            <span>{kategoriAdi(category)} · <span className="font-mono text-xs text-ikincil">{accepted_count} kabul</span></span>
                                             <input className={inputClass} name="capacity" type="number" min={accepted_count} max={2147483647} defaultValue={capacity} readOnly={readOnly} required />
                                         </label>
                                         {!readOnly && <Submit processing={processing}>Kapasiteyi kaydet</Submit>}

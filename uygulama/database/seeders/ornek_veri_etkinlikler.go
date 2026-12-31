@@ -347,6 +347,12 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	if err := seedEventFAQs(ctx, eventID, users, demoFAQsB); err != nil {
 		return 0, err
 	}
+	if err := seedEventBOperations(ctx, eventID, now, users, teams); err != nil {
+		return 0, err
+	}
+	if err := seedEventBBudget(ctx, eventID, now, users); err != nil {
+		return 0, err
+	}
 	if err := seedEventLogistics(ctx, eventID, users, teams, dates.JamStartsAt, dates.SubmissionClosesAt); err != nil {
 		return 0, err
 	}
@@ -512,6 +518,33 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	cleanupB()
 	if err != nil {
 		return 0, err
+	}
+	albumID, err := svc.Sosyal.CreateAlbum(orgCtx, eventID, "Kamp günleri", "Eğitim kampı ve jam gecelerinden kareler.",
+		models.MediaVisibilityPublic, services.IstekBilgisi{})
+	if err != nil {
+		return 0, err
+	}
+	if err := svc.Sosyal.AddAlbumItem(orgCtx, eventID, albumID, postID, services.IstekBilgisi{}); err != nil {
+		return 0, err
+	}
+	for _, foto := range []struct{ file, caption string }{
+		{"foto-kale.jpg", "Sunumlardan önce son prova gecesi"},
+		{"foto-ada.jpg", "Kampın ilk günü, ekipler tanışıyor"},
+	} {
+		up, cleanup, err := demoImage(foto.file)
+		if err != nil {
+			return 0, err
+		}
+		fotoID, _, err := svc.Sosyal.CreatePost(orgCtx, demoSlugB, services.MediaPostInput{
+			Kind: models.MediaKindImage, Caption: foto.caption, Visibility: models.MediaVisibilityPublic, Upload: up,
+		}, services.IstekBilgisi{})
+		cleanup()
+		if err != nil {
+			return 0, err
+		}
+		if err := svc.Sosyal.AddAlbumItem(orgCtx, eventID, albumID, fotoID, services.IstekBilgisi{}); err != nil {
+			return 0, err
+		}
 	}
 	if err := svc.Sosyal.SetLike(asUser(ctx, users.Participants[0]), demoSlugB, postID, true); err != nil {
 		return 0, err
@@ -1040,6 +1073,9 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		return 0, err
 	}
 
+	if err := seedEventCOperations(ctx, eventID, now, users, teams); err != nil {
+		return 0, err
+	}
 	if err := seedEventFAQs(ctx, eventID, users, demoFAQsC); err != nil {
 		return 0, err
 	}

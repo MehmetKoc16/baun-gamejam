@@ -324,19 +324,23 @@ func TestMisafirYalnizYayindaVeAcikEtkinligiGorur(t *testing.T) {
 	}))
 	p := etkinlikOlustur(t, c, "ozel-yayin", "private")
 	a := etkinlikOlustur(t, c, "acik-arsiv", "public")
+	gizli := etkinlikOlustur(t, c, "ozel-arsiv", "private")
 	y := etkinlikOlustur(t, c, "acik-yayin", "public")
 	etkinlikRolVer(c, y, u.Email, "participant")
 	etkinlikDurum(c, p, "published")
 	etkinlikDurum(c, a, "published")
+	etkinlikDurum(c, gizli, "published")
 	arsivIcinZamanaGit(t, c, nil)
 	etkinlikDurum(c, a, "archived")
+	etkinlikDurum(c, gizli, "archived")
 	etkinlikDurum(c, y, "published")
 	guest := c.NewBrowser()
 	guest.Get("/etkinlikler").AssertOK().AssertInertia("Etkinlik/Liste").
 		AssertProp("user", nil).AssertProp("events.0.slug", "acik-yayin").AssertPropMissing("events.1")
-	for _, slug := range []string{draft.Slug, "ozel-yayin", "acik-arsiv", "bulunamayan"} {
+	for _, slug := range []string{draft.Slug, "ozel-yayin", "ozel-arsiv", "bulunamayan"} {
 		guest.Get("/etkinlikler/" + slug).AssertNotFound()
 	}
+	guest.Get("/etkinlikler/acik-arsiv").AssertRedirect("/arsiv/acik-arsiv")
 	guest.Get("/etkinlikler/acik-yayin").AssertOK().AssertInertia("Etkinlik/Detay").
 		AssertProp("event.name", "Örnek Game Jam acik-yayin").AssertProp("event.time_zone", "UTC").
 		AssertPropMissing("event.contact_details").AssertPropMissing("event.id").AssertPropMissing("event.copied_from_event_id")

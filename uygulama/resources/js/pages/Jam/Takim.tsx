@@ -1,6 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { dugmeSiniflari, type UyariTon } from '../../components/Arayuz';
-import { kategoriAdlari } from '../../components/Etkinlik';
+import { kategoriAdi } from '../../components/Etkinlik';
 import { kalanSureMetni, useSunucuSaati } from '../../components/GeriSayim';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
@@ -226,7 +226,7 @@ export default function Takim({ workspace }: { workspace: Workspace }) {
                                 </span>
                                 <span>
                                     <span className="block font-semibold">{m.public_name}</span>
-                                    {kategoriAdlari[m.category] ?? m.category}
+                                    {kategoriAdi(m.category)}
                                 </span>
                             </li>
                         );

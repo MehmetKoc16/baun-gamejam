@@ -4,7 +4,7 @@ import { Shell } from '../../components/Kimlik';
 
 export default function Hakedisim({ report }: { report: PayoutReport }) {
     return (
-        <Shell title={`${report.event.name} — Hakedişim`}>
+        <Shell title="Hakedişim" sekme={`${report.event.name} — Hakedişim`} meta={<Link href={`/etkinlikler/${report.event.slug}`}>← {report.event.name}</Link>}>
             <Link className="text-sm underline" href={`/etkinlikler/${report.event.slug}/kamp`}>Kamp takvimi</Link>
             <section className="space-y-2">
                 <h2 className="text-lg font-semibold">Toplam hakedişim</h2>

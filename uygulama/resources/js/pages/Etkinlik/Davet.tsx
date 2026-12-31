@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Dugme, dugmeSiniflari, DurumRozeti, Kart, type RozetTon, Uyari } from '../../components/Arayuz';
-import { EventErrors } from '../../components/Etkinlik';
+import { kategoriAdi, EventErrors } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
 
@@ -120,7 +120,7 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                         <DurumRozeti ton={statusTones[invitation.status]}>
                             {statusLabels[invitation.status]}
                         </DurumRozeti>
-                        <DurumRozeti ton="bilgi">{invitation.category}</DurumRozeti>
+                        <DurumRozeti ton="bilgi">{kategoriAdi(invitation.category)}</DurumRozeti>
                     </div>
 
                     {showCountdown && (
@@ -153,7 +153,7 @@ export default function Davet({ invitation }: { invitation: ParticipantInvitatio
                         </div>
                         <div className="grid gap-1 py-3 sm:grid-cols-2">
                             <dt className="text-[rgba(var(--murekkep-rgb),0.72)]">Kategori</dt>
-                            <dd className="font-medium text-gece-murekkep">{invitation.category}</dd>
+                            <dd className="font-medium text-gece-murekkep">{kategoriAdi(invitation.category)}</dd>
                         </div>
                         <div className="grid gap-1 py-3 sm:grid-cols-2">
                             <dt className="text-[rgba(var(--murekkep-rgb),0.72)]">Durum</dt>

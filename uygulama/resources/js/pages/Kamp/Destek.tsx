@@ -44,7 +44,7 @@ export default function Destek({ queue }: { queue: QueueData }) {
     const readOnly = queue.event.status === 'archived';
 
     return (
-        <Shell title={`${queue.event.name} — Eğitmen Destek Talepleri`}>
+        <Shell title="Eğitmen Destek Talepleri" sekme={`${queue.event.name} — Eğitmen Destek Talepleri`} meta={<Link href={`/etkinlikler/${queue.event.slug}`}>← {queue.event.name}</Link>}>
             <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link className="underline" href={`/etkinlikler/${queue.event.slug}/kamp`}>Eğitim kampı</Link>
                 {queue.is_organizer && (

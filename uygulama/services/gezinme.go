@@ -62,6 +62,19 @@ func Navigation(ctx context.Context, user *models.User) ([]NavItem, error) {
 		items = append(items, NavItem{Href: teamURL, Label: "Takımım"})
 	}
 
+	// Kabul edilip katılımcı olan kişinin işi artık kamp ve takımdır; başvurusu menüde yer tutmaz.
+	applied, err := db.Select[string](ctx, `SELECT e.slug FROM applications a JOIN students s ON s.id = a.student_id
+		JOIN events e ON e.id = a.event_id AND e.status = 'published' AND e.visibility = 'public'
+		WHERE s.user_id = ? AND a.status = 'submitted' AND NOT EXISTS (SELECT 1 FROM event_memberships m
+			WHERE m.event_id = e.id AND m.user_id = s.user_id AND m.role = 'participant' AND m.revoked_at IS NULL)
+		ORDER BY e.jam_starts_at DESC, e.id DESC LIMIT 1`, user.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, slug := range applied {
+		items = append(items, NavItem{Href: eventPath(slug, "basvurum"), Label: "Başvurum"})
+	}
+
 	roles, err := db.Select[struct {
 		Role string
 		Slug string

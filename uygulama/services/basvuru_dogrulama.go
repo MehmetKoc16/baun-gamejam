@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -17,6 +18,8 @@ import (
 	"go.laravel.com/db"
 	laravelmail "go.laravel.com/mail"
 	"go.laravel.com/web"
+
+	"app/models"
 )
 
 const (
@@ -89,27 +92,36 @@ func (Basvuru) AllowedEmailDomains(ctx context.Context, eventID int64) ([]string
 	return clean, nil
 }
 
-func (b Basvuru) RequestAccess(ctx context.Context, slug, rawEmail string) error {
+// DemoOrtami, veritabanı her açılışta örnek veriyle baştan kurulan (DEMO_SIFIRLA) gösterim
+// ortamını bildirir. Gerçek kayıt tutan bir kurulumda bu değer hiçbir zaman açık olmaz.
+func DemoOrtami() bool {
+	return os.Getenv("DEMO_SIFIRLA") == "true"
+}
+
+// RequestAccess tek kullanımlık başvuru bağlantısını e-postayla gönderir. Dönen yol yalnız e-postanın
+// dışarı çıkmadığı demo ortamında doludur; bir hesaba ait adreste (hesabın kendisi değilse) boş kalır.
+func (b Basvuru) RequestAccess(ctx context.Context, slug, rawEmail string) (string, error) {
 	event, err := b.findPublicEvent(ctx, slug)
 	if err != nil {
-		return err
+		return "", err
 	}
 	domains, err := b.AllowedEmailDomains(ctx, event.ID)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if len(domains) == 0 {
-		return ErrApplicationEmailDisabled
+		return "", ErrApplicationEmailDisabled
 	}
 
 	email := NormalizeEmail(rawEmail)
 	_, domain, ok := strings.Cut(email, "@")
 	if !ok || !slices.Contains(domains, domain) {
 		// Alan adı izinli değilse sessizce dön; yanıt her durumda aynı kalır.
-		return nil
+		return "", nil
 	}
 
-	return db.Transaction(ctx, func(tx context.Context) error {
+	var path string
+	err = db.Transaction(ctx, func(tx context.Context) error {
 		var raw [32]byte
 		if _, err := rand.Read(raw[:]); err != nil {
 			return err
@@ -123,11 +135,44 @@ func (b Basvuru) RequestAccess(ctx context.Context, slug, rawEmail string) error
 		}
 
 		base := strings.TrimRight(config.From(tx).App.URL, "/")
-		link := base + "/etkinlikler/" + event.Slug + "/basvuru/dogrula#" + token
-		msg := ApplicantAccessMail{EventName: event.Name, Link: link}
+		path = "/etkinlikler/" + event.Slug + "/basvuru/dogrula#" + token
+		msg := ApplicantAccessMail{EventName: event.Name, Link: base + path}
 		queueCtx := db.From(tx).AsCommitted().Context(tx)
 		return laravelmail.To(laravelmail.Addr(email)).OnConnection(IdentityQueue).Queue(queueCtx, msg)
 	})
+	if err != nil || !DemoOrtami() {
+		return "", err
+	}
+	owned, err := emailBelongsToOtherAccount(ctx, email)
+	if err != nil || owned {
+		return "", err
+	}
+	return path, nil
+}
+
+func emailBelongsToOtherAccount(ctx context.Context, email string) (bool, error) {
+	var viewer int64
+	if user := models.CurrentUser(ctx); user != nil {
+		viewer = user.ID
+	}
+	return db.SelectOne[bool](ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE email = ? AND id <> ?)
+		OR EXISTS (SELECT 1 FROM students WHERE university_email = ? AND user_id IS NOT NULL AND user_id <> ?)`,
+		email, viewer, email, viewer)
+}
+
+// AccountApplicant oturum açmış kullanıcının hesabına bağlı başvuruyu bulur; yalnız okuma içindir.
+func (Basvuru) AccountApplicant(ctx context.Context, eventID int64) (ApplicantSession, bool, error) {
+	user := models.CurrentUser(ctx)
+	if user == nil {
+		return ApplicantSession{}, false, nil
+	}
+	rows, err := db.Select[ApplicantSession](ctx, `SELECT a.event_id, s.id AS student_id, s.university_email, 0::bigint AS expires_at
+		FROM students s JOIN applications a ON a.student_id = s.id
+		WHERE s.user_id = ? AND a.event_id = ?`, user.ID, eventID)
+	if err != nil || len(rows) == 0 {
+		return ApplicantSession{}, false, err
+	}
+	return rows[0], true, nil
 }
 
 func (b Basvuru) ConsumeAccess(r *web.Request, slug, token string) (ApplicantSession, error) {

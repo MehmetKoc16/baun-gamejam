@@ -81,6 +81,19 @@ func TestOrnekVeriTohumlayiciAkisVeIdempotency(t *testing.T) {
 		t.Errorf("etkinlik B taslak jüri değerlendirmesi = %d (err=%v), >0 olmalı", draftEvalB, err)
 	}
 
+	// Yönetim sayfaları boş açılmasın: envanter, görev, bütçe ve albüm örnekleri.
+	for _, table := range []string{"inventory_items", "organizer_tasks"} {
+		for _, id := range []int64{evA.ID, evB.ID, evC.ID} {
+			client.AssertDatabaseHas(table, db.Values{"event_id": id})
+		}
+	}
+	client.AssertDatabaseHas("budget_lines", db.Values{"event_id": evB.ID})
+	client.AssertDatabaseHas("media_albums", db.Values{"event_id": evB.ID, "visibility": "public"})
+
+	// Arşivlenen etkinliğin eski adresi arşiv sayfasına gider; olmayan adres 404 kalır.
+	client.Get("/etkinlikler/baun-game-jam-2025-kis").AssertRedirect("/arsiv/baun-game-jam-2025-kis")
+	client.Get("/etkinlikler/olmayan-etkinlik").AssertNotFound()
+
 	// 2. Demo rol hesaplarının sayısı (35 @ornek.edu.tr hesabı).
 	demoUserCount, err := db.SelectOne[int](ctx, `SELECT COUNT(*)::int FROM users WHERE email LIKE '%@ornek.edu.tr' AND is_active`)
 	if err != nil {

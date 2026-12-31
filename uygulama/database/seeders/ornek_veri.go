@@ -449,6 +449,9 @@ func seedEventA(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	if err := svc.Etkinlik.Transition(orgCtx, eventID, models.EventPublished); err != nil {
 		return 0, err
 	}
+	if err := seedEventAOperations(ctx, eventID, now, users); err != nil {
+		return 0, err
+	}
 	if err := seedEventFAQs(ctx, eventID, users, demoFAQsA); err != nil {
 		return 0, err
 	}

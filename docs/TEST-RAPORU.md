@@ -1,12 +1,12 @@
 # Test Raporu
 
-28 Aralık 2026 (dosya ölçümü ve yeniden koşu 30 Aralık), yerel makine (Windows 11, Go 1.27.3, PostgreSQL 18.7). Sonuçlar o anki çalışma ağacına aittir.
+28 Aralık 2026 (dosya ölçümü 30 Aralık, özellik ve tarayıcı testlerinin yeniden koşusu 31 Aralık), yerel makine (Windows 11, Go 1.27.3, PostgreSQL 18.7). Sonuçlar o anki çalışma ağacına aittir.
 
 ## Test türleri
 
 | Tür | Yer | Sayı | Sonuç |
 |---|---|---|---|
-| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 235 | Hepsi geçti |
+| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 238 | Hepsi geçti |
 | Birim | `uygulama/services` | 6 | Hepsi geçti |
 | Uçtan uca tarayıcı | `uygulama/tests/e2e/akislar.py` | 12 akış | 12 geçti |
 | Yük ve yazma yarışı | `perf/go/main.go` | 7 sayfa × 4 basamak, 1 yarış | Hata yok |

@@ -72,7 +72,7 @@ export default function Takvim({ schedule }: { schedule: CampSchedule }) {
     const campBase = `/etkinlikler/${event.slug}/kamp`;
 
     return (
-        <Shell title={`${event.name} — Eğitim kampı takvimi`}>
+        <Shell title="Eğitim kampı takvimi" sekme={`${event.name} — Eğitim kampı takvimi`} meta={<Link href={`/etkinlikler/${event.slug}`}>← {event.name}</Link>}>
             <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link className="underline" href={`/etkinlikler/${event.slug}`}>Etkinlik sayfası</Link>
                 {schedule.is_participant && (

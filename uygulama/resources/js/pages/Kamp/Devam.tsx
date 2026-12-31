@@ -66,7 +66,7 @@ export default function Devam({ attendance }: { attendance: ParticipantAttendanc
     const sessions = attendance.sessions ?? [];
 
     return (
-        <Shell title={`${event.name} — Devam durumum`}>
+        <Shell title="Devam durumum" sekme={`${event.name} — Devam durumum`} meta={<Link href={`/etkinlikler/${event.slug}`}>← {event.name}</Link>}>
             <div className="flex flex-wrap items-center gap-4 text-sm">
                 <Link className="underline" href={`/etkinlikler/${event.slug}/kamp`}>Kamp takvimine dön</Link>
                 <Link className="underline" href={`/etkinlikler/${event.slug}`}>Etkinlik sayfası</Link>

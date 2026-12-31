@@ -1,5 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
-import { EventErrors, management, Submit, type ManagedEvent } from '../../components/Etkinlik';
+import { kategoriAdi, EventErrors, management, Submit, type ManagedEvent } from '../../components/Etkinlik';
 import { Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
 
@@ -117,7 +117,7 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
                             <tbody className="divide-y divide-cizgi">
                                 {categories.map((cat) => (
                                     <tr key={cat.category}>
-                                        <td className="py-2 pr-4 font-medium">{cat.category}</td>
+                                        <td className="py-2 pr-4 font-medium">{kategoriAdi(cat.category)}</td>
                                         <td className="py-2 pr-4">{cat.capacity}</td>
                                         <td className="py-2 pr-4">{cat.accepted_count}</td>
                                         <td className="py-2 pr-4">{cat.pending_count}</td>
@@ -159,7 +159,7 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
                                                     {inv.full_name}
                                                 </Link>
                                             </td>
-                                            <td className="py-2 pr-4">{inv.category}</td>
+                                            <td className="py-2 pr-4">{kategoriAdi(inv.category)}</td>
                                             <td className="py-2 pr-4">{invitationStatusLabel[inv.status]}</td>
                                             <td className="py-2 pr-4">{formatDate(inv.expires_at)}</td>
                                             <td className="py-2 pr-4">

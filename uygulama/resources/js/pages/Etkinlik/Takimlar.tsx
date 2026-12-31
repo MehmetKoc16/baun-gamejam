@@ -1,6 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { AyarAlani } from '../../components/AyarAlani';
-import { management } from '../../components/Etkinlik';
+import { kategoriAdi, management } from '../../components/Etkinlik';
 import { buttonClass, Errors, inputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
 
@@ -92,7 +92,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                     Mevcut katılımcılar:{' '}
                     {Object.keys(overview.category_counts).length === 0
                         ? 'Henüz aktif katılımcı yok.'
-                        : Object.entries(overview.category_counts).map(([cat, cnt]) => `${cat}: ${cnt}`).join(' · ')}
+                        : Object.entries(overview.category_counts).map(([cat, cnt]) => `${kategoriAdi(cat)}: ${cnt}`).join(' · ')}
                 </p>
                 {!readOnly && (
                     <Form action={`${base}/takimlar/onizleme`} method="post" className="space-y-4">
@@ -150,7 +150,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                     <li key={m.id} className="space-y-2 py-2">
                                         <div className="flex justify-between">
                                             <span>{m.public_name}</span>
-                                            <span className="text-ikincil">{m.category}</span>
+                                            <span className="text-ikincil">{kategoriAdi(m.category)}</span>
                                         </div>
                                         {!readOnly && (
                                             <div className="flex flex-wrap gap-2">
@@ -191,7 +191,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                             <select name="user_id" aria-label={`${team.name} takımına eklenecek katılımcı`} className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
                                                 <option value="">Boşta katılımcı ekle</option>
                                                 {overview.unassigned_participants.map((u) => (
-                                                    <option key={u.user_id} value={u.user_id}>{u.public_name} ({u.category})</option>
+                                                    <option key={u.user_id} value={u.user_id}>{u.public_name} ({kategoriAdi(u.category)})</option>
                                                 ))}
                                             </select>
                                             <input name="reason" aria-label={`${team.name} takımına ekleme gerekçesi`} placeholder="Ekleme gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
@@ -258,7 +258,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                                         <div key={t.index} className="rounded bg-zemin p-2">
                                             <p className="font-medium">{t.name}</p>
                                             <ul className="text-xs text-ikincil">
-                                                {t.members.map((m) => <li key={m.user_id}>{m.public_name} ({m.category})</li>)}
+                                                {t.members.map((m) => <li key={m.user_id}>{m.public_name} ({kategoriAdi(m.category)})</li>)}
                                             </ul>
                                         </div>
                                     ))}
@@ -286,7 +286,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                             {overview.missing_inputs.map((row) => (
                                 <tr key={row.user_id}>
                                     <td className="py-2">{row.public_name}</td>
-                                    <td className="py-2">{row.category}</td>
+                                    <td className="py-2">{kategoriAdi(row.category)}</td>
                                     <td className="py-2">{row.submitted_count} / {row.required_count}</td>
                                     <td className="py-2 font-medium">{row.missing_count}</td>
                                 </tr>
@@ -301,7 +301,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                 <ul className="divide-y divide-cizgi text-sm">
                     {overview.member_history.map((h) => (
                         <li key={h.id} className="py-2">
-                            <strong>{h.public_name}</strong> ({h.category}) · {h.team_name} ·{' '}
+                            <strong>{h.public_name}</strong> ({kategoriAdi(h.category)}) · {h.team_name} ·{' '}
                             {h.left_at ? `Ayrıldı (${h.departure_reason})` : 'Aktif'} · İşleyen: {h.changed_by_name}
                         </li>
                     ))}

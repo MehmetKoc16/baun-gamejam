@@ -1,6 +1,7 @@
 import { Form, Link, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 import { Dugme, dugmeSiniflari, DurumRozeti, durumTonu, Kart, type RozetTon, Uyari } from '../../components/Arayuz';
+import { kategoriAdi } from '../../components/Etkinlik';
 import { Errors, kamusalButtonClass, kamusalInputClass, Shell } from '../../components/Kimlik';
 import { OnayDugmesi } from '../../components/OnayDugmesi';
 import { YuklemeDurumu } from '../../components/YuklemeDurumu';
@@ -66,8 +67,10 @@ function initialAnswers(app: ApplicationDetail | null): Record<string, unknown> 
     return out;
 }
 
-export default function Basvurum({ workspace }: { workspace: Workspace }) {
-    const { event, window_open: windowOpen, application: app, email } = workspace;
+export default function Basvurum({ workspace, readOnly }: { workspace: Workspace; readOnly: boolean }) {
+    const { event, application: app, email } = workspace;
+    // Hesapla açılan görünüm yalnız okunur; değişiklik e-posta doğrulaması ister.
+    const windowOpen = workspace.window_open && !readOnly;
     const faculties = workspace.faculties ?? [];
     const categories = workspace.categories ?? [];
     const fields = workspace.form_version?.fields ?? [];
@@ -126,7 +129,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
             zone="liman"
             title="Başvurum"
             sekme={`${event.name} — Başvurum`}
-            description="Başvuru bilgilerinizi doldurun, güncelleyin ve durumunuzu buradan takip edin."
+            description={readOnly ? 'Başvurunuzun durumunu ve gönderdiğiniz bilgileri buradan takip edin.' : 'Başvuru bilgilerinizi doldurun, güncelleyin ve durumunuzu buradan takip edin.'}
             meta={
                 <>
                     <Link
@@ -144,8 +147,8 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0 space-y-2.5">
                         <div className="flex flex-wrap items-center gap-2">
-                            <DurumRozeti ton={windowOpen ? 'basari' : 'uyari'}>
-                                {windowOpen ? 'Başvuru penceresi açık' : 'Başvuru penceresi kapalı'}
+                            <DurumRozeti ton={workspace.window_open ? 'basari' : 'uyari'}>
+                                {workspace.window_open ? 'Başvuru penceresi açık' : 'Başvuru penceresi kapalı'}
                             </DurumRozeti>
                             {app && (
                                 <DurumRozeti ton={applicationStatusTone(app.status)}>
@@ -159,7 +162,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                             )}
                         </div>
                         <p className="break-all text-sm text-[rgba(var(--murekkep-rgb),0.82)]">
-                            Doğrulanan e-posta:{' '}
+                            {readOnly ? 'E-posta' : 'Doğrulanan e-posta'}:{' '}
                             <strong className="font-mono font-semibold text-gece-murekkep">{email}</strong>
                         </p>
                     </div>
@@ -172,18 +175,20 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                                 Transkriptimi indir
                             </a>
                         )}
-                        <Form action={`${base}/basvuru/cikis`} method="post">
+                        {readOnly ? workspace.window_open && (
+                            <Link className={dugmeSiniflari('ikincil', 'sm', '', true)} href={`${base}/basvuru`}>Düzenlemek için e-postanızı doğrulayın</Link>
+                        ) : <Form action={`${base}/basvuru/cikis`} method="post">
                             {({ processing }) => (
                                 <Dugme type="submit" variant="ikincil" size="sm" disabled={processing}>
                                     Başvuru oturumunu kapat
                                 </Dugme>
                             )}
-                        </Form>
+                        </Form>}
                     </div>
                 </div>
             </Kart>
 
-            {!windowOpen && (
+            {!workspace.window_open && (
                 <Uyari ton="uyari">
                     Başvuru penceresi kapalı olduğu için başvuru oluşturulamaz veya değiştirilemez.
                 </Uyari>
@@ -300,7 +305,7 @@ export default function Basvurum({ workspace }: { workspace: Workspace }) {
                                     >
                                         <option value="">Kategori seçin</option>
                                         {categories.map((c) => (
-                                            <option key={c} value={c}>{c}</option>
+                                            <option key={c} value={c}>{kategoriAdi(c)}</option>
                                         ))}
                                     </select>
                                 </label>

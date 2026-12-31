@@ -124,6 +124,9 @@ type AuditEntry struct {
 	ActorUserID  *int64    `json:"actor_user_id"`
 	ResourceID   *int64    `json:"resource_id"`
 	EventID      *int64    `json:"event_id"`
+	ActorName    *string   `json:"actor_name"`
+	TargetName   *string   `json:"target_name"`
+	EventName    *string   `json:"event_name"`
 	Action       string    `json:"action"`
 	ResourceType string    `json:"resource_type"`
 	BeforeState  *string   `json:"before_state"`
@@ -137,7 +140,10 @@ const AuditPageSize = 25
 
 func (Kimlik) AuditEntries(ctx context.Context, userID, beforeID int64, action string) ([]AuditEntry, error) {
 	q := db.Table("audit_logs").Select("id", "actor_user_id", "resource_id", "event_id", "action", "resource_type", "user_agent", "occurred_at").
-		SelectRaw("before_state::text AS before_state, after_state::text AS after_state, host(ip_address) AS ip_address")
+		SelectRaw(`before_state::text AS before_state, after_state::text AS after_state, host(ip_address) AS ip_address,
+			(SELECT name FROM users WHERE id = audit_logs.actor_user_id) AS actor_name,
+			(SELECT name FROM users WHERE id = audit_logs.resource_id AND audit_logs.resource_type = 'user') AS target_name,
+			(SELECT name FROM events WHERE id = audit_logs.event_id) AS event_name`)
 	if userID > 0 {
 		q = q.WhereRaw("(actor_user_id = ? OR (event_id IS NULL AND resource_id = ?))", userID, userID)
 	}

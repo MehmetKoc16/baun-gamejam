@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { management, type EventSummary } from '../../components/Etkinlik';
+import { kategoriAdi, management, type EventSummary } from '../../components/Etkinlik';
 import { CubukGrafik, DisaAktarBaglantilari, Sayac, type GrafikSatiri } from '../../components/Grafik';
 import type { PayoutTotals } from '../../components/Hakedis';
 import { buttonClass, inputClass, Shell } from '../../components/Kimlik';
@@ -45,7 +45,7 @@ export default function Istatistik({ stats }: { stats: Stats }) {
                 <label className="space-y-1">Kategori
                     <select className={inputClass} name="kategori" defaultValue={stats.filter.category}>
                         <option value="">Tümü</option>
-                        {stats.categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                        {stats.categories.map((c) => <option key={c} value={c}>{kategoriAdi(c)}</option>)}
                     </select>
                 </label>
                 <label className="space-y-1">Fakülte
@@ -70,7 +70,7 @@ export default function Istatistik({ stats }: { stats: Stats }) {
                     <Sayac label="Reddedilen" value={a.rejected} />
                 </dl>
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <CubukGrafik title="Kategoriye göre başvuru" rows={stats.by_category} />
+                    <CubukGrafik title="Kategoriye göre başvuru" rows={stats.by_category.map((r) => ({ ...r, label: kategoriAdi(r.label) }))} />
                     <CubukGrafik title="Fakülteye göre başvuru" rows={stats.by_faculty} />
                     <CubukGrafik title="Bölüme göre başvuru" rows={stats.by_department} />
                     <CubukGrafik title="Sınıfa göre başvuru" rows={stats.by_class} />

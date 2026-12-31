@@ -20,7 +20,7 @@ type PublicEventWithJam = PublicEvent & {
 
 export default function Detay({ event, jam_links, preview }: {
     event: PublicEventWithJam;
-    jam_links: { results: boolean; jury: boolean };
+    jam_links: { results: boolean; jury: boolean; albums: boolean };
     preview?: { base: string; published: boolean };
 }) {
     const dateFormat = { dateStyle: 'long', timeStyle: 'short' } as const;
@@ -67,7 +67,7 @@ export default function Detay({ event, jam_links, preview }: {
     const baglantilar = [
         ...(jam_links.results ? [{ path: 'sonuclar', label: 'Sonuçlar ve oyunlar' }] : []),
         { path: 'duvar', label: 'Paylaşım duvarı' },
-        { path: 'albumler', label: 'Fotoğraf albümleri' },
+        ...(jam_links.albums ? [{ path: 'albumler', label: 'Fotoğraf albümleri' }] : []),
     ];
 
     return (

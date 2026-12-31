@@ -784,6 +784,11 @@ func (Basvuru) ResolveTranscriptForDownload(r *web.Request, expectedEventID, app
 	if sess, ok := CurrentApplicantSession(r); ok && sess.EventID == row.EventID && sess.StudentID == row.StudentID {
 		return row.StorageKey, nil
 	}
+	if own, ok, err := (Basvuru{}).AccountApplicant(r, row.EventID); err != nil {
+		return "", err
+	} else if ok && own.StudentID == row.StudentID {
+		return row.StorageKey, nil
+	}
 
 	return "", sql.ErrNoRows
 }
