@@ -195,6 +195,9 @@ func ChangePassword(r *web.Request) *web.Response {
 	if errors.Is(err, services.ErrCurrentPassword) {
 		return web.Invalid("current_password", services.ErrCurrentPassword.Error())
 	}
+	if errors.Is(err, services.ErrSampleAccount) {
+		return web.Invalid("current_password", err.Error())
+	}
 	if err != nil {
 		return web.Fail(err)
 	}

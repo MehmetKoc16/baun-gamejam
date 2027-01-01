@@ -71,7 +71,7 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/cikis", kimlik.Logout)
 		route.Get("/parola-degistir", kimlik.PasswordPage)
-		route.Post("/parola-degistir", kimlik.ChangePassword)
+		route.Post("/parola-degistir", kimlik.ChangePassword).Middleware(middleware.ThrottlePerMinute(10))
 		route.Get("/panelim", kimlik.Home).Name("dashboard")
 		route.Get("/profil", kimlik.Profile)
 		route.Put("/profil", kimlik.UpdateProfile)

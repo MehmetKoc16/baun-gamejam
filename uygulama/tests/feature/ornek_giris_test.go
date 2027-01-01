@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
 
 	"app/models"
 	"app/services"
@@ -144,4 +145,75 @@ func TestOrnekHesaplarinHepsiOrnekVeriyleAcilir(t *testing.T) {
 		tarayici.Get("/panelim").AssertRedirect(ilkSayfa[h.Key])
 		tarayici.Get("/profil").AssertOK().AssertProp("profile.email", h.Email)
 	}
+}
+
+func TestOrnekHesaptaParolaDenenemez(t *testing.T) {
+	// NEDEN: Örnek hesapların parolası ortaktır; parolasız giren biri değiştirme sayfasında deneyerek
+	// bulabilirse hepsini ele geçirir. Gerçek hesapta da deneme sayısı sınırlı olmalı.
+	t.Setenv("DEMO_SIFIRLA", "true")
+	c := tests.New(t)
+	kullanici(t, c, "yonetici", true, true)
+	siradan := kullanici(t, c, "siradan", true, false)
+	c.PostJSON("/giris/ornek/yonetici", nil).AssertNoContent()
+	dogru := map[string]any{"current_password": eskiParola, "password": yeniParola}
+	c.PostJSON("/parola-degistir", dogru).AssertUnprocessable()
+	c.AssertDatabaseMissing("audit_logs", db.Values{"action": services.ParolaDegistirildi})
+
+	s := c.NewBrowser().WithIP("203.0.113.40")
+	girisYap(s, siradan.Email, eskiParola)
+	for range 10 {
+		s.PostJSON("/parola-degistir", map[string]any{"current_password": "yanlis-deneme", "password": yeniParola}).AssertUnprocessable()
+	}
+	s.PostJSON("/parola-degistir", dogru).AssertTooManyRequests()
+}
+
+func TestOrnekHesaplarinEtkinligiDemodaArsivlenemez(t *testing.T) {
+	// NEDEN: Yönetici tarihleri geçmişe alıp etkinliği arşivlerse eğitmen, jüri ve katılımcı
+	// hesapları boş sayfaya düşüyordu; arşiv geri alınamaz.
+	c := tests.New(t)
+	etkinlikAdmin(t, c)
+	juri := kullanici(t, c, "juri1", true, false)
+	siradan := kullanici(t, c, "siradan", true, false)
+	t.Setenv("DEMO_SIFIRLA", "true")
+	arsivle := func(slug, email string) int64 {
+		id := etkinlikOlustur(t, c, slug, "public")
+		etkinlikRolVer(c, id, email, models.EventJudge)
+		c.Post(etkinlikYolu(id)+"/durum", url.Values{"status": {models.EventPublished}}).AssertRedirect(etkinlikYolu(id))
+		f := etkinlikFormu(slug, "public")
+		for i, k := range []string{"application_opens_at", "application_closes_at", "training_starts_at", "training_ends_at",
+			"jam_starts_at", "submission_closes_at", "results_publish_at"} {
+			f.Set(k, fmt.Sprintf("2020-01-0%dT10:00:00+03:00", i+1))
+		}
+		c.Put(etkinlikYolu(id), f)
+		c.Post(etkinlikYolu(id)+"/durum", url.Values{"status": {models.EventArchived}})
+		return id
+	}
+	korunan := arsivle("ornekli", juri.Email)
+	c.AssertDatabaseHas("events", db.Values{"id": korunan, "status": models.EventPublished})
+	serbest := arsivle("orneksiz", siradan.Email)
+	c.AssertDatabaseHas("events", db.Values{"id": serbest, "status": models.EventArchived})
+}
+
+func TestDemodaToplamDepolamaSinirlanir(t *testing.T) {
+	// NEDEN: Herkes yönetici olabildiği için etkinlik kotası yükseltilip sunucunun diski doldurulabilirdi.
+	e := butceOrtamiHazirla(t, "demo-disk")
+	gorunum := e.base + "/gorunum"
+	logo := webtest.File{Field: "logo", Name: "logo.jpg", Content: medyaJPEG(t, 48, 48, 1, "")}
+	if _, err := db.Exec(e.c.Context(), `INSERT INTO event_settings (event_id, setting_key, value, updated_at)
+		VALUES (?, 'depolama_kotasi_mb', '{"etkinlik":10240,"takim":100,"kisi":50}', now())`, e.evID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(e.c.Context(), `INSERT INTO files (event_id, owner_user_id, storage_key, visibility, mime_type, size_bytes, sha256, created_at)
+		VALUES (?, ?, 'demo-disk/dolu.jpg', 'public', 'image/jpeg', ?, sha256('dolu'), now())`, e.evID, e.orgUser.ID, int64(1<<30)); err != nil {
+		t.Fatal(err)
+	}
+	form := temaFormu("#1e3a8a", "#ffffff", "#0f172a")
+	t.Setenv("DEMO_SIFIRLA", "true")
+	once := diskDosyaSayisi(t, e.c.Context())
+	e.org.From(gorunum).Upload(gorunum, form, logo).AssertRedirectBackWithErrors("logo")
+	if sonra := diskDosyaSayisi(t, e.c.Context()); sonra != once {
+		t.Fatalf("reddedilen dosya diskte kaldı: %d → %d", once, sonra)
+	}
+	t.Setenv("DEMO_SIFIRLA", "")
+	e.org.Upload(gorunum, form, logo).AssertRedirect(gorunum)
 }

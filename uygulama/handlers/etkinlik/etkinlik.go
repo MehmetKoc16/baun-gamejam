@@ -141,6 +141,11 @@ func StoreStatus(r *web.Request) *web.Response {
 		return respondError(err)
 	}
 	id := eventID(r)
+	if form.Status == models.EventArchived {
+		if err := services.From(r).Etkinlik.GuardArchive(r, id); err != nil {
+			return respondError(err)
+		}
+	}
 	if err := services.From(r).Etkinlik.Transition(r, id, form.Status); err != nil {
 		return respondError(err)
 	}

@@ -35,6 +35,9 @@ type fileRow struct {
 }
 
 func insertFile(tx context.Context, row fileRow, field string) (int64, error) {
+	if err := guardDemoStorage(tx, row.SizeBytes+row.ExpandedBytes, field); err != nil {
+		return 0, err
+	}
 	scope := row.QuotaScope
 	if scope == "" {
 		scope = quotaScopeEvent

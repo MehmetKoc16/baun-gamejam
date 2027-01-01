@@ -101,6 +101,10 @@ func (Kimlik) ChangePassword(r *web.Request, current, password string) error {
 		if err != nil {
 			return err
 		}
+		// Ortak hesapta parola denenemez: doğru tahmin öteki örnek hesapların parolasını da ele verirdi.
+		if sampleAccount(user.Email) {
+			return ErrSampleAccount
+		}
 		if !hash.Check(current, user.Password) {
 			return ErrCurrentPassword
 		}
@@ -171,7 +175,7 @@ type SessionRow struct {
 
 func (Kimlik) Sessions(ctx context.Context, userID int64, current string) ([]SessionRow, error) {
 	rows, err := activeSessionRows(ctx, userID).Select("id", "ip_address", "user_agent", "last_activity").
-		OrderByDesc("last_activity").OrderBy("id").Get[SessionRow](ctx)
+		OrderByRaw("id = ? DESC", current).OrderByDesc("last_activity").OrderBy("id").Limit(50).Get[SessionRow](ctx)
 	for i := range rows {
 		rows[i].Reference = sessionReference(rows[i].ID)
 		rows[i].Current = rows[i].ID == current

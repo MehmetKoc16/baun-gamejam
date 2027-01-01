@@ -16,7 +16,7 @@ export default function Oturumlar({ sessions, shared }: { sessions: Session[] | 
         <Shell
             title="Hesabım"
             description="Hesabınızın açık olduğu cihazlar."
-            actions={<Link className={dugmeSiniflari('ikincil', 'md')} href="/parola-degistir">Parola değiştir</Link>}
+            actions={!shared && <Link className={dugmeSiniflari('ikincil', 'md')} href="/parola-degistir">Parola değiştir</Link>}
         >
             {shared && (
                 <Uyari ton="bilgi">

@@ -118,3 +118,44 @@ func maskVisitorIP(address *string) *string {
 	}
 	return &masked
 }
+
+// GuardArchive örnek hesapların çalıştığı etkinliğin demoda arşivlenmesini önler: arşiv geri
+// alınamaz ve eğitmen, jüri, katılımcı hesapları sonraki açılışa kadar boş sayfaya düşerdi.
+// Yalnız web isteğinde çağrılır; örnek veri kendi arşivini servis üzerinden kurar.
+func (Etkinlik) GuardArchive(ctx context.Context, eventID int64) error {
+	var emails []string
+	for _, a := range SampleAccounts() {
+		emails = append(emails, a.Email)
+	}
+	if len(emails) == 0 {
+		return nil
+	}
+	used, err := db.SelectOne[bool](ctx, `SELECT EXISTS (SELECT 1 FROM event_memberships m JOIN users u ON u.id = m.user_id
+		WHERE m.event_id = ? AND m.revoked_at IS NULL AND m.role IN ('instructor', 'assistant_instructor', 'judge', 'participant')
+			AND u.email IN (?))`, eventID, db.In(emails))
+	if err != nil {
+		return err
+	}
+	if used {
+		return eventInput("status", "Demo sürümünde örnek hesapların görevli olduğu etkinlik arşivlenemez; arşivleme geri alınamaz.")
+	}
+	return nil
+}
+
+// Etkinlik kotası yöneticinin elindedir ve etkinlik sayısı sınırsızdır; herkesin yönetici olabildiği
+// demoda sunucu diskini dolduracak toplam ayrıca sınırlanır.
+var demoDepolamaSiniri int64 = 1 << 30
+
+func guardDemoStorage(ctx context.Context, incoming int64, field string) error {
+	if !DemoOrtami() {
+		return nil
+	}
+	used, err := db.SelectOne[int64](ctx, `SELECT COALESCE(SUM(size_bytes + expanded_bytes), 0)::bigint FROM files`)
+	if err != nil {
+		return err
+	}
+	if used+incoming > demoDepolamaSiniri {
+		return eventInput(field, "Demo sürümünün toplam depolama alanı doldu. Site yeniden açılınca sıfırlanır.")
+	}
+	return nil
+}
