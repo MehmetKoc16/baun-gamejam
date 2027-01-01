@@ -39,7 +39,7 @@ $env:DEMO_PAROLA = "BurayaGucluDemoParolasiYazin"; go run . migrate:fresh --seed
 
 ## 2. Demo Hesap Tablosu
 
-Tüm hesaplar aktif durumdadır ve tohumlama sırasında belirlenen tek demo parolası ile `/giris` üzerinden giriş yapar.
+Tüm hesaplar aktif durumdadır ve tohumlama sırasında belirlenen tek demo parolası ile `/giris` üzerinden giriş yapar. `DEMO_SIFIRLA=true` iken `/giris` sayfasındaki "Örnek hesapla gir" listesi 8 rolü parolasız açar: `yonetici`, `org.mali`, `egitmen`, `yardimci.egitmen`, `juri1`, `katilimci01`, `basvuran1`, `ziyaretci`.
 
 | Rol | Ad Soyad | E-posta | Hangi Etkinlikte Ne Görür? |
 | --- | --- | --- | --- |

@@ -1,5 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
-import { dugmeSiniflari } from '../../components/Arayuz';
+import { dugmeSiniflari, Uyari } from '../../components/Arayuz';
 import { buttonClass, Shell } from '../../components/Kimlik';
 
 type Session = {
@@ -10,7 +10,7 @@ type Session = {
     current: boolean;
 };
 
-export default function Oturumlar({ sessions }: { sessions: Session[] | null }) {
+export default function Oturumlar({ sessions, shared }: { sessions: Session[] | null; shared: boolean }) {
     const rows = sessions ?? [];
     return (
         <Shell
@@ -18,7 +18,12 @@ export default function Oturumlar({ sessions }: { sessions: Session[] | null }) 
             description="Hesabınızın açık olduğu cihazlar."
             actions={<Link className={dugmeSiniflari('ikincil', 'md')} href="/parola-degistir">Parola değiştir</Link>}
         >
-            {rows.some((row) => !row.current) && (
+            {shared && (
+                <Uyari ton="bilgi">
+                    Bu örnek hesabı aynı anda başka ziyaretçiler de kullanabilir. Onların oturumu kapatılamaz, IP adresleri kısaltılarak gösterilir.
+                </Uyari>
+            )}
+            {!shared && rows.some((row) => !row.current) && (
                 <Form method="post" action="/oturumlar/digerlerini-kapat">
                     {({ processing }) => (
                         <button className={buttonClass} type="submit" disabled={processing}>Diğer oturumları kapat</button>
@@ -35,11 +40,11 @@ export default function Oturumlar({ sessions }: { sessions: Session[] | null }) 
                             <p>IP adresi · {row.ip_address || 'Bilinmiyor'}</p>
                             <p>Son etkinlik · <time dateTime={row.last_activity}>{new Date(row.last_activity).toLocaleString('tr-TR')}</time></p>
                         </div>
-                        <Form method="delete" action={`/oturumlar/${row.reference}`}>
+                        {(!shared || row.current) && <Form method="delete" action={`/oturumlar/${row.reference}`}>
                             {({ processing }) => (
                                 <button className={buttonClass} type="submit" disabled={processing}>Oturumu kapat</button>
                             )}
-                        </Form>
+                        </Form>}
                     </li>
                 ))}
             </ul>

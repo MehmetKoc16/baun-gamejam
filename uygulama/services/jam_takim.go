@@ -696,6 +696,11 @@ func (Jam) MergeTeams(ctx context.Context, eventID, sourceTeamID, targetTeamID i
 }
 
 func withdrawParticipantTx(tx context.Context, eventID, targetUserID, actorUserID int64, reason string, info IstekBilgisi) error {
+	if err := guardSampleAccount(tx, targetUserID); errors.Is(err, ErrSampleAccount) {
+		return eventInput("user_id", err.Error())
+	} else if err != nil {
+		return err
+	}
 	now := date.Now(tx)
 
 	// 1) Katılımcı üyeliğini kapat.

@@ -82,7 +82,7 @@ func Deactivate(r *web.Request) *web.Response {
 	if errors.Is(err, sql.ErrNoRows) {
 		return web.Abort(http.StatusNotFound)
 	}
-	if errors.Is(err, services.ErrLastAdmin) {
+	if errors.Is(err, services.ErrLastAdmin) || errors.Is(err, services.ErrSampleAccount) {
 		return web.Invalid("user", err.Error())
 	}
 	if err != nil {

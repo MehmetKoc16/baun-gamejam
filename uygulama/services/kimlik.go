@@ -33,6 +33,7 @@ const (
 	GirisBasarili        = "giris_basarili"
 	GirisBasarisiz       = "giris_basarisiz"
 	GirisSinirlandi      = "giris_sinirlandi"
+	GirisOrnekHesap      = "giris_ornek_hesap"
 	KullaniciOlusturuldu = "kullanici_olusturuldu"
 	HesapEtkinlestirildi = "hesap_etkinlestirildi"
 	HesapPasiflestirildi = "hesap_pasiflestirildi"
@@ -247,6 +248,9 @@ func (Kimlik) Deactivate(ctx context.Context, info IstekBilgisi, actor, id int64
 		}
 		if user == nil {
 			return sql.ErrNoRows
+		}
+		if sampleAccount(user.Email) {
+			return ErrSampleAccount
 		}
 		wasActive := user.IsActive
 		if wasActive && user.IsSystemAdmin {

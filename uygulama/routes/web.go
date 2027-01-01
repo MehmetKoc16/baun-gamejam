@@ -59,6 +59,7 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/giris", kimlik.LoginPage).Name("login")
 		route.Post("/giris", kimlik.Login)
+		route.Post("/giris/ornek/{account}", kimlik.LoginSample).Middleware(middleware.ThrottlePerMinute(30))
 	})
 	route.Get("/aktivasyon", kimlik.ActivationPage)
 	route.Post("/aktivasyon", kimlik.Activate).Middleware(middleware.ThrottlePerMinute(20))

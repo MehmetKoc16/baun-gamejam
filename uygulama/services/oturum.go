@@ -175,6 +175,9 @@ func (Kimlik) Sessions(ctx context.Context, userID int64, current string) ([]Ses
 	for i := range rows {
 		rows[i].Reference = sessionReference(rows[i].ID)
 		rows[i].Current = rows[i].ID == current
+		if !rows[i].Current {
+			rows[i].IPAddress = maskVisitorIP(rows[i].IPAddress)
+		}
 	}
 	return rows, err
 }
@@ -185,12 +188,15 @@ func (Kimlik) CloseSessions(r *web.Request, reference string) (bool, error) {
 	info := Istekten(r)
 	closeCurrent := reference == sessionReference(current)
 	err := db.Transaction(r, func(tx context.Context) error {
-		if _, err := activeSessionUser(tx, id, current); err != nil {
+		user, err := activeSessionUser(tx, id, current)
+		if err != nil {
 			return err
+		}
+		if !closeCurrent && sampleAccount(user.Email) {
+			return ErrSampleAccount
 		}
 
 		var n int64
-		var err error
 		if reference == "" {
 			n, err = revokeSessions(tx, id, current)
 		} else {

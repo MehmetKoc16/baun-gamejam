@@ -101,6 +101,11 @@ func (Etkinlik) Revoke(ctx context.Context, eventID, membershipID int64) error {
 		if err != nil {
 			return err
 		}
+		if err := guardSampleAccount(tx, member.UserID); errors.Is(err, ErrSampleAccount) {
+			return eventInput("role", err.Error())
+		} else if err != nil {
+			return err
+		}
 		if member.Role == models.EventOrganizer && member.IsActive {
 			other, err := db.SelectOne[bool](tx, `SELECT EXISTS (SELECT 1 FROM event_memberships m JOIN users u ON u.id = m.user_id
 				WHERE m.event_id = ? AND m.id <> ? AND m.role = ? AND m.revoked_at IS NULL AND u.is_active)`,

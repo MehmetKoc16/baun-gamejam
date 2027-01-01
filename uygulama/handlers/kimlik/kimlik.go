@@ -71,7 +71,23 @@ func passwordRules(password *string) validation.FieldRules {
 }
 
 func LoginPage(_ *web.Request) *web.Response {
-	return inertia.Render("Kimlik/Giris")
+	return inertia.Render("Kimlik/Giris", inertia.Props{"samples": services.SampleAccounts()})
+}
+
+// LoginSample giriş sayfasındaki örnek hesabı parolasız açar; yalnız demo ortamında vardır.
+func LoginSample(r *web.Request) *web.Response {
+	err := services.From(r).Kimlik.LoginSample(r, r.PathValue("account"))
+	if errors.Is(err, sql.ErrNoRows) {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	path, err := services.LandingPath(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return done(r, path)
 }
 
 func Login(r *web.Request) *web.Response {
@@ -191,7 +207,7 @@ func Sessions(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Kimlik/Oturumlar", inertia.Props{"sessions": rows}).WithHeader("Cache-Control", "no-store")
+	return inertia.Render("Kimlik/Oturumlar", inertia.Props{"sessions": rows, "shared": services.SharedAccount(r)}).WithHeader("Cache-Control", "no-store")
 }
 
 func CloseOthers(r *web.Request) *web.Response {
@@ -211,6 +227,8 @@ func closeSessions(r *web.Request, ref string) *web.Response {
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return web.Abort(http.StatusNotFound)
+	case errors.Is(err, services.ErrSampleAccount):
+		return web.Invalid("session", err.Error())
 	case err != nil:
 		return web.Fail(err)
 	case current:

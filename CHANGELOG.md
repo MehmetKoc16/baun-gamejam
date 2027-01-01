@@ -18,6 +18,7 @@ Sürüm numaraları fazlara verilen etiketlerdir (depoda git etiketi yok). Tarih
 - Paylaşım duvarında tarih filtresi ve salon için büyük ekran
 - Arşivde yardımcı eğitmenler, istatistikte hakediş özeti, etkinlik sayfasında iletişim bilgisi
 - Vitrin düzeninde kapak bütün ekranı kaplıyor
+- Demo ortamında giriş sayfasından 8 role parolasız giriş; bu hesaplar kapatılamaz, ziyaretçi IP'leri maskelenir
 
 ## v0.8 (24–27.12) — kullanım düzeltmeleri
 - Tek menü ve tema, role göre ilk sayfa, etkinlik yönetiminde sol menü

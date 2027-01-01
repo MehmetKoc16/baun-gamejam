@@ -153,5 +153,9 @@ func (Kimlik) AuditEntries(ctx context.Context, userID, beforeID int64, action s
 	if beforeID > 0 {
 		q = q.Where("id", "<", beforeID)
 	}
-	return q.OrderByDesc("id").Limit(AuditPageSize + 1).Get[AuditEntry](ctx)
+	rows, err := q.OrderByDesc("id").Limit(AuditPageSize + 1).Get[AuditEntry](ctx)
+	for i := range rows {
+		rows[i].IPAddress = maskVisitorIP(rows[i].IPAddress)
+	}
+	return rows, err
 }

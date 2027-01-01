@@ -77,6 +77,7 @@ Yetki iki katmanda denetlenir: rota middleware'i ve servis. Tablo ikisinin birle
 |---|---|---|---|
 | GET | `/giris` | Giriş formu | Misafir (girişli kullanıcı yönlendirilir) |
 | POST | `/giris` | Giriş yapar | Misafir (girişli kullanıcı yönlendirilir) |
+| POST | `/giris/ornek/{account}` | Giriş sayfasındaki örnek hesabı parolasız açar; `DEMO_SIFIRLA=true` değilse 404 (30/dk) | Misafir |
 | GET | `/aktivasyon` | Hesap aktivasyon sayfası | Herkes |
 | POST | `/aktivasyon` | Bağlantıyla parola belirler (20/dk) | Bağlantıya sahip kişi |
 | GET | `/parolami-unuttum` | Sıfırlama isteği formu | Herkes |

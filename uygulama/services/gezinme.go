@@ -24,7 +24,7 @@ type NavItem struct {
 // Navigation her sayfada (ana sayfa dahil) aynı görünen üst menüdür. Kullanıcının işi en başta
 // durur; girişten sonra açılan sayfa da ilk maddedir, bu yüzden menü ile ilk sayfa ayrışamaz.
 // Bir rol birden çok etkinlikteyse jam'i en geç başlayan yayındaki etkinlik seçilir; jüride
-// oyun atanmış etkinlik öne geçer, yoksa jüri üyesi boş listeye düşerdi.
+// oyun, eğitmende eğitim atanmış etkinlik öne geçer, yoksa kişi boş listeye düşerdi.
 func Navigation(ctx context.Context, user *models.User) ([]NavItem, error) {
 	common := []NavItem{{Href: "/etkinlikler", Label: "Etkinlikler"}, {Href: "/arsiv", Label: "Arşiv"}}
 	if user == nil {
@@ -81,7 +81,9 @@ func Navigation(ctx context.Context, user *models.User) ([]NavItem, error) {
 	}](ctx, `SELECT m.role, e.slug FROM event_memberships m JOIN events e ON e.id = m.event_id AND e.status = 'published'
 		WHERE m.user_id = ? AND m.revoked_at IS NULL AND m.role IN ('judge', 'instructor', 'assistant_instructor', 'participant')
 		ORDER BY (m.role = 'judge' AND EXISTS (SELECT 1 FROM judge_assignments j WHERE j.event_id = e.id
-			AND j.judge_user_id = m.user_id AND j.revoked_at IS NULL)) DESC, e.jam_starts_at DESC, e.id DESC`, user.ID)
+			AND j.judge_user_id = m.user_id AND j.revoked_at IS NULL)) DESC,
+			(m.role IN ('instructor', 'assistant_instructor') AND EXISTS (SELECT 1 FROM training_instructors t
+			WHERE t.event_id = e.id AND t.user_id = m.user_id)) DESC, e.jam_starts_at DESC, e.id DESC`, user.ID)
 	if err != nil {
 		return nil, err
 	}

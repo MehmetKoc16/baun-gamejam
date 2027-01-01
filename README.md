@@ -49,7 +49,7 @@ npm run dev
 | `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY` | E-posta |
 | `BROADCAST_CONNECTION`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | Canlı duvar (isteğe bağlı; `VITE_REVERB_*` derlemeye gider) |
 | `GAME_SANDBOX_HOST` | Oyunlar için ayrı alan adı (isteğe bağlı) |
-| `DEMO_PAROLA`, `DEMO_SIFIRLA`, `POSTA_GUNLUGE_YAZ` | Yalnız demo/gösterim. `DEMO_SIFIRLA=true` her açılışta veriyi sıfırlar ve başvuru doğrulama bağlantısını ekranda gösterir; gerçek kullanımda `false` olmalı |
+| `DEMO_PAROLA`, `DEMO_SIFIRLA`, `POSTA_GUNLUGE_YAZ` | Yalnız demo/gösterim. `DEMO_SIFIRLA=true` her açılışta veriyi sıfırlar başvuru doğrulama bağlantısını ekranda gösterir ve giriş sayfasındaki 8 örnek hesabı parolasız açar; gerçek kullanımda `false` olmalı |
 
 ## Test
 

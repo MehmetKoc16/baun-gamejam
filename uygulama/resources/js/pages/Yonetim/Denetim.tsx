@@ -24,6 +24,7 @@ const actions: Record<string, string> = {
     giris_basarili: 'Başarılı giriş',
     giris_basarisiz: 'Başarısız giriş',
     giris_sinirlandi: 'Giriş sınırlandı',
+    giris_ornek_hesap: 'Örnek hesapla giriş (demo)',
     cikis_yapildi: 'Çıkış yapıldı',
     parola_degistirildi: 'Parola değiştirildi',
     parola_sifirlandi: 'Parola sıfırlandı',
