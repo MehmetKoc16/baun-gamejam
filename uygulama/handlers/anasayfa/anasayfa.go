@@ -342,9 +342,6 @@ func pageData(r *web.Request) (page, error) {
 		if len(event.Crew.Instructors) > 0 {
 			p.CrewGroups = append(p.CrewGroups, crewGroup{RoleLabel: "Eğitmenler", Names: event.Crew.Instructors})
 		}
-		if len(event.Crew.Judges) > 0 {
-			p.CrewGroups = append(p.CrewGroups, crewGroup{RoleLabel: "Jüri", Names: event.Crew.Judges})
-		}
 		p.HasSupporters = len(p.Sponsors) > 0 || len(p.CrewGroups) > 0
 
 		// Sonuçlar bir yayın anı. Görev etiketi etkinliğin saat diliminde o gün açık kalır.

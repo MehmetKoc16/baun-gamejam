@@ -481,6 +481,11 @@ func TestKabulSuresiDolanlarVeYedekDaveti(t *testing.T) {
 	orgBrowser.Post(kabulURL+"/suresi-dolanlari-isle", url.Values{}).AssertRedirect(kabulURL)
 	c.AssertDatabaseHas("invitations", db.Values{"application_id": appAsil2, "status": models.InvitationExpired})
 
+	// Aynı karar ikinci davet üretmez; toplu gönderim süresini geçiren asile geri dönmez.
+	orgBrowser.Get(kabulURL).AssertOK().AssertProp("overview.uninvited_selected", 0)
+	orgBrowser.Post(kabulURL+"/davet-gonder", url.Values{}).AssertRedirect(kabulURL)
+	c.AssertDatabaseCount("invitations", 2)
+
 	// Şimdi 1 boş yer var -> yedek davet et -> yalnız waitlist_position=1 olan appYedek2 davet edilir!
 	orgBrowser.Post(kabulURL+"/yedek-davet", url.Values{}).AssertRedirect(kabulURL)
 	c.AssertDatabaseCount("invitations", 3)
@@ -491,4 +496,47 @@ func TestKabulSuresiDolanlarVeYedekDaveti(t *testing.T) {
 		"outcome":        models.DecisionSelected,
 		"reason":         "yedekten davet: sıra 1",
 	})
+
+	// Etkinlikten çıkarılan katılımcı ancak yeni bir asil kararıyla yeniden davet edilir.
+	user1ID, err := db.SelectOne[int64](c.Context(), `SELECT id FROM users WHERE email = ?`, "yasil1@"+ornekEpostaAlani)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Delete(fmt.Sprintf("%s/uyeler/%d", etkinlikYolu(evID), uyelikID(t, c, evID, user1ID, models.EventParticipant)))
+	c.AssertDatabaseHas("invitations", db.Values{"application_id": appAsil1, "status": models.InvitationWithdrawn})
+	orgBrowser.Post(kabulURL+"/davet-gonder", url.Values{}).AssertRedirect(kabulURL)
+	c.AssertDatabaseCount("invitations", 3)
+}
+
+func TestKabulYeniAsilKarariYenidenDavetEder(t *testing.T) {
+	// NEDEN: Daveti reddeden aday kendiliğinden geri dönmemeli ama organizatör bilerek yeni karar verirse davet edilebilmeli.
+	c := tests.New(t, laraveltest.FakeDisk()).FreezeSecond()
+	epostalar := mailtest.New(c)
+	etkinlikAdmin(t, c)
+	facID, deptID := fakulteVeBolumOlustur(t, c)
+	evID := basvuruEtkinligiHazirla(t, c, "kabul-yeni-karar")
+	org := kullanici(t, c, "kabul-yeni-karar-org", true, false)
+	etkinlikRolVer(c, evID, org.Email, "organizer")
+	basvuruPenceresineGit(t, c)
+	email := "yenikarar@" + ornekEpostaAlani
+	app := ozelBasvuruGonder(t, c, epostalar, "kabul-yeni-karar", email, "Yeni Karar", "20272601", "programci", 3, facID, deptID, "")
+
+	orgBrowser := c.NewBrowser()
+	zamanaGitVeGirisYap(t, c, "2027-03-08T10:00:00+03:00", map[*laraveltest.Client]string{orgBrowser: org.Email})
+	kabulURL := etkinlikYolu(evID) + "/kabul"
+	kabulKararVer(t, orgBrowser, evID, app, models.DecisionSelected, "İlk karar", 0)
+	orgBrowser.Post(kabulURL+"/davet-gonder", url.Values{}).AssertRedirect(kabulURL)
+
+	aday := c.NewBrowser()
+	aday.PostJSON("/aktivasyon", baglantiFormu(davetEpostasindanAktivasyonTokeni(t, epostalar, email), yeniParola)).AssertNoContent()
+	girisYap(aday, email, yeniParola)
+	aday.Post("/etkinlikler/kabul-yeni-karar/davet/reddet", url.Values{}).AssertRedirect("/etkinlikler/kabul-yeni-karar/davet")
+	orgBrowser.Post(kabulURL+"/davet-gonder", url.Values{}).AssertRedirect(kabulURL)
+	c.AssertDatabaseCount("invitations", 1)
+
+	c.Travel(time.Minute)
+	kabulKararVer(t, orgBrowser, evID, app, models.DecisionSelected, "Aday fikrini değiştirdi", 0)
+	orgBrowser.Post(kabulURL+"/davet-gonder", url.Values{}).AssertRedirect(kabulURL)
+	c.AssertDatabaseCount("invitations", 2)
+	c.AssertDatabaseHas("invitations", db.Values{"application_id": app, "status": models.InvitationPending})
 }

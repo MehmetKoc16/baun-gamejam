@@ -27,7 +27,7 @@ func TestOrnekOyunlarTarayicidaOynanir(t *testing.T) {
 
 	guest := client.NewBrowser()
 	for _, slug := range []string{"frekans-94", "son-istasyon", "mors-kulesi"} {
-		page := guest.Get("/etkinlikler/baun-game-jam-2025-kis/oyunlar/" + slug).AssertOK()
+		page := guest.Get("/etkinlikler/baun-game-jam-1/oyunlar/" + slug).AssertOK()
 		playURL := page.Prop[string]("game.version.html5_play_url")
 		base, found := strings.CutSuffix(playURL, "index.html")
 		if !found {

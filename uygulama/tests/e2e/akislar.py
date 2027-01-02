@@ -18,7 +18,7 @@ POSTA = Path(os.environ["E2E_POSTA"])
 EKRAN = CIKTI / "ekran"
 
 # Test şeması boş başladığı için demo etkinliklerinin kimlikleri tohumlama sırasıdır.
-A, B, C = "baun-game-jam-2026-guz", "baun-game-jam-2026-bahar", "baun-game-jam-2025-kis"
+A, B, C = "baun-game-jam-3", "baun-game-jam-2", "baun-game-jam-1"
 YONETIM = "/yonetim/etkinlikler"
 
 expect.set_options(timeout=8000)
@@ -373,19 +373,26 @@ SAYFALAR = [  # ad, hesap, yol, sayfanın gerçekten açıldığını gösteren 
     ("basvurular", "org.mali", f"{YONETIM}/1/basvurular", "Ad ya da öğrenci no"),
     ("sss-yonetimi", "org.mali", f"{YONETIM}/1/sss", "Sık sorulan sorular"),
     ("takim", "katilimci01", f"/etkinlikler/{B}/takim", "Takım görevleri"),
-    ("arsiv", None, f"/arsiv/{C}", "2025"),
+    ("arsiv", None, f"/arsiv/{C}", "izin verdi"),
     ("etkinlikler", None, "/etkinlikler", "Başvurular açık"),
-    ("arsiv-listesi", None, "/arsiv", "2025"),
+    ("arsiv-listesi", None, "/arsiv", "1. BAÜN Game Jam"),
     ("oyun", None, f"/etkinlikler/{C}/oyunlar/frekans-94", "Nasıl oynanır"),
     ("duvar", "katilimci01", f"/etkinlikler/{B}/duvar", "gece kodlama"),
     ("giris", None, "/giris", "Parolamı unuttum"),
-    ("etkinlik-bahar", None, f"/etkinlikler/{B}", "Zamanın Kıyısında"),
+    ("etkinlik-suren", None, f"/etkinlikler/{B}", "Zamanın Kıyısında"),
     ("albumler", "katilimci01", f"/etkinlikler/{B}/albumler", "Albümler"),
     ("kamp", "katilimci01", f"/etkinlikler/{B}/kamp", "Eğitim"),
+    ("etkinlik-egitmen", "egitmen", f"/etkinlikler/{B}", "Eğitim kampını aç"),
+    ("etkinlik-basvuran", "basvuran1", f"/etkinlikler/{A}", "Başvurumu gör"),
+    ("hakedisim", "egitmen", f"/etkinlikler/{B}/kamp/hakedisim", "Toplam hakediş"),
+    ("takimlar", "org.mali", f"{YONETIM}/2/takimlar", "üyenin adına tıklayın"),
+    ("jam-izleme", "org.mali", f"{YONETIM}/2/izleme", "Başlamadı"),
+    ("istatistik", "org.mali", f"{YONETIM}/2/istatistik", "Oyununu teslim eden takım"),
 ]
 
 
-TEK_TEMA = {"ayarlar", "basvurular", "sss-yonetimi", "albumler", "kamp"}
+TEK_TEMA = {"ayarlar", "basvurular", "sss-yonetimi", "albumler", "kamp", "etkinlik-egitmen", "etkinlik-basvuran",
+            "hakedisim", "takimlar", "jam-izleme", "istatistik"}
 
 
 def akis_gorunum(t):
@@ -443,6 +450,21 @@ def akis_ornek_oyunlar(t):
         assert not hatalar, "; ".join(hatalar)
 
 
+def akis_takim_uyesi(t):
+    EKRAN.mkdir(parents=True, exist_ok=True)
+    s = yeni_sayfa(t, "org.mali")
+    git(s, f"{YONETIM}/2/takimlar")
+    form = s.get_by_label("Umut Kılıç için hedef takım")
+    expect(form).to_be_hidden()
+    s.locator("summary", has_text="Umut Kılıç").click()
+    expect(form).to_be_visible()
+    s.locator("summary", has_text="Umut Kılıç").scroll_into_view_if_needed()
+    s.screenshot(path=EKRAN / "takim-uyesi-acik.png")
+    s.set_viewport_size({"width": 375, "height": 900})
+    expect(form).to_be_visible()
+    assert s.evaluate("document.documentElement.scrollWidth <= innerWidth"), "375px taşma"
+
+
 AKISLAR = [
     ("1 giriş ve çıkış", akis_giris_cikis),
     ("2 profil düzenleme", akis_profil),
@@ -456,6 +478,7 @@ AKISLAR = [
     ("10 yetki sınırı", akis_yetki),
     ("11 görünüm, taşma, konsol", akis_gorunum),
     ("12 örnek oyunlar", akis_ornek_oyunlar),
+    ("13 takım üyesi formları", akis_takim_uyesi),
 ]
 
 

@@ -26,10 +26,11 @@ import (
 	"app/services"
 )
 
+// Tarihler yükleme anına göre kurulur; adlarda yıl ya da mevsim olursa takvimle çelişir.
 const (
-	demoSlugA = "baun-game-jam-2026-guz"
-	demoSlugB = "baun-game-jam-2026-bahar"
-	demoSlugC = "baun-game-jam-2025-kis"
+	demoSlugA = "baun-game-jam-3"
+	demoSlugB = "baun-game-jam-2"
+	demoSlugC = "baun-game-jam-1"
 )
 
 type demoUserSpec struct {
@@ -366,12 +367,12 @@ func seedEventA(ctx context.Context, now time.Time, users demoUsers, depts []dem
 
 	eventID, err := svc.Etkinlik.Create(adminCtx, models.Event{
 		Slug:           demoSlugA,
-		Name:           "BAÜN Game Jam 2026 Güz",
+		Name:           "3. BAÜN Game Jam",
 		EventYear:      now.Year(),
 		Description:    "48 saatlik oyun geliştirme maratonu ve öncesi 5 günlük yoğun eğitim kampı. Başvurular tüm bölümlere açıktır.",
 		Location:       "BAÜN Çağış Yerleşkesi, Mühendislik Fakültesi",
 		ContactDetails: "gamejam-iletisim@ornek.edu.tr",
-		Rules:          "Özgün içerik üretimi esastır. Takımlar 4 kişiden oluşur ve oyunlar son teslim saatine kadar yüklenir.",
+		Rules:          "Özgün içerik üretimi esastır. Takımlar 3–5 kişiden oluşur ve oyunlar son teslim saatine kadar yüklenir.",
 		Visibility:     models.EventPublic,
 		EventDates: models.EventDates{
 			ApplicationOpensAt:  now.AddDate(0, 0, -5),

@@ -587,6 +587,19 @@ func (b Basvuru) Update(ctx context.Context, info IstekBilgisi, slug string, ses
 			}
 		}
 
+		// Puan başvurulan kategoriye verilir; kategori değişirse başvuru yeniden puanlanır.
+		stale, err := db.Select[int64](tx, `DELETE FROM application_scores s USING applications a
+			WHERE a.id = ? AND s.application_id = a.id AND a.category <> ? RETURNING s.id`, existing.ID, base.category)
+		if err != nil {
+			return err
+		}
+		if len(stale) > 0 {
+			if err := auditScoped(tx, info, nil, &existing.ID, &event.ID, "basvuru_puanlari_sifirlandi", "application",
+				nil, &AuditState{Category: base.category}); err != nil {
+				return err
+			}
+		}
+
 		if _, err := db.Exec(tx, `UPDATE applications SET category = ?, status = 'submitted',
 			submitted_at = COALESCE(submitted_at, ?), updated_at = ? WHERE id = ?`,
 			base.category, now, now, existing.ID); err != nil {

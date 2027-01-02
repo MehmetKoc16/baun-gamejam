@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"net/url"
 	"slices"
 	"testing"
 	"time"
@@ -154,6 +155,40 @@ func TestArsivYalnizIzniOlanAktifKatilimcininAdiniSaklar(t *testing.T) {
 		AssertProp("archive.snapshot.participant_names.0", consented.Name).
 		AssertPropMissing("archive.snapshot.participant_names.1")
 	archive.AssertDontSee(unconsented.Name).AssertDontSee(revoked.Name).AssertDontSee(consented.Email)
+}
+
+func TestArsivlenenDuvarIzinsizKatilimciAdiniGizler(t *testing.T) {
+	// NEDEN: Arşiv sayfasında gizlenen ad, aynı etkinliğin paylaşım duvarından okunmamalı.
+	e := butceOrtamiHazirla(t, "arsiv-duvar-izni")
+	consented := sayfaKullanicisi(t, e.c, "duvar-izinli", "İzinli Katılımcı")
+	unconsented := sayfaKullanicisi(t, e.c, "duvar-izinsiz", "İzinsiz Katılımcı")
+	for _, user := range []models.User{consented, unconsented} {
+		etkinlikRolVer(e.c, e.evID, user.Email, models.EventParticipant)
+	}
+	if _, err := db.Exec(e.c.Context(), "UPDATE users SET archive_name_consent = true WHERE id = ?", consented.ID); err != nil {
+		t.Fatal(err)
+	}
+	duvar := duvarYolu(e.slug)
+	etiket := url.Values{"tags[]": {fmt.Sprint(unconsented.ID)}}
+	var postID int64
+	for _, user := range []models.User{consented, unconsented} {
+		browser := e.c.NewBrowser()
+		girisYap(browser, user.Email, eskiParola)
+		medyaBaglantiPaylas(browser, e.slug, "Kamp günü", "public", etiket).AssertRedirect(duvar)
+		postID = sonMedyaID(t, e.c)
+		e.org.Post(medyaKararYolu(e.evID, postID), url.Values{"decision": {"onayla"}})
+		browser.Post(fmt.Sprintf("%s/%d/yorumlar", duvar, postID), url.Values{"body": {"Güzel gündü"}})
+	}
+	gonderi := fmt.Sprintf("%s/%d", duvar, postID)
+	visitor := e.c.NewBrowser()
+	visitor.Get(duvar).AssertOK().AssertProp("posts.0.author_name", unconsented.Name).AssertProp("posts.1.author_name", consented.Name)
+	visitor.Get(gonderi).AssertOK().AssertProp("page.comments.0.author_name", unconsented.Name)
+
+	arsivIcinZamanaGit(t, e.c, nil)
+	etkinlikDurum(e.c, e.evID, models.EventArchived)
+	visitor.Get(duvar).AssertOK().AssertProp("posts.0.author_name", "Etkinlik üyesi").
+		AssertProp("posts.1.author_name", consented.Name).AssertDontSee(unconsented.Name)
+	visitor.Get(gonderi).AssertOK().AssertProp("page.comments.0.author_name", "Etkinlik üyesi").AssertDontSee(unconsented.Name)
 }
 
 func TestEtkinlikSaatiVeUzatilanTeslimTarihi(t *testing.T) {

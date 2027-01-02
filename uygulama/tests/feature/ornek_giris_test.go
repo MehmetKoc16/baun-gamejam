@@ -3,6 +3,7 @@ package feature_test
 import (
 	"fmt"
 	"net/url"
+	"slices"
 	"testing"
 
 	"go.laravel.com/db"
@@ -129,11 +130,11 @@ func TestOrnekKatilimciEtkinliktenAyrilamaz(t *testing.T) {
 func TestOrnekHesaplarinHepsiOrnekVeriyleAcilir(t *testing.T) {
 	// NEDEN: Tohumda olmayan bir hesap listede kalırsa giriş düğmesi boşa çıkar; açılan ilk sayfa da
 	// rolün işini göstermeli (eğitmen, eğitimi olmayan yeni etkinliğin boş takvimine düşüyordu).
-	bahar := "/etkinlikler/baun-game-jam-2026-bahar"
+	suren := "/etkinlikler/baun-game-jam-2"
 	ilkSayfa := map[string]string{
-		"yonetici": "/yonetim/etkinlikler", "organizator": "/yonetim/etkinlikler", "egitmen": bahar + "/kamp",
-		"yardimci-egitmen": bahar + "/kamp", "juri": bahar + "/juri/oyunlar", "katilimci": bahar + "/takim",
-		"basvuru-sahibi": "/etkinlikler/baun-game-jam-2026-guz/basvurum", "ziyaretci": "/etkinlikler",
+		"yonetici": "/yonetim/etkinlikler", "organizator": "/yonetim/etkinlikler", "egitmen": suren + "/kamp",
+		"yardimci-egitmen": suren + "/kamp", "juri": suren + "/juri/oyunlar", "katilimci": suren + "/takim",
+		"basvuru-sahibi": "/etkinlikler/baun-game-jam-3/basvurum", "ziyaretci": "/etkinlikler",
 	}
 	t.Setenv("DEMO_PAROLA", "OrnekDemo-2026!#")
 	t.Setenv("DEMO_SIFIRLA", "true")
@@ -144,6 +145,10 @@ func TestOrnekHesaplarinHepsiOrnekVeriyleAcilir(t *testing.T) {
 		tarayici.PostJSON("/giris/ornek/"+h.Key, nil).AssertNoContent()
 		tarayici.Get("/panelim").AssertRedirect(ilkSayfa[h.Key])
 		tarayici.Get("/profil").AssertOK().AssertProp("profile.email", h.Email)
+		// Etkinlik sayfasının ana düğmesi bu iki bilgiden seçilir.
+		tarayici.Get("/etkinlikler/baun-game-jam-3").AssertOK().AssertProp("jam_links.applied", h.Key == "basvuru-sahibi")
+		tarayici.Get(suren).AssertOK().AssertProp("jam_links.camp",
+			slices.Contains([]string{"organizator", "egitmen", "yardimci-egitmen", "katilimci"}, h.Key))
 	}
 }
 

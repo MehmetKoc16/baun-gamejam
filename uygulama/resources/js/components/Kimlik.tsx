@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, type ReactNode, useEffect } from 'react';
 import { type BolgeTuru, KamusalProvider, Sekmeler, useKamusal, Uyari } from './Arayuz';
 import { EtkinlikMenusu, type EventNav } from './EtkinlikMenusu';
 import { kimlikStili, type VisualTheme } from './Tema';
@@ -32,6 +32,24 @@ const bolgeler: [RegExp, BolgeTuru][] = [
 
 // Bütün sayfaların kabuğu. title sayfanın başlığı, sekme tarayıcı sekmesindeki addır. variant yalnız kart ve
 // düğme ayrıntılarını etkiler; boy manzaranın yüksekliğidir ve yönetim sayfalarında ince şerit kalır.
+// Sığmayan tabloyu işaretler; app.css altına "yana kaydırın" ipucunu koyar.
+function useTabloIpucu() {
+    useEffect(() => {
+        const olc = () =>
+            document.querySelectorAll('.tablo-kapsayici').forEach((kap) => {
+                const tablo = kap.querySelector('table');
+                kap.toggleAttribute('data-tasar', !!tablo && tablo.offsetWidth > kap.clientWidth + 4);
+            });
+        olc();
+        window.addEventListener('resize', olc);
+        document.addEventListener('toggle', olc, true);
+        return () => {
+            window.removeEventListener('resize', olc);
+            document.removeEventListener('toggle', olc, true);
+        };
+    });
+}
+
 export function Shell({
     title,
     sekme,
@@ -64,6 +82,7 @@ export function Shell({
     children: ReactNode;
 }) {
     const { url, props, flash } = usePage<{ user?: User | null; event_nav?: EventNav | null }>();
+    useTabloIpucu();
     const path = url.split('?')[0];
     const sistem = sistemSayfalari.some((s) => path.startsWith(s.href));
     const eventNav = props.event_nav;

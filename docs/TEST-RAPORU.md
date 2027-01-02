@@ -1,21 +1,21 @@
 # Test Raporu
 
-28 Aralık 2026 (dosya ölçümü 30 Aralık, özellik ve tarayıcı testlerinin yeniden koşusu 31 Aralık), yerel makine (Windows 11, Go 1.27.3, PostgreSQL 18.7). Sonuçlar o anki çalışma ağacına aittir.
+28 Aralık 2026 (dosya ölçümü 30 Aralık, özellik ve tarayıcı testlerinin yeniden koşusu 2 Ocak 2027), yerel makine (Windows 11, Go 1.27.3, PostgreSQL 18.7). Sonuçlar o anki çalışma ağacına aittir.
 
 ## Test türleri
 
 | Tür | Yer | Sayı | Sonuç |
 |---|---|---|---|
-| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 247 | Hepsi geçti |
+| Özellik (HTTP ve veritabanı) | `uygulama/tests/feature` | 250 | Hepsi geçti |
 | Birim | `uygulama/services` | 7 | Hepsi geçti |
-| Uçtan uca tarayıcı | `uygulama/tests/e2e/akislar.py` | 12 akış | 12 geçti |
+| Uçtan uca tarayıcı | `uygulama/tests/e2e/akislar.py` | 13 akış | 13 geçti |
 | Yük ve yazma yarışı | `perf/go/main.go` | 7 sayfa × 4 basamak, 1 yarış | Hata yok |
 
 Sayılar `go test ./... -list .` çıktısındandır. Tarayıcı ve yük testleri tek bir Go testinden (`TestUctanUca`) başlar; `E2E=1` verilmezse atlanır.
 
 ## Kabul testleri (şartnamedeki 24 madde)
 
-Hepsi geçti (31 Aralık). Dosyalar `uygulama/tests/feature` altında; yalnız bunları çalıştırmak için `go test ./tests/feature -run TestKabul`.
+Hepsi geçti (2 Ocak 2027). Dosyalar `uygulama/tests/feature` altında; yalnız bunları çalıştırmak için `go test ./tests/feature -run TestKabul`.
 
 | No | Ne doğrulanır | Test | Dosya |
 |---|---|---|---|
@@ -60,8 +60,9 @@ Microsoft Edge (başsız), Python Playwright.
 | 8 | Yoklama QR ekranı, takım ve oyun sayfaları | Geçti |
 | 9 | Jüri atanmış oyunları görür, puan formu açılır | Geçti |
 | 10 | Katılımcı yönetim adreslerinde 403 ya da 404 alır | Geçti |
-| 11 | 8 sayfa, 1440, 1024 ve 375 px: yatay taşma, konsol, CSP ve 5xx hatası yok | Geçti |
+| 11 | 22 sayfa, 1440, 1024 ve 375 px: yatay taşma, konsol, CSP ve 5xx hatası yok | Geçti |
 | 12 | Yayındaki 3 örnek oyun, 1280 ve 375 px: yalıtılmış çerçevede açılır, başlar, konsol hatası yok | Geçti |
+| 13 | Takım üyesini taşıma ve çıkarma formları kapalı gelir, ada tıklayınca açılır; 375 px'te taşma yok | Geçti |
 
 ## Bulunan ve düzeltilen hatalar
 

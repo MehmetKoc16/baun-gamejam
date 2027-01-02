@@ -205,6 +205,11 @@ export default function Sayfa({ archive }: { archive: ArchivePage }) {
                     <Names title="Jüri" names={s.judges} />
                     <Names title="Oyunu yayınlanmayan takımlar" names={oyunsuzTakimlar} />
                     <Names title="Katılımcılar" names={s.participant_names ?? null} />
+                    {s.stats.participants > (s.participant_names?.length ?? 0) && (
+                        <p className="text-sm">
+                            {s.stats.participants} katılımcıdan {s.participant_names?.length ?? 0} kişi adının görünmesine izin verdi.
+                        </p>
+                    )}
                 </EtkinlikKarti>
             </div>
         </Shell>

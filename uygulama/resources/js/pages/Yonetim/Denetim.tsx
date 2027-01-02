@@ -156,6 +156,7 @@ const actions: Record<string, string> = {
     basvuru_formu_yayinlandi: 'Başvuru formu yayınlandı',
     kriter_surumu_yayinlandi: 'Değerlendirme kriterleri yayınlandı',
     basvuru_puanlandi: 'Başvuru puanlandı',
+    basvuru_puanlari_sifirlandi: 'Kategori değiştiği için puanlar sıfırlandı',
     basvuru_notu_eklendi: 'Başvuruya not eklendi',
     otomatik_secim_onaylandi: 'Otomatik seçim onaylandı',
     secim_karari_verildi: 'Seçim kararı verildi',

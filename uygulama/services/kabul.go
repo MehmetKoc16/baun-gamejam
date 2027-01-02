@@ -299,6 +299,11 @@ type inviteTarget struct {
 	UniversityEmail string
 }
 
+// notYetInvitedSQL bir asil kararının tek davet üretmesini sağlar: daveti reddeden, süresini geçiren ya da
+// etkinlikten çıkarılan kişi toplu gönderimle geri dönemez, önce yeni bir seçim kararı gerekir.
+const notYetInvitedSQL = `NOT EXISTS (SELECT 1 FROM invitations i WHERE i.application_id = a.id
+	AND (i.status IN ('pending', 'confirmed') OR i.decision_id = latest.id))`
+
 func createInvitationForApplicationTx(
 	tx context.Context,
 	info IstekBilgisi,
@@ -421,15 +426,13 @@ func (Kabul) Overview(ctx context.Context, eventID int64) (AcceptanceOverview, e
 	uninvited, err := db.SelectOne[int](ctx, `SELECT COUNT(*)::int
 		FROM applications a
 		JOIN LATERAL (
-			SELECT sd.outcome FROM selection_decisions sd
+			SELECT sd.id, sd.outcome FROM selection_decisions sd
 			WHERE sd.application_id = a.id
 			ORDER BY sd.decided_at DESC, sd.id DESC
 			LIMIT 1
 		) latest ON true
 		WHERE a.event_id = ? AND a.status = 'submitted' AND latest.outcome = 'selected'
-		  AND NOT EXISTS (
-			SELECT 1 FROM invitations i WHERE i.application_id = a.id AND i.status IN ('pending', 'confirmed')
-		  )`, eventID)
+		  AND `+notYetInvitedSQL, eventID)
 	if err != nil {
 		return AcceptanceOverview{}, err
 	}
@@ -509,9 +512,7 @@ func (Kabul) SendInvitations(ctx context.Context, eventID int64, info IstekBilgi
 				LIMIT 1
 			) latest ON true
 			WHERE a.event_id = ? AND a.status = 'submitted' AND latest.outcome = 'selected'
-			  AND NOT EXISTS (
-				SELECT 1 FROM invitations i WHERE i.application_id = a.id AND i.status IN ('pending', 'confirmed')
-			  )
+			  AND `+notYetInvitedSQL+`
 			ORDER BY a.id ASC`, eventID)
 		if err != nil {
 			return err

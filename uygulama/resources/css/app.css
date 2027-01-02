@@ -871,6 +871,30 @@ html[data-tema='acik'] .sahne-resim {
     content: '−';
 }
 
+.site .uye-satiri {
+    border-bottom: 0;
+}
+
+.uye-satiri > summary {
+    align-items: center;
+    padding: 0.5rem 0;
+}
+
+.uye-satiri > summary > :first-child {
+    flex: 1;
+}
+
+.tablo-kapsayici[data-tasar]::after {
+    content: 'Tablonun devamı için yana kaydırın →';
+    position: sticky;
+    left: 0;
+    display: block;
+    width: fit-content;
+    padding: 0.5rem 0.75rem;
+    color: var(--color-vurgu);
+    font-size: 0.8125rem;
+}
+
 /* Düğme gibi duran açılır form */
 .site .dugme-katlanir {
     border: 0;

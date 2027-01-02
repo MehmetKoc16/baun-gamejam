@@ -98,7 +98,7 @@ export default function JamIzleme({ page }: { page: PageData }) {
                                     </p>
                                 </div>
                                 <span className="rounded bg-zemin-ikincil px-2.5 py-1 text-xs font-medium">
-                                    {stageLabels[row.submission_stage]}
+                                    {row.game_id ? stageLabels[row.submission_stage] : 'Başlamadı'}
                                 </span>
                             </div>
 

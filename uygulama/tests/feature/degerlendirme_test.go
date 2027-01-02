@@ -252,6 +252,42 @@ func TestToplamPuanIkiOrganizatorluOrnekteDogruHesaplanir(t *testing.T) {
 	}
 }
 
+func TestKategoriDegisinceEskiPuanSilinir(t *testing.T) {
+	// NEDEN: Programcı olarak puanlanan aday kategorisini değiştirince eski puanıyla yeni kategoride sıralanmamalı.
+	c := tests.New(t, laraveltest.FakeDisk()).FreezeSecond()
+	epostalar := mailtest.New(c)
+	etkinlikAdmin(t, c)
+	facID, deptID := fakulteVeBolumOlustur(t, c)
+	evID := basvuruEtkinligiHazirla(t, c, "puan-kategori")
+	org := kullanici(t, c, "puan-kategori-org", true, false)
+	etkinlikRolVer(c, evID, org.Email, "organizer")
+	basvuruPenceresineGit(t, c)
+
+	aday := c.NewBrowser()
+	basvuranOturumuAc(t, aday, epostalar, "puan-kategori", "kategori@"+ornekEpostaAlani)
+	values := basvuruFormuDegerleri(facID, deptID, "20271301", "programci")
+	appID := basvuruGonder(t, aday, "puan-kategori", values, ornekPDF())
+
+	orgBrowser := c.NewBrowser()
+	girisYap(orgBrowser, org.Email, eskiParola)
+	crit := kriterYayinla(t, orgBrowser, evID, `[{"key":"c1","label":"Kriter 1","max_score":"10","weight":"100"}]`)
+	detailURL := fmt.Sprintf("%s/basvurular/%d", etkinlikYolu(evID), appID)
+	orgBrowser.Post(detailURL+"/puanlar", url.Values{
+		"scores_json": {fmt.Sprintf(`[{"criterion_id":%d,"score":"8"}]`, crit[0])},
+	}).AssertRedirect(detailURL)
+
+	guncelle := "/etkinlikler/puan-kategori/basvurum"
+	values.Set("phone", "05559998877")
+	aday.Upload(guncelle+"/guncelle", values).AssertRedirect(guncelle)
+	c.AssertDatabaseCount("application_scores", 1)
+
+	values.Set("category", "tasarimci")
+	aday.Upload(guncelle+"/guncelle", values).AssertRedirect(guncelle)
+	c.AssertDatabaseHas("applications", db.Values{"id": appID, "category": "tasarimci"})
+	c.AssertDatabaseEmpty("application_scores")
+	c.AssertDatabaseHas("audit_logs", db.Values{"event_id": evID, "action": "basvuru_puanlari_sifirlandi"})
+}
+
 func TestOzelNotBaskaOrganizatoreGorunmezAyarAcilincaGorunur(t *testing.T) {
 	// NEDEN: Organizatör notları varsayılan olarak yazarına özel olmalı, notlar_paylasimli açılınca diğer organizatör görebilmeli ve not metni denetime yazılmamalı.
 	c := tests.New(t, laraveltest.FakeDisk()).FreezeSecond()

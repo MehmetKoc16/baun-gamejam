@@ -136,6 +136,7 @@ export default function Takimlar({ overview }: { overview: Overview }) {
             <section className="space-y-4 border-t border-cizgi pt-5">
                 <h2 className="text-lg font-semibold">Aktif takımlar ({overview.active_teams.length})</h2>
                 {overview.active_teams.length === 0 && <p className="text-sm text-ikincil">Henüz uygulanmış aktif takım yok.</p>}
+                {!readOnly && overview.active_teams.length > 0 && <p className="text-sm text-ikincil">Taşımak veya çıkarmak için üyenin adına tıklayın.</p>}
                 <div className="grid gap-4 md:grid-cols-2">
                     {overview.active_teams.map((team) => (
                         <div key={team.id} className="space-y-3 rounded-lg border border-cizgi bg-kart p-4">
@@ -147,38 +148,45 @@ export default function Takimlar({ overview }: { overview: Overview }) {
                             </div>
                             <ul className="divide-y divide-cizgi text-sm">
                                 {team.members.map((m) => (
-                                    <li key={m.id} className="space-y-2 py-2">
-                                        <div className="flex justify-between">
-                                            <span>{m.public_name}</span>
-                                            <span className="text-ikincil">{kategoriAdi(m.category)}</span>
-                                        </div>
-                                        {!readOnly && (
-                                            <div className="flex flex-wrap gap-2">
-                                                <Form action={`${base}/takimlar/tasi`} method="post" className="flex flex-wrap items-center gap-1">
-                                                    {({ processing }) => (
-                                                        <>
-                                                            <input type="hidden" name="user_id" value={m.user_id} />
-                                                            <select name="target_team_id" aria-label={`${m.public_name} için hedef takım`} className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
-                                                                <option value="">Hedef takım</option>
-                                                                {overview.active_teams.filter((t) => t.id !== team.id).map((t) => (
-                                                                    <option key={t.id} value={t.id}>{t.name}</option>
-                                                                ))}
-                                                            </select>
-                                                            <input name="reason" aria-label={`${m.public_name} için taşıma gerekçesi`} placeholder="Taşıma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
-                                                            <button type="submit" className="rounded bg-vurgu-koyu px-2 py-1 text-xs text-white" disabled={processing}>Taşı</button>
-                                                        </>
-                                                    )}
-                                                </Form>
-                                                <Form action={`${base}/takimlar/cikar`} method="post" className="flex items-center gap-1">
-                                                    {({ processing }) => (
-                                                        <>
-                                                            <input type="hidden" name="user_id" value={m.user_id} />
-                                                            <input name="reason" aria-label={`${m.public_name} için çıkarma gerekçesi`} placeholder="Çıkarma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
-                                                            <OnayDugmesi disabled={processing} className="rounded bg-hata px-2 py-1 text-xs text-white" baslik={`${m.public_name} takımdan çıkarılsın mı?`} aciklama="Takım alanına erişimi hemen kapanır. Kişi etkinlikte kalır, başka bir takıma eklenebilir." onayMetni="Takımdan çıkar">Çıkar</OnayDugmesi>
-                                                        </>
-                                                    )}
-                                                </Form>
+                                    <li key={m.id}>
+                                        {readOnly ? (
+                                            <div className="flex justify-between py-2">
+                                                <span>{m.public_name}</span>
+                                                <span className="text-ikincil">{kategoriAdi(m.category)}</span>
                                             </div>
+                                        ) : (
+                                            <details className="katlanir uye-satiri">
+                                                <summary>
+                                                    <span>{m.public_name}</span>
+                                                    <span className="text-ikincil">{kategoriAdi(m.category)}</span>
+                                                </summary>
+                                                <div className="flex flex-wrap gap-2 pb-3">
+                                                    <Form action={`${base}/takimlar/tasi`} method="post" className="flex flex-wrap items-center gap-1">
+                                                        {({ processing }) => (
+                                                            <>
+                                                                <input type="hidden" name="user_id" value={m.user_id} />
+                                                                <select name="target_team_id" aria-label={`${m.public_name} için hedef takım`} className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required>
+                                                                    <option value="">Hedef takım</option>
+                                                                    {overview.active_teams.filter((t) => t.id !== team.id).map((t) => (
+                                                                        <option key={t.id} value={t.id}>{t.name}</option>
+                                                                    ))}
+                                                                </select>
+                                                                <input name="reason" aria-label={`${m.public_name} için taşıma gerekçesi`} placeholder="Taşıma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
+                                                                <button type="submit" className="rounded bg-vurgu-koyu px-2 py-1 text-xs text-white" disabled={processing}>Taşı</button>
+                                                            </>
+                                                        )}
+                                                    </Form>
+                                                    <Form action={`${base}/takimlar/cikar`} method="post" className="flex items-center gap-1">
+                                                        {({ processing }) => (
+                                                            <>
+                                                                <input type="hidden" name="user_id" value={m.user_id} />
+                                                                <input name="reason" aria-label={`${m.public_name} için çıkarma gerekçesi`} placeholder="Çıkarma gerekçesi" className="rounded border border-cizgi-koyu px-2 py-1 text-xs" required />
+                                                                <OnayDugmesi disabled={processing} className="rounded bg-hata px-2 py-1 text-xs text-white" baslik={`${m.public_name} takımdan çıkarılsın mı?`} aciklama="Takım alanına erişimi hemen kapanır. Kişi etkinlikte kalır, başka bir takıma eklenebilir." onayMetni="Takımdan çıkar">Çıkar</OnayDugmesi>
+                                                            </>
+                                                        )}
+                                                    </Form>
+                                                </div>
+                                            </details>
                                         )}
                                     </li>
                                 ))}

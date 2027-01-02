@@ -341,23 +341,32 @@ const finalJamResultsSQL = `(e.status = 'archived' OR NOT EXISTS (SELECT 1 FROM 
 const publishedJamResultsSQL = `e.status IN ('published', 'archived') AND e.visibility = 'public' AND e.results_publish_at <= ?
 	AND ` + finalJamResultsSQL
 
-func (Jam) PublicJamLinks(ctx context.Context, slug string) (struct {
+// PublicJamLinksView etkinlik sayfasında bu kişiye gösterilecek bağlantıları belirtir.
+type PublicJamLinksView struct {
 	Results bool `json:"results"`
 	Jury    bool `json:"jury"`
 	Albums  bool `json:"albums"`
-}, error) {
+	Camp    bool `json:"camp"`
+	Applied bool `json:"applied"`
+}
+
+func (Jam) PublicJamLinks(ctx context.Context, slug string) (PublicJamLinksView, error) {
 	var userID int64
 	if user := models.CurrentUser(ctx); user != nil {
 		userID = user.ID
 	}
-	return db.SelectOne[struct {
-		Results bool `json:"results"`
-		Jury    bool `json:"jury"`
-		Albums  bool `json:"albums"`
-	}](ctx, `SELECT (`+publishedJamResultsSQL+`) AS results, EXISTS (
+	return db.SelectOne[PublicJamLinksView](ctx, `SELECT (`+publishedJamResultsSQL+`) AS results, EXISTS (
 		SELECT 1 FROM event_memberships m JOIN users u ON u.id = m.user_id
 		WHERE m.event_id = e.id AND m.user_id = ? AND m.role = 'judge' AND m.revoked_at IS NULL AND u.is_active
-	) AS jury, EXISTS (SELECT 1 FROM media_albums al WHERE al.event_id = e.id) AS albums FROM events e WHERE e.slug = ?`, date.Now(ctx), userID, slug)
+	) AS jury, EXISTS (
+		SELECT 1 FROM event_memberships m JOIN users u ON u.id = m.user_id
+		WHERE m.event_id = e.id AND m.user_id = ? AND m.revoked_at IS NULL AND u.is_active
+			AND m.role IN ('organizer', 'instructor', 'assistant_instructor', 'participant')
+	) AS camp, EXISTS (
+		SELECT 1 FROM applications a JOIN students s ON s.id = a.student_id
+		WHERE a.event_id = e.id AND s.user_id = ? AND a.status = 'submitted'
+	) AS applied, EXISTS (SELECT 1 FROM media_albums al WHERE al.event_id = e.id) AS albums
+	FROM events e WHERE e.slug = ?`, date.Now(ctx), userID, userID, userID, slug)
 }
 
 func (Jam) PublicResults(ctx context.Context, slug string) (JamPublicResults, error) {

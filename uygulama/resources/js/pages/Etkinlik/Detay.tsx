@@ -20,7 +20,7 @@ type PublicEventWithJam = PublicEvent & {
 
 export default function Detay({ event, jam_links, preview }: {
     event: PublicEventWithJam;
-    jam_links: { results: boolean; jury: boolean; albums: boolean };
+    jam_links: { results: boolean; jury: boolean; albums: boolean; camp: boolean; applied: boolean };
     preview?: { base: string; published: boolean };
 }) {
     const dateFormat = { dateStyle: 'long', timeStyle: 'short' } as const;
@@ -52,13 +52,19 @@ export default function Detay({ event, jam_links, preview }: {
         ? { href: teamUrl, label: 'Takımıma git', ton: 'birincil' as const }
         : jam_links.jury
           ? { href: `${base}/juri/oyunlar`, label: 'Oyunları değerlendir', ton: 'birincil' as const }
-          : nowMs < opens
-            ? null
-            : nowMs < closes
-              ? { href: `${base}/basvuru`, label: 'Başvuru yap', ton: 'birincil' as const }
-              : jam_links.results
-                ? { href: `${base}/sonuclar`, label: 'Sonuçları gör', ton: 'birincil' as const }
-                : { href: `${base}/basvuru`, label: 'Başvurumu takip et', ton: 'ikincil' as const };
+          : jam_links.results
+            ? { href: `${base}/sonuclar`, label: 'Sonuçları gör', ton: 'birincil' as const }
+            : jam_links.camp && !preview
+              ? { href: `${base}/kamp`, label: 'Eğitim kampını aç', ton: 'birincil' as const }
+              : jam_links.applied && !preview
+                ? { href: `${base}/basvurum`, label: 'Başvurumu gör', ton: 'birincil' as const }
+                : nowMs < opens
+                  ? null
+                  : nowMs < closes
+                    ? { href: `${base}/basvuru`, label: 'Başvuru yap', ton: 'birincil' as const }
+                    : !user || preview
+                      ? { href: `${base}/basvuru`, label: 'Başvurumu takip et', ton: 'ikincil' as const }
+                      : null;
 
     // Kısa tanıtım başlığın altına sığar; uzun metin sayfanın gövdesine iner.
     const kisaTanitim = event.description.length <= 240;

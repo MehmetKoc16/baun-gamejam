@@ -142,7 +142,7 @@ func TestUctanUca(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := pool.SelectOneInto(ctx, &votes, `SELECT count(*) AS total, count(DISTINCT voter_user_id) AS voters
-			FROM public_votes v JOIN events e ON e.id = v.event_id WHERE e.slug = 'baun-game-jam-2026-bahar'`); err != nil {
+			FROM public_votes v JOIN events e ON e.id = v.event_id WHERE e.slug = 'baun-game-jam-2'`); err != nil {
 			t.Error(err)
 		}
 		t.Logf("veritabanı: public_votes satırı %d, tekil seçmen %d", votes.Total, votes.Voters)
@@ -167,10 +167,10 @@ func loadTargets(t *testing.T, pool *db.DB) []string {
 	}
 	err := pool.SelectOneInto(ctx, &target, `WITH v AS (
 			SELECT g.id, g.slug, g.event_id, g.team_id FROM games g JOIN events e ON e.id = g.event_id
-			WHERE e.slug = 'baun-game-jam-2026-bahar' ORDER BY g.id LIMIT 1
+			WHERE e.slug = 'baun-game-jam-2' ORDER BY g.id LIMIT 1
 		)
 		SELECT (SELECT g.slug FROM games g JOIN events e ON e.id = g.event_id
-				WHERE e.slug = 'baun-game-jam-2025-kis' AND g.status = 'published' ORDER BY g.id LIMIT 1) AS public,
+				WHERE e.slug = 'baun-game-jam-1' AND g.status = 'published' ORDER BY g.id LIMIT 1) AS public,
 			v.id AS vote_id, v.slug AS vote,
 			(SELECT string_agg(email, ',') FROM (
 				SELECT u.email FROM team_members m JOIN users u ON u.id = m.user_id
@@ -241,7 +241,7 @@ func fixtures(t *testing.T, pool *db.DB, client string) {
 		), f AS (
 			INSERT INTO files (event_id, owner_student_id, quota_scope, storage_key, visibility, mime_type, size_bytes, sha256)
 			SELECT e.id, s.id, 'kisi', 'transcripts/fixture/' || s.id || '.pdf', 'private', 'application/pdf', 100, sha256(s.university_email::bytea)
-			FROM s, events e WHERE e.slug = 'baun-game-jam-2026-guz'
+			FROM s, events e WHERE e.slug = 'baun-game-jam-3'
 			RETURNING id, event_id, owner_student_id
 		), a AS (
 			INSERT INTO applications (event_id, student_id, form_version_id, category, status, submitted_at)

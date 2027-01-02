@@ -236,7 +236,7 @@ func TestAnaSayfaYalnizYayinlanmisOyunVeAciklanmisOdulleriGosterir(t *testing.T)
 }
 
 func TestAnaSayfaYalnizKamusalSponsorVeEpostaIcermezEkipGosterir(t *testing.T) {
-	// NEDEN: Kamuya kapalı sponsorlar gizlenmeli; ekipte yalnız kamusal ad görünmeli ve kullanıcı e-postaları sızmamalı.
+	// NEDEN: Kamuya kapalı sponsorlar gizlenmeli; ekipte yalnız kamusal ad görünmeli, jüri açıklanmamalı ve kullanıcı e-postaları sızmamalı.
 	c := tests.New(t)
 	e := c.Create(factories.Event, func(ev *models.Event) {
 		ev.Slug, ev.Name, ev.Status, ev.Visibility = "destek-jam", "Destek Game Jam", models.EventPublished, models.EventPublic
@@ -279,7 +279,7 @@ func TestAnaSayfaYalnizKamusalSponsorVeEpostaIcermezEkipGosterir(t *testing.T) {
 		AssertDontSee("gizli-sp@ornek.edu.tr").
 		AssertSee("Deniz Organizatör").
 		AssertSee("Ece Eğitmen").
-		AssertSee("Mert Jüri").
+		AssertDontSee("Mert Jüri").
 		AssertDontSee(orgUser.Email).
 		AssertDontSee(instUser.Email).
 		AssertDontSee(judgeUser.Email)

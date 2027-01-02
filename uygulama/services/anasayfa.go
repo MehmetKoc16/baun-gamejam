@@ -16,7 +16,6 @@ import (
 type HomeCrew struct {
 	Organizers  []string
 	Instructors []string
-	Judges      []string
 }
 
 type HomePastGame struct {
@@ -135,15 +134,16 @@ func (Etkinlik) Featured(ctx context.Context) (*FeaturedEvent, error) {
 		return nil, err
 	}
 
+	// Jüri, etkinlik sayfasında olduğu gibi yarışma sürerken açıklanmaz; adları arşivde görünür.
 	crewRows, err := db.Select[struct {
 		Role       string
 		PublicName string
 	}](ctx, `SELECT DISTINCT m.role, m.public_name
 		FROM event_memberships m
 		JOIN users u ON u.id = m.user_id
-		WHERE m.event_id = ? AND m.role IN (?, ?, ?) AND m.revoked_at IS NULL AND u.is_active
+		WHERE m.event_id = ? AND m.role IN (?, ?) AND m.revoked_at IS NULL AND u.is_active
 		ORDER BY m.role ASC, m.public_name ASC`,
-		event.ID, models.EventOrganizer, models.EventInstructor, models.EventJudge)
+		event.ID, models.EventOrganizer, models.EventInstructor)
 	if err != nil {
 		return nil, err
 	}
@@ -157,8 +157,6 @@ func (Etkinlik) Featured(ctx context.Context) (*FeaturedEvent, error) {
 			event.Crew.Organizers = append(event.Crew.Organizers, name)
 		case models.EventInstructor:
 			event.Crew.Instructors = append(event.Crew.Instructors, name)
-		case models.EventJudge:
-			event.Crew.Judges = append(event.Crew.Judges, name)
 		}
 	}
 

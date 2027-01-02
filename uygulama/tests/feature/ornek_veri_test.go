@@ -33,7 +33,7 @@ func TestOrnekVeriTohumlayiciAkisVeIdempotency(t *testing.T) {
 		ApplicationOpensAt  time.Time
 		ApplicationClosesAt time.Time
 	}
-	evA, err := db.SelectOne[eventRow](ctx, `SELECT id, status, application_opens_at, application_closes_at FROM events WHERE slug = ?`, "baun-game-jam-2026-guz")
+	evA, err := db.SelectOne[eventRow](ctx, `SELECT id, status, application_opens_at, application_closes_at FROM events WHERE slug = ?`, "baun-game-jam-3")
 	if err != nil {
 		t.Fatalf("etkinlik A bulunamadı: %v", err)
 	}
@@ -44,7 +44,7 @@ func TestOrnekVeriTohumlayiciAkisVeIdempotency(t *testing.T) {
 		t.Errorf("etkinlik A başvuru penceresi açık olmalı: now=%v, opens=%v, closes=%v", now, evA.ApplicationOpensAt, evA.ApplicationClosesAt)
 	}
 
-	evB, err := db.SelectOne[eventRow](ctx, `SELECT id, status, application_opens_at, application_closes_at FROM events WHERE slug = ?`, "baun-game-jam-2026-bahar")
+	evB, err := db.SelectOne[eventRow](ctx, `SELECT id, status, application_opens_at, application_closes_at FROM events WHERE slug = ?`, "baun-game-jam-2")
 	if err != nil {
 		t.Fatalf("etkinlik B bulunamadı: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestOrnekVeriTohumlayiciAkisVeIdempotency(t *testing.T) {
 		t.Errorf("etkinlik B durumu = %q, beklenen %q", evB.Status, models.EventPublished)
 	}
 
-	evC, err := db.SelectOne[eventRow](ctx, `SELECT id, status, application_opens_at, application_closes_at FROM events WHERE slug = ?`, "baun-game-jam-2025-kis")
+	evC, err := db.SelectOne[eventRow](ctx, `SELECT id, status, application_opens_at, application_closes_at FROM events WHERE slug = ?`, "baun-game-jam-1")
 	if err != nil {
 		t.Fatalf("etkinlik C bulunamadı: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestOrnekVeriTohumlayiciAkisVeIdempotency(t *testing.T) {
 	client.AssertDatabaseHas("media_albums", db.Values{"event_id": evB.ID, "visibility": "public"})
 
 	// Arşivlenen etkinliğin eski adresi arşiv sayfasına gider; olmayan adres 404 kalır.
-	client.Get("/etkinlikler/baun-game-jam-2025-kis").AssertRedirect("/arsiv/baun-game-jam-2025-kis")
+	client.Get("/etkinlikler/baun-game-jam-1").AssertRedirect("/arsiv/baun-game-jam-1")
 	client.Get("/etkinlikler/olmayan-etkinlik").AssertNotFound()
 
 	// 2. Demo rol hesaplarının sayısı (35 @ornek.edu.tr hesabı).
@@ -155,7 +155,7 @@ func TestOrnekVeriTohumlayiciAkisVeIdempotency(t *testing.T) {
 	}
 
 	// 5. Kamuya açık Etkinlik C arşiv sayfası gövdesinde hiçbir @ornek.edu.tr adresi geçmemeli.
-	archiveRes := client.NewBrowser().Get("/arsiv/baun-game-jam-2025-kis").AssertOK()
+	archiveRes := client.NewBrowser().Get("/arsiv/baun-game-jam-1").AssertOK()
 	if strings.Contains(strings.ToLower(string(archiveRes.Body)), "@ornek.edu.tr") {
 		t.Errorf("kamuya açık arşiv sayfası gövdesinde @ornek.edu.tr adresi sızdı")
 	}

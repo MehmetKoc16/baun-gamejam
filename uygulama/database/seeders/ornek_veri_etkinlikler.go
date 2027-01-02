@@ -82,7 +82,7 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	}
 	eventID, err := svc.Etkinlik.Create(adminCtx, models.Event{
 		Slug:           demoSlugB,
-		Name:           "BAÜN Game Jam 2026 Bahar",
+		Name:           "2. BAÜN Game Jam",
 		EventYear:      now.Year(),
 		Description:    "Eğitim kampı tamamlanmış, takımlar kurulmuş ve oyun geliştirme maratonu devam ediyor.",
 		Location:       "BAÜN Teknokent Atölye Salonu",
@@ -510,7 +510,7 @@ func seedEventB(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	}
 	postID, _, err := svc.Sosyal.CreatePost(orgCtx, demoSlugB, services.MediaPostInput{
 		Kind:       models.MediaKindImage,
-		Caption:    "Bahar maratonundan gece kodlama karesi!",
+		Caption:    "Maratondan gece kodlama karesi!",
 		Visibility: models.MediaVisibilityPublic,
 		TeamID:     teams[0].ID,
 		Upload:     upB,
@@ -584,9 +584,9 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 	// sonuç hesaplandıktan sonra geçmiş tarihlere güncellenip sertifikalar üretilir ve arşivlenir.
 	eventC := models.Event{
 		Slug:           demoSlugC,
-		Name:           "BAÜN Game Jam 2025 Kış",
+		Name:           "1. BAÜN Game Jam",
 		EventYear:      now.Year() - 1,
-		Description:    "Tamamlanmış ve arşivlenmiş kış dönemi oyun geliştirme etkinliği.",
+		Description:    "Tamamlanmış ve arşivlenmiş oyun geliştirme etkinliği.",
 		Location:       "BAÜN Kongre ve Kültür Merkezi",
 		ContactDetails: "gamejam-iletisim@ornek.edu.tr",
 		Rules:          "48 saatte özgün oyun geliştirme ve kamuya açık vitrin yayını.",
@@ -764,7 +764,7 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 			return 0, err
 		}
 		if err := svc.Hakedis.RecordPayment(orgCtx, eventID, pid, 0, now.AddDate(0, 0, -350),
-			"Kış kampı eğitim hakediş ödemesi", services.IstekBilgisi{}); err != nil {
+			"Eğitim kampı hakediş ödemesi", services.IstekBilgisi{}); err != nil {
 			return 0, err
 		}
 	}
@@ -851,7 +851,7 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 		}
 		memberCtx := asUser(ctx, teams[i].Members[0])
 		if err := svc.Jam.UpdateTeamProfile(memberCtx, demoSlugC, teams[i].ID, gs.teamName,
-			"BAÜN Game Jam 2025 Kış yarışma takımı.", gs.repo, nil, services.IstekBilgisi{}); err != nil {
+			"1. BAÜN Game Jam yarışma takımı.", gs.repo, nil, services.IstekBilgisi{}); err != nil {
 			return 0, err
 		}
 		credits := make([]services.GameCreditItem, 0, len(teams[i].Members))
@@ -956,7 +956,7 @@ func seedEventC(ctx context.Context, now time.Time, users demoUsers, depts []dem
 
 	// Medya: arşivde görünecek 2 herkese açık onaylı fotoğraf.
 	mediaSpecs := []struct{ caption, file string }{
-		{"Kış 2025 ödül gecesi, kale ışıkları", "foto-kale.jpg"},
+		{"Ödül gecesi, kale ışıkları", "foto-kale.jpg"},
 		{"Kapanış günü adaya son bakış", "foto-ada.jpg"},
 	}
 	for _, ms := range mediaSpecs {

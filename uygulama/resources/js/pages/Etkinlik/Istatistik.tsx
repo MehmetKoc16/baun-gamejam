@@ -91,7 +91,7 @@ export default function Istatistik({ stats }: { stats: Stats }) {
                 <h2 className="text-lg font-semibold">Game Jam</h2>
                 <dl className="grid gap-3 sm:grid-cols-3">
                     <Sayac label="Takım" value={stats.jam.teams} />
-                    <Sayac label="Teslim edilen oyun" value={`${stats.jam.submitted_games} / ${stats.jam.games}`} />
+                    <Sayac label="Oyununu teslim eden takım" value={`${stats.jam.submitted_games} / ${stats.jam.teams}`} />
                     <Sayac label="Yayımlanan oyun" value={stats.jam.published_games} />
                     <Sayac label="Tamamlanan jüri ataması" value={`${stats.jam.jury_completed} / ${stats.jam.jury_assignments}`} />
                 </dl>

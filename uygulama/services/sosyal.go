@@ -161,9 +161,18 @@ type MediaWallView struct {
 	MyPosts       []MediaPostView     `json:"my_posts"`
 }
 
-const mediaPostSelect = `SELECT p.id, p.kind, p.caption, coalesce(p.link_url, '') AS link_url, p.width, p.height,
+// archiveHiddenSQL arşivlenmiş etkinlikte adının görünmesine izin vermemiş katılımcıyı belirtir;
+// arşiv sayfasındaki kuralın paylaşım, etiket ve yorumlardaki karşılığıdır.
+func archiveHiddenSQL(eventID, userID string) string {
+	return `EXISTS (SELECT 1 FROM events ae JOIN event_memberships am ON am.event_id = ae.id AND am.role = 'participant'
+		JOIN users au ON au.id = am.user_id
+		WHERE ae.id = ` + eventID + ` AND ae.status = 'archived' AND am.user_id = ` + userID + ` AND NOT au.archive_name_consent)`
+}
+
+var mediaPostSelect = `SELECT p.id, p.kind, p.caption, coalesce(p.link_url, '') AS link_url, p.width, p.height,
 	p.visibility, p.status, coalesce(p.status_reason, '') AS status_reason, p.team_id, coalesce(t.name, '') AS team_name,
-	coalesce(author.public_name, 'Etkinlik ekibi') AS author_name, p.created_at,
+	CASE WHEN ` + archiveHiddenSQL("p.event_id", "p.author_user_id") + ` THEN 'Etkinlik üyesi'
+		ELSE coalesce(author.public_name, 'Etkinlik ekibi') END AS author_name, p.created_at,
 	CASE WHEN p.status = 'approved' THEN p.moderated_at END AS approved_at,
 	(SELECT count(*) FROM media_likes l WHERE l.post_id = p.id)::int AS like_count,
 	(SELECT count(*) FROM media_comments c WHERE c.post_id = p.id AND c.hidden_at IS NULL)::int AS comment_count,
@@ -207,7 +216,8 @@ func attachMediaTags(ctx context.Context, eventID int64, posts []MediaPostView) 
 		PostID     int64
 		UserID     int64
 		PublicName string
-	}](ctx, `SELECT tg.post_id, tg.user_id, coalesce(m.public_name, 'Etkinlik üyesi') AS public_name
+	}](ctx, `SELECT tg.post_id, tg.user_id, CASE WHEN `+archiveHiddenSQL("tg.event_id", "tg.user_id")+` THEN 'Etkinlik üyesi'
+			ELSE coalesce(m.public_name, 'Etkinlik üyesi') END AS public_name
 		FROM media_person_tags tg
 		LEFT JOIN LATERAL (SELECT public_name FROM event_memberships em
 			WHERE em.event_id = tg.event_id AND em.user_id = tg.user_id AND em.revoked_at IS NULL
@@ -288,7 +298,8 @@ func (Sosyal) Wall(ctx context.Context, slug string) (MediaWallView, error) {
 		LEFT JOIN LATERAL (SELECT public_name FROM event_memberships em
 			WHERE em.event_id = tg.event_id AND em.user_id = tg.user_id AND em.revoked_at IS NULL
 			ORDER BY em.id DESC LIMIT 1) m ON true
-		WHERE tg.event_id = ? AND `+visibleMediaCondition+` ORDER BY name, id`, ev.ID, access.SeesEventOnly())
+		WHERE tg.event_id = ? AND NOT `+archiveHiddenSQL("tg.event_id", "tg.user_id")+`
+			AND `+visibleMediaCondition+` ORDER BY name, id`, ev.ID, access.SeesEventOnly())
 	if err != nil {
 		return MediaWallView{}, err
 	}
@@ -784,7 +795,8 @@ func (Sosyal) PostDetail(ctx context.Context, slug string, postID int64) (MediaP
 			view.IsTagged = true
 		}
 	}
-	comments, err := db.Select[MediaCommentView](ctx, `SELECT c.id, coalesce(m.public_name, 'Etkinlik üyesi') AS author_name,
+	comments, err := db.Select[MediaCommentView](ctx, `SELECT c.id, CASE WHEN `+archiveHiddenSQL("c.event_id", "c.author_user_id")+` THEN 'Etkinlik üyesi'
+			ELSE coalesce(m.public_name, 'Etkinlik üyesi') END AS author_name,
 		CASE WHEN c.hidden_at IS NULL OR ? THEN c.body ELSE '' END AS body, c.created_at, c.hidden_at,
 		CASE WHEN ? THEN coalesce(c.hidden_reason, '') ELSE '' END AS hidden_reason
 		FROM media_comments c

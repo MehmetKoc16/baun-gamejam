@@ -86,7 +86,7 @@ export default function Kabul({ overview }: { overview: AcceptanceOverview }) {
             {!readOnly && (
                 <div className="flex flex-wrap items-center gap-3">
                     <Form action={`${base}/kabul/davet-gonder`} method="post">
-                        {({ processing }) => <OnayDugmesi disabled={processing} tehlike={false} baslik="Davetler gönderilsin mi?" aciklama="Bekleyen ya da onaylanmış daveti olmayan asil adaylara kabul e-postası gider. Gönderilen e-posta geri alınamaz." onayMetni="Davetleri gönder">Davetleri gönder</OnayDugmesi>}
+                        {({ processing }) => <OnayDugmesi disabled={processing} tehlike={false} baslik="Davetler gönderilsin mi?" aciklama="Henüz davet edilmemiş asil adaylara kabul e-postası gider. Daveti reddeden, süresini geçiren ya da etkinlikten çıkarılan kişiye yeniden gitmez; onun için önce yeni seçim kararı verin. Gönderilen e-posta geri alınamaz." onayMetni="Davetleri gönder">Davetleri gönder</OnayDugmesi>}
                     </Form>
                     <Form action={`${base}/kabul/suresi-dolanlari-isle`} method="post">
                         {({ processing }) => <Submit processing={processing}>Süresi dolanları işle</Submit>}
